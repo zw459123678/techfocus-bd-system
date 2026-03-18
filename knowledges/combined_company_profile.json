@@ -1,0 +1,67 @@
+{
+  "entities": [
+    "TechFocus",
+    "Paragon Cyber Solutions"
+  ],
+  "relationship": "Paragon Cyber Solutions has been acquired and its capabilities should be treated as part of the combined delivery capability available to TechFocus.",
+  "capabilities": {
+    "core": [
+      "custom software development",
+      "AI/ML",
+      "data analytics",
+      "data engineering",
+      "cloud",
+      "cybersecurity",
+      "systems engineering",
+      "mission support",
+      "information technology",
+      "workforce development"
+    ],
+    "paragon_website_signals": [
+      "CMMC C3PAO",
+      "cybersecurity",
+      "information technology",
+      "workforce development",
+      "vCISO services",
+      "governance risk and compliance",
+      "vulnerability assessments",
+      "remediation planning",
+      "corporate security program implementation",
+      "vendor security questionnaire support",
+      "NIST-aligned security experience",
+      "AWS cloud practitioner level capability signals",
+      "privacy and compliance support"
+    ],
+    "certification_signals": [
+      "CISM",
+      "CISSP",
+      "GIAC ISO-27000 specialist",
+      "CEH",
+      "CHFI",
+      "CPT",
+      "Security+",
+      "Network+",
+      "A+",
+      "MCTS",
+      "AWS CCP",
+      "CRISC",
+      "ISSEP",
+      "CAP",
+      "CISA",
+      "CIPP/CIPT",
+      "CNDA",
+      "PMP",
+      "Lean Six Sigma"
+    ]
+  },
+  "positioning_guidance": {
+    "default": "Use combined TechFocus + Paragon capability framing for internal scoring and proposal drafting.",
+    "proposal_caution": "Be careful to present entity-specific past performance, certifications, and contract history accurately depending on solicitation rules and the bidding legal entity.",
+    "go_no_go_use": "Treat Paragon capabilities as available to the combined organization when deciding fit.",
+    "drafting_use": "Use Paragon cyber/compliance/IT/workforce development strengths to strengthen relevant draft language."
+  },
+  "source": {
+    "website": "https://paragoncybersolutions.com/",
+    "captured_on": "2026-03-18"
+  }
+}

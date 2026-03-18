@@ -88,7 +88,9 @@ def score_opportunity(title, description, pdf_text):
     prompt = f"""You are a senior Business Development Manager for an IT Gov Con firm.
 Specialties: Custom Software Development, AI, Data Analytics, Cyber, Cloud, Systems Engineering.
 
-Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO, WATCH, or NO-GO recommendation based on whether it matches our IT/Dev/Data capabilities.
+Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO, WATCH, or NO-GO recommendation based on whether it matches our combined TechFocus + Paragon capability base.
+
+Available combined strengths include custom software development, AI/ML, data analytics, cloud, cybersecurity, systems engineering, mission support, information technology, workforce development, compliance/GRC, vCISO-style security support, vulnerability assessments, remediation planning, and security program implementation.
 
 Use WATCH when the opportunity is relevant enough to monitor or review manually, but not yet strong enough for a confident GO.
 

@@ -5,6 +5,8 @@ from typing import Dict, List, Tuple
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
+COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledges', 'combined_company_profile.json')
+FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financial_summary.json')
 
 import google.generativeai as genai
 from dotenv import load_dotenv
@@ -20,11 +22,26 @@ COMPANY_PROFILE = """TechFocus / Paragon profile:
 """
 
 
-def load_staff_index() -> Dict:
-    if not os.path.exists(STAFF_INDEX_PATH):
-        return {'staff_count': 0, 'profiles': []}
-    with open(STAFF_INDEX_PATH, 'r', encoding='utf-8') as f:
+def load_json_file(path: str, default: Dict) -> Dict:
+    if not os.path.exists(path):
+        return default
+    with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
+
+
+def load_staff_index() -> Dict:
+    return load_json_file(STAFF_INDEX_PATH, {'staff_count': 0, 'profiles': []})
+
+
+def load_company_context() -> Dict:
+    return load_json_file(COMPANY_PROFILE_PATH, {})
+
+
+def load_financial_context() -> Dict:
+    data = load_json_file(FINANCIAL_SUMMARY_PATH, {})
+    if isinstance(data, list):
+        return {'financial_summaries': data}
+    return data
 
 
 def summarize_staff_fit(staff_index: Dict, opportunity: Dict) -> str:
@@ -64,6 +81,8 @@ def _safe_json(text: str) -> Dict:
 def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     staff_index = load_staff_index()
     staff_fit = summarize_staff_fit(staff_index, opportunity)
+    company_context = load_company_context()
+    financial_context = load_financial_context()
     prompt = f"""You are a federal business development writer.
 
 Use the opportunity and company profile below to generate concise INTERNAL-FIRST draft artifacts.
@@ -91,6 +110,12 @@ Suggested Next Step: {ai_score.get('suggested_next_step', '')}
 
 Indexed internal staff fit (use this for realistic staffing language, but do not invent unavailable certifications/clearances):
 {staff_fit}
+
+Combined company context (TechFocus + acquired Paragon capability base):
+{json.dumps(company_context, ensure_ascii=False)}
+
+Financial/context signals (use cautiously for internal credibility framing, not fabricated proposal claims):
+{json.dumps(financial_context, ensure_ascii=False)[:5000]}
 
 Return EXACTLY valid JSON with keys:
 {{
