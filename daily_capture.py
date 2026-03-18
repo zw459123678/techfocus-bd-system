@@ -9,6 +9,7 @@ import concurrent.futures
 import html
 import re
 
+from doc_generator import generate_go_docs, write_generated_docs
 from rule_engine import CORE_NAICS, evaluate_record
 
 # Config & Auth
@@ -53,11 +54,39 @@ def clean_html_text(raw_text):
     return text.strip()
 
 
+def first_nonempty(*values):
+    for value in values:
+        if value:
+            return value
+    return ""
+
+
+def normalize_date(value):
+    if not value:
+        return None
+    text = str(value).strip()
+    return text[:10] if len(text) >= 10 else text
+
+
+def extract_contact(record):
+    contacts = record.get('pointOfContact') or record.get('pointOfContacts') or []
+    if isinstance(contacts, dict):
+        contacts = [contacts]
+    if contacts:
+        contact = contacts[0] or {}
+        name = first_nonempty(contact.get('fullName'), contact.get('name'))
+        email = first_nonempty(contact.get('email'), contact.get('emailAddress'))
+        return name, email
+    return "", ""
+
+
 def score_opportunity(title, description, pdf_text):
     prompt = f"""You are a senior Business Development Manager for an IT Gov Con firm.
 Specialties: Custom Software Development, AI, Data Analytics, Cyber, Cloud, Systems Engineering.
 
-Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO or NO-GO recommendation based on whether it matches our IT/Dev/Data capabilities.
+Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO, WATCH, or NO-GO recommendation based on whether it matches our IT/Dev/Data capabilities.
+
+Use WATCH when the opportunity is relevant enough to monitor or review manually, but not yet strong enough for a confident GO.
 
 TITLE: {title}
 SUMMARY: {description}
@@ -65,11 +94,12 @@ SOW / REQUIREMENTS (from attached PDF): {pdf_text[:15000]}
 
 Provide EXACTLY this JSON format (no extra text):
 {{
-  "recommendation": "GO" or "NO-GO",
+  "recommendation": "GO" or "WATCH" or "NO-GO",
   "win_probability": "High" or "Medium" or "Low",
   "reason": "Short 2 sentence explanation",
   "risks": ["Risk 1"],
-  "missing_capabilities": ["Missing 1"]
+  "missing_capabilities": ["Missing 1"],
+  "suggested_next_step": "One concrete next action"
 }}
 """
     try:
@@ -93,6 +123,12 @@ def process_single_opportunity(r):
         rule_eval = evaluate_record(r)
         raw_desc = r.get('descriptions', [{}])[0].get('content', '') if r.get('descriptions') else ''
         desc = clean_html_text(raw_desc)
+        poc_name, poc_email = extract_contact(r)
+        deadline = normalize_date(first_nonempty(r.get('responseDeadLine'), r.get('responseDeadline'), r.get('archiveDate')))
+        posted_date = normalize_date(first_nonempty(r.get('postedDate'), r.get('publishDate')))
+        updated_date = normalize_date(first_nonempty(r.get('modifiedDate'), r.get('lastModifiedDate')))
+        contract_type = first_nonempty(r.get('type'), r.get('noticeType'))
+        place_of_performance = first_nonempty(r.get('placeOfPerformanceText'), r.get('placeOfPerformance'))
         
         # Open individual connection per thread
         conn = get_db_conn()
@@ -110,9 +146,24 @@ def process_single_opportunity(r):
         # Insert into main table
         cur.execute('''
             INSERT INTO opportunities 
-            (notice_id, title, agency, subagency, office, naics_code, set_aside, description, url, status)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (notice_id) DO NOTHING
+            (notice_id, title, agency, subagency, office, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (notice_id) DO UPDATE SET
+                agency = EXCLUDED.agency,
+                subagency = EXCLUDED.subagency,
+                office = EXCLUDED.office,
+                naics_code = EXCLUDED.naics_code,
+                set_aside = EXCLUDED.set_aside,
+                posted_date = EXCLUDED.posted_date,
+                updated_date = EXCLUDED.updated_date,
+                deadline = EXCLUDED.deadline,
+                description = EXCLUDED.description,
+                contract_type = EXCLUDED.contract_type,
+                place_of_performance = EXCLUDED.place_of_performance,
+                poc_name = EXCLUDED.poc_name,
+                poc_email = EXCLUDED.poc_email,
+                url = EXCLUDED.url,
+                status = EXCLUDED.status
         ''', (
             notice_id,
             title,
@@ -121,7 +172,14 @@ def process_single_opportunity(r):
             office,
             rule_eval.get('naics_code', ''),
             rule_eval.get('set_aside', ''),
+            posted_date,
+            updated_date,
+            deadline,
             desc,
+            contract_type,
+            str(place_of_performance),
+            poc_name,
+            poc_email,
             f"https://sam.gov/opp/{opp_id}/view",
             'Rule-Passed' if rule_eval.get('passes') else 'Rule-Rejected'
         ))
@@ -166,14 +224,30 @@ def process_single_opportunity(r):
             rule_reason = '; '.join(rule_eval.get('reasons', []))
             ai_reason = score.get('reason', '')
             combined_reason = f"Rules: {rule_reason}\nAI: {ai_reason}" if rule_reason else ai_reason
+            suggested_next_step = score.get('suggested_next_step', '')
             cur.execute('''
                 INSERT INTO opportunity_scores 
-                (notice_id, recommendation, win_probability, reason, risks, missing_capabilities)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                (notice_id, rule_score, ai_score, recommendation, win_probability, reason, risks, missing_capabilities, suggested_next_step)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (notice_id) DO UPDATE SET
+                    rule_score = EXCLUDED.rule_score,
+                    ai_score = EXCLUDED.ai_score,
+                    recommendation = EXCLUDED.recommendation,
+                    win_probability = EXCLUDED.win_probability,
+                    reason = EXCLUDED.reason,
+                    risks = EXCLUDED.risks,
+                    missing_capabilities = EXCLUDED.missing_capabilities,
+                    suggested_next_step = EXCLUDED.suggested_next_step
             ''', (
-                notice_id, recommendation, score.get('win_probability', ''),
-                combined_reason, json.dumps(score.get('risks', [])), 
-                json.dumps(score.get('missing_capabilities', []))
+                notice_id,
+                rule_eval.get('rule_score', 0),
+                recommendation,
+                recommendation,
+                score.get('win_probability', ''),
+                combined_reason,
+                json.dumps(score.get('risks', [])), 
+                json.dumps(score.get('missing_capabilities', [])),
+                suggested_next_step,
             ))
             conn.commit()
             print(f"Finished: {title} -> {recommendation}")
@@ -182,6 +256,8 @@ def process_single_opportunity(r):
             folder_name = f"{opp_id}_{safe_title}"
             if recommendation == "GO":
                 target_dir = os.path.join("downloads", "GO_Opportunities", folder_name)
+            elif recommendation == "WATCH":
+                target_dir = os.path.join("downloads", "WATCH_Opportunities", folder_name)
             else:
                 target_dir = os.path.join("downloads", "NOGO_Opportunities", folder_name)
             os.makedirs(target_dir, exist_ok=True)
@@ -199,6 +275,35 @@ def process_single_opportunity(r):
                 if os.path.exists(f_path):
                     new_path = os.path.join(target_dir, os.path.basename(f_path))
                     os.rename(f_path, new_path)
+
+            if recommendation in {"GO", "WATCH"}:
+                opportunity_payload = {
+                    'title': title,
+                    'agency': agency,
+                    'subagency': r.get('subTier'),
+                    'office': office,
+                    'naics_code': rule_eval.get('naics_code', ''),
+                    'set_aside': rule_eval.get('set_aside', ''),
+                    'deadline': deadline,
+                    'url': f"https://sam.gov/opp/{opp_id}/view",
+                    'description': desc,
+                }
+                docs = generate_go_docs(opportunity_payload, {
+                    'recommendation': recommendation,
+                    'win_probability': score.get('win_probability', ''),
+                    'reason': ai_reason,
+                    'risks': score.get('risks', []),
+                    'missing_capabilities': score.get('missing_capabilities', []),
+                    'suggested_next_step': suggested_next_step,
+                })
+                written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
+                for doc_type, path in written_docs:
+                    with open(path, 'r', encoding='utf-8') as df:
+                        cur.execute(
+                            '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
+                            (notice_id, doc_type, df.read())
+                        )
+                conn.commit()
             
             if recommendation == "GO":
                 result = (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view")
@@ -227,6 +332,7 @@ def process_daily():
     
     os.makedirs("downloads", exist_ok=True)
     os.makedirs(os.path.join("downloads", "GO_Opportunities"), exist_ok=True)
+    os.makedirs(os.path.join("downloads", "WATCH_Opportunities"), exist_ok=True)
     os.makedirs(os.path.join("downloads", "NOGO_Opportunities"), exist_ok=True)
     
     new_goes = []
@@ -250,7 +356,8 @@ def process_daily():
     # Generate reports
     import subprocess
     print("\nGenerating final report files...")
-    subprocess.run(["python3", "techfocus-bd-system/generate_report.py"])
+    report_script = os.path.join(os.path.dirname(__file__), "generate_report.py")
+    subprocess.run(["python3", report_script], check=False)
 
 if __name__ == "__main__":
     process_daily()
