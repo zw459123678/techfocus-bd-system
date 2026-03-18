@@ -1,0 +1,71 @@
+{
+  "name": "Luyi Wang",
+  "current_title": "Data Science Director, Head of Platform, Standard & Governance",
+  "summary": "Senior technical leader and executive with extensive experience in Artificial Intelligence, scalable machine learning, and recommender systems. Proven track record of managing large R&D organizations (300+ engineers) and delivering high-impact AI/ML solutions for major technology companies like VMware and Futurewei. Expertise includes shaping enterprise AI/ML strategy, platform consolidation, developing AI ethics policies, and driving business growth through innovation in NLP and recommendation domains.",
+  "skills": [
+    "Artificial Intelligence",
+    "Machine Learning",
+    "Recommender Systems",
+    "Natural Language Processing (NLP)",
+    "Data Science",
+    "AI/ML Strategy",
+    "R&D Management",
+    "Platform Consolidation",
+    "AI Ethics Policy",
+    "Data Engineering",
+    "Software Engineering",
+    "Grid Computing",
+    "High Performance Computing"
+  ],
+  "certifications": [
+    "Certificate of Merit Award, International Conference on Internet and Multimedia Technologies, WCECS 2012"
+  ],
+  "domains": [
+    "Enterprise Data Analytics",
+    "Cloud Services",
+    "Mobile Technology",
+    "App Stores",
+    "Video Services",
+    "Marine Environment Simulation"
+  ],
+  "tools": [
+    "VMware Open Source ML Platform",
+    "AIX Cluster",
+    "MOM3"
+  ],
+  "clearance": "",
+  "years_experience": "19+",
+  "education": [
+    "Ph.D, Computer Science, West Virginia University",
+    "Bachelor, Computer Science, Qingdao University"
+  ],
+  "past_agencies_or_clients": [
+    "VMware",
+    "Futurewei",
+    "Samsung Research America",
+    "IBM Global Service",
+    "National Marine Environment Forecasting Center",
+    "Stanford AI Lab (collaboration)",
+    "RISE Lab, University of California, Berkeley (collaboration)",
+    "Microsoft (patent user)",
+    "Facebook (patent user)"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data",
+    "PM",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Managed a 300+ person ML/AI R&D organization at Futurewei.",
+    "Developed a recommendation service used by over 100M smartphone devices, serving over 1B daily requests.",
+    "Led the consolidation of 5 internal data science/ML platforms into two at VMware.",
+    "Drafted the company-wide VMware AI Ethics Policy and Guidelines.",
+    "Holds multiple US and international patents related to mobile assistance, search, and content ranking.",
+    "Winner of multiple corporate awards including VMware Functional MVP, Huawei Quality Star, and Samsung Extraordinary Achievement Award.",
+    "Adjunct Associate Professor at West Virginia University.",
+    "Collaborated with top academic institutions like Stanford AI Lab and UC Berkeley's RISE Lab."
+  ],
+  "source_file": "Luyi_Resume.pdf"
+}

@@ -1,0 +1,77 @@
+{
+  "name": "Brian Zhang",
+  "current_title": "Business Intelligence Analyst, Power BI Administrator",
+  "summary": "Proven business intelligence and data analyst with a track record of leveraging insights to drive change and process improvements. Skilled in building data infrastructure, reporting, and visualizations while leading client-facing projects and collaborating with cross-functional teams. Adept programmer with proficiencies in Python and SQL, backed by advanced degrees in Business Intelligence, Information Systems, and Applied Mathematics.",
+  "skills": [
+    "Business Intelligence",
+    "Data Analytics",
+    "Data Visualization",
+    "Predictive Analysis",
+    "Quantitative Modeling",
+    "Statistical Analysis",
+    "Database Administration",
+    "Data ETL",
+    "API Development",
+    "Reporting Automation",
+    "Python",
+    "SQL",
+    "R",
+    "SSIS",
+    "SSAS",
+    "SSRS"
+  ],
+  "certifications": [],
+  "domains": [
+    "Business Intelligence",
+    "Electronics Manufacturing",
+    "CRM",
+    "Call Center Operations",
+    "Political Analytics"
+  ],
+  "tools": [
+    "Power BI",
+    "Tableau",
+    "Microsoft SQL Server",
+    "SSIS",
+    "SSAS",
+    "SSRS",
+    "Python (Pandas, Numpy)",
+    "R",
+    "PostgreSQL",
+    "MySQL",
+    "Oracle SQL Developer",
+    "SPSS Modeler",
+    "Microsoft Excel (Power Pivot, Macros)",
+    "Five 9"
+  ],
+  "clearance": "",
+  "years_experience": "7+",
+  "education": [
+    "M.S. Business Information Analytics, University of Denver",
+    "M.B.A. Business Intelligence, University of Denver",
+    "B.S./B.A. Management Information Systems, University of Arizona",
+    "B.A. Applied Mathematics, University of Arizona"
+  ],
+  "past_agencies_or_clients": [
+    "KEMET Electronics",
+    "TechFocus LLC",
+    "Enquire Solutions",
+    "Colorado Democratic Party",
+    "Insight Global"
+  ],
+  "fit_tags": [
+    "Data",
+    "AI",
+    "PM"
+  ],
+  "notable_points": [
+    "Upgraded Power BI workspaces management method, lowering monthly costs by 95%.",
+    "Completed an eight-month data warehouse migration project in one week.",
+    "Reduced new client onboarding time by over 90% while maintaining 100% accuracy.",
+    "Managed Power BI environment for a global enterprise and 1.5K reports for over 400 clients.",
+    "Set up Power BI Premium, lowering monthly licensing costs by 70%.",
+    "Analyzed 16 million voting records to accurately predict election results.",
+    "Shortened Geo-Coding process time by 90% with API automation."
+  ],
+  "source_file": "3Brian Zhang Resume.pdf"
+}

@@ -1,0 +1,74 @@
+{
+  "name": "HSIAO-CHIEN (JONNA) WEI",
+  "current_title": "Data Analyst",
+  "summary": "Data Analyst and Project Manager with approximately 6 years of experience in the tech industry, specializing in data mining, analytics, and stakeholder management. Proficient in Python, R, SQL, and various cloud platforms (GCP, AWS, Azure), with a strong background in building dashboards and implementing machine learning models. Proven success in leveraging data to drive business impact, including reducing customer churn, improving machine translation model performance, and increasing user reactivation rates.",
+  "skills": [
+    "Data Mining",
+    "Data Analytics",
+    "Stakeholder Management",
+    "Agile Methodologies",
+    "Data Visualization",
+    "Time Series Forecasting",
+    "ETL",
+    "A/B Testing",
+    "Hypothesis Testing",
+    "Natural Language Processing (NLP)",
+    "Machine Learning",
+    "Cohort Retention Analysis",
+    "Regression Modeling"
+  ],
+  "certifications": [],
+  "domains": [
+    "Marketing Analytics",
+    "Consumer Packaged Goods (CPG)",
+    "E-commerce",
+    "Live Streaming",
+    "Environmental Regulation",
+    "Financial Risk"
+  ],
+  "tools": [
+    "Python",
+    "R",
+    "MySQL",
+    "SAS EM",
+    "Tableau",
+    "Snowflake",
+    "Data Studio",
+    "Power BI",
+    "Google Analytics",
+    "Google Cloud Services (GCP)",
+    "Amazon Web Services (AWS)",
+    "Microsoft Azure",
+    "Advanced Excel Modeling",
+    "Github"
+  ],
+  "clearance": "",
+  "years_experience": "6",
+  "education": [
+    "Master of Science in Business Analytics and Information Management (STEM), Purdue University",
+    "Bachelor of Arts in Economics, National Tsing Hua University"
+  ],
+  "past_agencies_or_clients": [
+    "Fetch Rewards",
+    "Spf.io",
+    "Cameo",
+    "17 Live",
+    "Environmental Protection Administration of Taiwan"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data",
+    "PM"
+  ],
+  "notable_points": [
+    "Reduced customer churn rate by 9.27% by developing a monthly cohort retention analysis Tableau dashboard.",
+    "Analyzed over 500k consumers and 300 million purchasing data points on Consumer Packaged Goods (CPG).",
+    "Implemented machine translation experiments (NLP) in Azure, AWS, and GCP, leading to a 90.38% cost reduction in R&D and an 8.9% improvement in BLEU score.",
+    "Created an emission detection dashboard that facilitated the Environmental Protection Administration of Taiwan’s decision to fine $4 million in illegal factories.",
+    "Increased paid-rate by 13% and reactivation rate by 9.37% for a live streaming app through A/B testing.",
+    "Managed 5 cross-functional teams and led projects to automate manual processes with dashboards.",
+    "Spearheaded and presented AAARR marketing analysis to C-Level executives, receiving employee of the quarter recognition."
+  ],
+  "source_file": "9Resume_HsiaoChienWei_Analyst_2023_March.pdf"
+}

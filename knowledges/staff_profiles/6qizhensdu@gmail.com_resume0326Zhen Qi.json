@@ -1,0 +1,28 @@
+{
+  "source_file": "6qizhensdu@gmail.com_resume0326Zhen Qi.pdf",
+  "name": "Zhen Qi",
+  "headline": "SUMMARY",
+  "email": "qizhensdu@gmail.com",
+  "phone": "925) 660-9936",
+  "years_experience": 3,
+  "skill_categories": {
+    "ai_ml": [
+      "ai",
+      "machine learning"
+    ],
+    "data": [
+      "sql"
+    ]
+  },
+  "top_skills": [
+    "ai",
+    "machine learning",
+    "sql"
+  ],
+  "certifications": [],
+  "agencies": [
+    "VA"
+  ],
+  "clearance_indicators": [],
+  "summary_excerpt": "Zhen  Qi\nPhone: (925) 660-9936 | Email: qizhensdu@gmail.com | Linkedin: /in/zhen-qi-tuhh\nSUMMARY\nData Scientist (PhD in Materials Physics) with 3+ years experience in applying statistics, building end-to-end\nMachine Learning models, and delivering business insights and solutions such as regression analysis, imbalanced data\nfor classification. Lead a subteam involving three technicians and postdocs to ensure meeting project deliverables.\nSKILLS\nPython, Numpy, Pandas, Scipy, Matplotlib, SQL, Scikit-Learn, Regression, Decision tree, Random Forest, Gradient\nBoost, SVM, K-means clustering, DBSCAN, Hierarchical clustering, PCA, PySpark, Flask, Git, Linux/Unix,\nPyTorch, Keras, NLP\nEXPERIENCE\nLawrence Livermore National Laboratory\nLivermore, CA\nStaff Materials Scientist/Data Scientist\n2015/09 - Present\nNew Materials Detector\nDeveloped a Catalyst Detector to identify potential candidates for the water-gas shift reaction with high CO\nconversion.\nCollected data from database and literature using Python crawler as well as experimental results. The imbalanced\ndataset has 0.5% targets.\nBuilt machine learning classifiers (Random Forest, Logistic Regression, XGBoost, etc.) and  achieved a\nprecision score of 79% with XGBoost, reducing the cost of experiments by 56%. The CO conversion improved\nby 26%.\nPROJECTS\nHotel Cancellation Predictor at Techlent Inc.\n2022/12 - 2023/03\nBuilt a customer cancellation insight engine based on binary classification models, working with a team of five,\nto accurately predict hotel customer cancellations and provide insights and business action suggestions.\nCombined 8 numerical data, such as the number of children and adults, and 8 categorical data, such as the type\nof meals and room reserved, performed data cleaning, EDA, upsampling to handle imbalanced data, and feature\nengineering to optimize model performance.\nTrained multiple classification models, including Logistic Regression, Random Forest, and PyTorch, and found\nthat the Random Forest model outperformed the baseline Logistic Regression model with a precision score of\n91%, a 15% improvement.\nIdentified several important features that could be used to offer suggestions to customers for future\nimprovements to reduce cancellation rates.\nOnline Payments Fraud Detection\nWorking on an imbalanced data of 6.3 M data points from Kaggle with only 0.17% fraud cases.\nEvaluated several classification models with/without up/down sampling to predict whether a transaction is fraud\nor not.\nThe Random Forest model achieved a Recall of 0.79 and precision of 0.98 and F1 score is 0.86.\nhttps://www.kaggle.com/haha9527/\nEDUCATION\nHamburg University of Technology\nHamburg, Germany\nPhD in Materials Physics\n2010/10 - 2015/01\nShandong University\nJinan, China\nMaster in Materials Science and Engineering\n2007/09 - 2010/07\nBachelor in Materials Science and Enginnering\n2003/08 - 2007/06"
+}

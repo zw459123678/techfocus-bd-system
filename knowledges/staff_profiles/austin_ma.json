@@ -1,0 +1,83 @@
+{
+  "name": "Austin Ma",
+  "current_title": "Data Engineer & Manager",
+  "summary": "Data Engineer and Manager with over 3 years of experience specializing in IT development and data management. Proficient in managing, building, and optimizing modern data architectures on the Microsoft Azure platform. Expertise in designing and implementing data pipelines for ingestion, transformation, and integration using Azure Data Factory, Azure Databricks, and Synapse Analytics.",
+  "skills": [
+    "Data Engineering",
+    "Data Management",
+    "Data Architecture",
+    "Data Pipeline Design",
+    "ETL Strategy",
+    "Data Warehousing",
+    "Data Modeling (Star/Snowflake Schema)",
+    "Database Design (Normalization/Denormalization)",
+    "T-SQL Performance Optimization",
+    "Apache Spark Architecture",
+    "PySpark",
+    "Spark SQL",
+    "Python",
+    "SQL",
+    "Java",
+    "Powershell",
+    "Software Development Life Cycle (SDLC)",
+    "Agile Methodologies",
+    "Data Visualization",
+    "Data Analysis"
+  ],
+  "certifications": [],
+  "domains": [
+    "Sales",
+    "Finance",
+    "Transactional Data"
+  ],
+  "tools": [
+    "Azure Data Factory",
+    "Azure Databricks",
+    "Azure Synapse Analytics",
+    "Azure Blob Storage",
+    "Azure Data Lake Gen 1 & Gen2",
+    "Azure SQL Database",
+    "Azure DevOps",
+    "Azure Analysis Services",
+    "Azure Monitor",
+    "Azure HDInsight",
+    "Azure Event Hubs",
+    "Azure Delta Lake",
+    "Azure Stream Analytics",
+    "Microsoft Power BI",
+    "Microsoft SQL Server",
+    "MySQL",
+    "Cosmos DB",
+    "PostgreSQL",
+    "Kafka",
+    "GitHub",
+    "Azure Repos",
+    "SQL Server Management Studio"
+  ],
+  "clearance": "",
+  "years_experience": "3+",
+  "education": [
+    "Bachelor of Science in Computer Science from the University of Colorado Boulder"
+  ],
+  "past_agencies_or_clients": [
+    "Microsoft Corporation",
+    "TechFocus, LLC."
+  ],
+  "fit_tags": [
+    "Cloud",
+    "Data",
+    "AI",
+    "PM",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Designed and implemented data pipelines in Azure Synapse Analytics to process data from different sources and perform data integration and transformation.",
+    "Implemented scheduled jobs in Azure Databricks (ADB) to automatically run pipelines daily and load data to Delta Lake with incremental loading.",
+    "Ingested and transformed transactional data sources into Azure Data Lake Storage Gen2 using Azure Data Factory (ADF) for downstream ML predictions.",
+    "Migrated and refactored data, scripts, and services from Azure infrastructure as a service (IaaS) to Azure PaaS solutions.",
+    "Developed reports with data analysis and data visualization techniques using Power BI.",
+    "Experience with redundant application design in Azure (Local, Zone, Geo, Geo Zone Redundancy).",
+    "Works in an Agile Scrum environment, participating in all related ceremonies."
+  ],
+  "source_file": "2Austin_Ma_Resume.pdf"
+}

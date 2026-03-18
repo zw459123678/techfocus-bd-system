@@ -1,0 +1,56 @@
+{
+  "source_file": "2Austin_Ma_Resume.pdf",
+  "name": "Austin Ma",
+  "headline": "Professional Summary",
+  "email": "Austin.Ma0011@gmail.com",
+  "phone": "720-318-8168",
+  "years_experience": 0,
+  "skill_categories": {
+    "ai_ml": [
+      "ai"
+    ],
+    "data": [
+      "analytics",
+      "data engineering",
+      "etl",
+      "sql",
+      "snowflake",
+      "power bi"
+    ],
+    "cloud": [
+      "azure",
+      "cloud",
+      "devops"
+    ],
+    "systems": [
+      "integration",
+      "software development"
+    ],
+    "pm": [
+      "scrum",
+      "agile"
+    ]
+  },
+  "top_skills": [
+    "agile",
+    "ai",
+    "analytics",
+    "azure",
+    "cloud",
+    "data engineering",
+    "devops",
+    "etl",
+    "integration",
+    "power bi",
+    "scrum",
+    "snowflake",
+    "software development",
+    "sql"
+  ],
+  "certifications": [],
+  "agencies": [
+    "VA"
+  ],
+  "clearance_indicators": [],
+  "summary_excerpt": "Austin Ma\nAustin.Ma0011@gmail.com | 720-318-8168 | Data Engineer & Manager | Legally authorized to work in US\nProfessional Summary\n●\n3 + years of IT development experience specializing in data engineering and\nmanagement.\n●\nExperience in managing, building and optimizing modern data architectures based on the Microsoft\nAzure platform.\n●\nExperience in designing data pipelines for data ingestion and data transformation and integration in\nAzure using Azure Data factory, Azure Databricks, and Synapse Analytics.\n●\nExperience utilizing Azure Databricks notebook to transform bronze table to silver table using\naggregation, filtering, enriching as well as other functions and techniques, and further enhance silver\ntable to golden table based on specific business needs. \n●\nExperience in cloud-based storage product such as Azure Blob Storage, Azure Data Lake Storage Gen 1 &\nGen2.\n●\nExperience with Local Redundancy, Zone Redundancy, Geo Redundancy, Geo Zone Redundancy, and\nRedundant Application Design in Azure.\n●\nExperience in writing Python Scripts for data pre-processing and ETL.\n●\nSolid understanding of ETL strategies and design, (staging environments, data transformation, change\ndata capture, slowly changing dimensions (SCD), etc).\n●\nKnowledge in Database Denormalization and Normalization, Online Transaction Processing (OLTP),\nOperation Data Store (ODS), and Data Warehouse (DW) complying with the business logics.\n●\nExperience in Data warehousing with Design/Modelling, Development, Maintenance and good\nknowledge in star schema, snowflake schema.\n●\nExperience with T-SQL in Tables, Joins, indexed views, indexes, Stored procedures, functions, and triggers\nto facilitate data management and analysis according to business requirement.\n●\nPractical skills in T-SQL performance optimization using Tuning Advisor, Execution Plan, Trace Flags, and\nExtended Events.\n●\nGood understanding of Apache Spark Architecture and extensive experience on Spark Core, PySpark,\nSpark SQL, Spark Streaming.\n●\nDeep understanding in Software Development Life Cycle (SDLC) with working experience in testing\nmethodologies, disciplines, tasks, resources and scheduling.\n●\nReviewing presentations, manuscripts, graphs, and tables to ensure accuracy and quality\n●\nDeveloping standards of operation when handling and archiving data\n●\nMaintaining data management plans and instructions for operating complex business systems\n●\nExperience with Agile development methodologies and version control tool such as GitHub, and Azure\ndevops repo.\n●\nExcellent written and verbal communication skills, strong organizational and interpersonal Skills.\n●\nPassionate, creative and strong desire to explore novel and sophisticated technologies and technical\nareas.\n\nProfessional Experience\nAzure Data Engineer | Microsoft Corporation\nMay 2021 – Present\nResponsibilities:\n●\nDesign and implement data pipelines in Azure Synapse Analytics to process data from different\nsources and perform data integration, transformation, and curat"
+}

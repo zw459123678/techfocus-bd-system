@@ -1,0 +1,85 @@
+{
+  "name": "Chris Zhang",
+  "current_title": "Software Test Engineer",
+  "summary": "Software Test Engineer with 3+ years of experience in the full Agile software development lifecycle, from requirements analysis to CI/CD integration. Specializes in developing and maintaining UI and API automation frameworks using tools like Selenium, Rest Assured, and TestNG. Proficient in database testing, performance testing, and deploying testing environments in cloud platforms like AWS.",
+  "skills": [
+    "Agile Project Lifecycle",
+    "Requirements Specification",
+    "Test Design",
+    "Code Review",
+    "UI Automation",
+    "API Testing",
+    "Performance Testing",
+    "Compatibility Testing",
+    "Database Testing",
+    "Data Integrity Verification",
+    "CI/CD Pipeline Integration",
+    "Defect Tracking",
+    "Requirements Traceability",
+    "BDD (Behavior-Driven Development)",
+    "Robot Debugging and Maintenance"
+  ],
+  "certifications": [
+    "National Computer Level 2 Certificate (Python)"
+  ],
+  "domains": [
+    "Education Technology (EdTech)",
+    "Healthcare Technology",
+    "STEAM Education",
+    "AI",
+    "Robotics"
+  ],
+  "tools": [
+    "Java",
+    "MySQL",
+    "JavaScript",
+    "HTML",
+    "CSS",
+    "Gherkin",
+    "Python",
+    "Linux",
+    "C",
+    "Matlab",
+    "JUnit 5",
+    "TestNG",
+    "Selenium WebDriver",
+    "REST Assured",
+    "Appium",
+    "JMeter",
+    "Postman",
+    "Sauce Labs",
+    "Jenkins",
+    "Git",
+    "AWS",
+    "Jira",
+    "JDBC",
+    "Cucumber"
+  ],
+  "clearance": "",
+  "years_experience": "3+",
+  "education": [
+    "Master of Science in Electrical and Computer Engineering | University of Pittsburgh",
+    "Bachelor of Science in Automation | Chongqing University of Posts and Telecommunications"
+  ],
+  "past_agencies_or_clients": [
+    "BeaconFire",
+    "Net Health",
+    "Chongqing Zhi Jia Mei Technology Co., Ltd."
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data",
+    "PM",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Inventor of a patent for an AI graphical programming education platform.",
+    "Developed and maintained UI and API automation frameworks using Selenium, TestNG, and Rest Assured.",
+    "Integrated automation testing into CI/CD pipelines using Jenkins and Git.",
+    "Experience setting up automated testing environments on AWS EC2 instances.",
+    "Served as Assistant Project Manager for a STEAM education project featured by the Xinhua News Agency.",
+    "Awarded First Prize in the Siemens Cup Intelligent Manufacturing Challenge and Third Prize in The Pitt Hackathon Challenge 2023."
+  ],
+  "source_file": "11resume_ChrisZhang.pdf"
+}

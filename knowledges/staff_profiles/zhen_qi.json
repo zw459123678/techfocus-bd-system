@@ -1,0 +1,80 @@
+{
+  "name": "Zhen Qi",
+  "current_title": "Staff Materials Scientist/Data Scientist",
+  "summary": "Data Scientist with a PhD in Materials Physics and over 3 years of experience specializing in statistics and end-to-end Machine Learning model development. Proven expertise in delivering business insights and solutions for regression and classification problems, particularly with imbalanced data. Experienced in leading small technical teams to meet project deliverables.",
+  "skills": [
+    "Python",
+    "Numpy",
+    "Pandas",
+    "Scipy",
+    "Matplotlib",
+    "SQL",
+    "Scikit-Learn",
+    "Regression",
+    "Decision tree",
+    "Random Forest",
+    "Gradient Boost",
+    "SVM",
+    "K-means clustering",
+    "DBSCAN",
+    "Hierarchical clustering",
+    "PCA",
+    "PySpark",
+    "Flask",
+    "Git",
+    "Linux/Unix",
+    "PyTorch",
+    "Keras",
+    "NLP",
+    "Machine Learning",
+    "Data Cleaning",
+    "Feature Engineering",
+    "Imbalanced Data Handling"
+  ],
+  "certifications": [],
+  "domains": [
+    "Materials Science",
+    "Data Science",
+    "Hospitality",
+    "Fintech",
+    "Fraud Detection"
+  ],
+  "tools": [
+    "Python",
+    "Numpy",
+    "Pandas",
+    "Scipy",
+    "Matplotlib",
+    "SQL",
+    "Scikit-Learn",
+    "PySpark",
+    "Flask",
+    "Git",
+    "PyTorch",
+    "Keras"
+  ],
+  "clearance": "",
+  "years_experience": "3+",
+  "education": [
+    "PhD in Materials Physics, Hamburg University of Technology",
+    "Master in Materials Science and Engineering, Shandong University",
+    "Bachelor in Materials Science and Enginnering, Shandong University"
+  ],
+  "past_agencies_or_clients": [
+    "Lawrence Livermore National Laboratory",
+    "Techlent Inc."
+  ],
+  "fit_tags": [
+    "AI",
+    "Data",
+    "PM"
+  ],
+  "notable_points": [
+    "Developed a Catalyst Detector using machine learning (XGBoost) that achieved a 79% precision score, reducing experiment costs by 56% and improving CO conversion by 26%.",
+    "Built a hotel customer cancellation prediction engine using a Random Forest model, achieving a 91% precision score.",
+    "Successfully managed and modeled highly imbalanced datasets, such as fraud detection with only 0.17% fraud cases.",
+    "Led a subteam of three technicians and postdocs, ensuring project deliverables were met.",
+    "Experience with a wide range of machine learning classifiers including Random Forest, Logistic Regression, XGBoost, and PyTorch."
+  ],
+  "source_file": "6qizhensdu@gmail.com_resume0326Zhen Qi.pdf"
+}

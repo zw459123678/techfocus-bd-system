@@ -1,0 +1,90 @@
+{
+  "name": "Hongyi Liu",
+  "current_title": "Data Architect",
+  "summary": "A certified Microsoft (MCSE) and Google (GCP) Data Engineer with over 15 years of experience in data integration, business intelligence, and data architecture. Possesses deep expertise in the Microsoft BI stack (SSIS/SSAS/SSRS), T-SQL, and Python, complemented by hands-on experience with major cloud platforms including Azure, AWS, Google Cloud, and Snowflake. Proven ability to lead teams, translate business requirements into technical solutions, and design robust data warehouse schemas across financial, healthcare, and security domains.",
+  "skills": [
+    "Data Integration",
+    "ETL/ELT Development",
+    "Business Intelligence (BI)",
+    "Data Warehousing",
+    "Data Architecture",
+    "Database Design",
+    "Performance Tuning",
+    "T-SQL",
+    "Python",
+    "PL/SQL",
+    "C#",
+    "R",
+    "PowerShell",
+    "MDX",
+    "DAX",
+    "Agile Scrum",
+    "Data Modeling (Star Schema, Snowflake Schema)"
+  ],
+  "certifications": [
+    "Microsoft Certified Solution Expert (MCSE): Data Management and Analytics",
+    "Google Certificated Professional Data Engineer"
+  ],
+  "domains": [
+    "Financial Services",
+    "Healthcare",
+    "Insurance",
+    "Cybersecurity",
+    "Risk Management",
+    "Oil & Gas",
+    "Retail",
+    "CRM",
+    "ERP"
+  ],
+  "tools": [
+    "Microsoft SQL Server",
+    "SSIS",
+    "SSAS",
+    "SSRS",
+    "Power BI",
+    "Tableau",
+    "Snowflake",
+    "AWS",
+    "Azure",
+    "Google Cloud Platform (GCP)",
+    "BigQuery",
+    "Oracle",
+    "MySQL",
+    "Teradata",
+    "Visual Studio",
+    "PyCharm",
+    "R-Studio",
+    "JIRA",
+    "IBM DataStage",
+    "SSDT"
+  ],
+  "clearance": "U.S. Citizen",
+  "years_experience": "19",
+  "education": [
+    "Ph.D. in FPS; Minor in Mathematics, NC State University",
+    "M.S. in Fiber Science & Textile Engineering, Donghua University",
+    "B.E. in Textile Engineering, Wuhan Textile University"
+  ],
+  "past_agencies_or_clients": [
+    "Dun & Bradstreet",
+    "Pawnee Leasing Corp.",
+    "Colorado State University",
+    "Cornell University",
+    "North Carolina State University",
+    "Major oil/gas industrial cooperators"
+  ],
+  "fit_tags": [
+    "Cyber",
+    "Cloud",
+    "Data",
+    "PM"
+  ],
+  "notable_points": [
+    "Holds dual certifications as a Microsoft Certified Solution Expert (MCSE) and a Google Certified Professional Data Engineer.",
+    "Experience as Data Management Team Lead and Business Intelligence (BI) Lead.",
+    "Expertise across both traditional Microsoft BI stack (SSIS, SSAS, SSRS) and modern cloud data platforms (Azure, AWS, GCP, Snowflake).",
+    "Familiar with healthcare data structures including ICD-10 codes, Medicare, and Medicaid.",
+    "Worked in a Global Security & Risk team, ensuring data solutions were compliant with SOX and PCI industry standards."
+  ],
+  "source_file": "8Resume_Hongyi Liu.pdf"
+}

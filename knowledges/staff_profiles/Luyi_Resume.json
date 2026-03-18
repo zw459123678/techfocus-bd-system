@@ -1,0 +1,36 @@
+{
+  "source_file": "Luyi_Resume.pdf",
+  "name": "Luyi Wang",
+  "headline": "Senior Director • Vice President",
+  "email": "luyiwang555@gmail.com",
+  "phone": "609-865-5789",
+  "years_experience": 0,
+  "skill_categories": {
+    "ai_ml": [
+      "ai",
+      "machine learning",
+      "llm"
+    ],
+    "data": [
+      "data engineering",
+      "ssis"
+    ],
+    "cloud": [
+      "cloud"
+    ]
+  },
+  "top_skills": [
+    "ai",
+    "cloud",
+    "data engineering",
+    "llm",
+    "machine learning",
+    "ssis"
+  ],
+  "certifications": [],
+  "agencies": [
+    "VA"
+  ],
+  "clearance_indicators": [],
+  "summary_excerpt": "Luyi Wang\nPhone: 609-865-5789\nEmail: luyiwang555@gmail.com\nSenior Director • Vice President\nArtiﬁcial Intelligence • Scalable machine learning • Recommender system\nImpactful Business Growth • Advanced Technology & Research •Scalable Productivity & Eﬃciency\nPassion for AI •Top Performing Technical Leader •Award Winner •Patented Owner\nWork Experience\nData Science Director, Head of Platform, Standard & Governance\nJan 2020— Present\nEnterprise Data Analytic, VMware\n• Manage the data science foundation organization, playing a key role in shaping the business\nAI/ML strategy for VMware.\n• Successfully delivered AI/ML solutions to multiple VMware Business Groups and Business Units,\ndriving innovation and enhancing operational eﬃciency.\n• Conducted pioneering research and innovation within the recommendation and NLP domains,\nadvancing the capabilities of VMware’s ML/AI initiatives.\n• Led the consolidation of 5 internal data science/ML platforms into two, as part of the VMware\nOpen Source ML Platform initiative. Additionally, designed and built the orchestration layer to\nstreamline operations on both platforms\n• Actively served as a member of the VMware Data Science/ML Committee, contributing valuable\ninsights and expertise to address data science challenges across the organization.\n• Drafted the VMware AI Ethics Policy and Guidelines, a comprehensive framework addressing\nethical considerations in AI technology, which was subsequently adopted company-wide and\nshared with partners.\nPrinciple Architect, Director\nAug 2015— Jan 2020\nCloud Service, Futurewei\n• Managed ML/AI R&D organization comprising 300+ engineers, including data engineering,\nresearch scientists, ML engineers and software engineers. Oversaw the successful operation and\ndevelopment of a large-scale ML R&D team, driving innovation and delivering cutting-edge\nsolutions.\n• Instrumental in developing the Recommendation Service used by App Store, Video, Themes,\nNews app on 100M+ smartphone devices.Demonstrated expertise in developing robust and\nscalable recommendation systems to enhance user experiences across diverse applications.\n• Orchestrated 40 product scenarios with 1B+ daily requests and 90M+ daily active users, resulting\nin 10M+ item recommendations and ads serving. Eﬃciently managed a high-impact ecosystem of\nproducts and services, contributing to a signiﬁcant increase in user engagement and revenue.\n• Collaborating closely with Stanford AI Lab and RISE Lab from the University of California,\nBerkeley, working closely with business partners. Fostered valuable partnerships with top\nacademic institutions and industry to leverage the latest research and technological advancements\nin the AI ﬁeld.\n\nStaﬀEngineer\nDec 2010 — Aug 2015\nMobile Research Lab, Samsung Research America\n• Recommender System and Analytic platform\n– Design and Developed Samsung Recommender System supporting Samsung Cloud Service.\n• Samsung Personal Assistant\n– Proposed and implemented an in-call voice assistance.\n– Proposed a"
+}

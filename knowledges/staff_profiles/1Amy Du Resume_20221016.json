@@ -1,0 +1,44 @@
+{
+  "source_file": "1Amy Du Resume_20221016.pdf",
+  "name": "Amy Du (720) 900-5188",
+  "headline": "OBJECTIVE: Data Engineer / Business Intelligence Developer /ETL Developer",
+  "email": "qingdoudou@gmail.com",
+  "phone": "720) 900-5188",
+  "years_experience": 10,
+  "skill_categories": {
+    "ai_ml": [
+      "ai"
+    ],
+    "data": [
+      "analytics",
+      "etl",
+      "sql",
+      "snowflake",
+      "ssis",
+      "ssrs",
+      "tableau",
+      "power bi"
+    ],
+    "systems": [
+      "integration"
+    ]
+  },
+  "top_skills": [
+    "ai",
+    "analytics",
+    "etl",
+    "integration",
+    "power bi",
+    "snowflake",
+    "sql",
+    "ssis",
+    "ssrs",
+    "tableau"
+  ],
+  "certifications": [],
+  "agencies": [
+    "VA"
+  ],
+  "clearance_indicators": [],
+  "summary_excerpt": "Amy Du                                                                                                                   (720) 900-5188 \n Denver  CO    80023                                                                               qingdoudou@gmail.com  \n   \nOBJECTIVE: Data Engineer / Business Intelligence Developer /ETL Developer \n                         /SQL Developer/Database Analyst \n \nSUMMARY  \n \n• Bachelor of Computer Science with over 10 years’ experience of SQL Server 2008 R2 \n/2012/2016/2019 and Snowflake, Data Loading (ETL) and Reporting tools such as: SSIS, \nSSRS, Access database, Crystal Reports, Power BI and Tableau. \n• Strong SQL skills of using aggregate functions, complex joins and sub-queries for involving \nmultiple tables, creating and modifying Store Procedures, creating Triggers, Views, CTE and \nFunctions in complex T-SQL queries to accomplish business objects. \n• Experience in creating packages to transfer data between ORACLE, Excel, MS ACCESS and \nFLAT FILES to SQL SERVER using BIDS/SSIS. \n• Proficient in Extracting, Transforming and Loading (ETL) data using SQL Server Integration \nServices (SSIS) from SQL Server Database (OLTP) to Data Warehouse (OLAP). \n• Excellent experience in creating drill-down drill-through reports and adding features like sub-\nreports, matrix, parameter, and various charts in reports using SQL Server Reporting Services \n(SSRS), Tableau and Power BI. \n• Hands on experience in creating jobs for scheduled SSIS packages and Power BI dashboard \nautomatically refresh. \n• Intensive experience on tracking, troubleshot as well as performance tuning. \n• Thorough knowledge on Data Warehouse concepts like Star schema, Snowflake, Dimension \ntable and fact table etc. \n• Generated reports from a wide range of data sources using data visualization tools.  \n• Experience of most advanced SQL Server 2008R2/2012/2016/2019 Database server installation, \nlogin and user creation, role and permission configuration.  \n• Robust MS Access and Excel skills with Pivot tables.  \n• Proven ability to approach problems effectively, prioritize and complete multiple tasks. \n• Good team player, quick learner, highly motivated and hard working. Willing to take initiative, \nownership, and responsibilities.  \n \nTechnique Skills \n• Database systems: Snowflake, SQL Server 2008/2012/2016/2019, Oracle 11g/12C, MSBI \n2008/2012/2015/2019, MS Access. \n• Reporting:  Power BI, Tableau, Qlik sense, SSRS, Access and Crystal Reports 2008/2011. \n• Database Programming: SQL, T-SQL, PL/SQL, MySQL. \n\n• Admin: Tableau server admin, Qlik sense admin, SharePoint site admin, SSRS report server \nadmin \n• Others: Windows Server, Team Foundation Server (TFS), Qlik compose, Snowflake, GitHub, C#, \npython \n \nEXPERIENCE  \n \nData Engineer \n**** Health IT, July 2021—Present \n• Participating in the design and implement of enterprise data warehouse project. \n• Designed and created DataMart for Encounter model, Bedded Patient model, OrthoSpine model \nand ED analy"
+}

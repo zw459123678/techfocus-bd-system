@@ -1,0 +1,68 @@
+{
+  "name": "Amy Du",
+  "current_title": "Data Engineer",
+  "summary": "Data Engineer with over 10 years of experience in database development, ETL, and reporting. Proficient in SQL Server, Snowflake, ETL development using SSIS, and creating data visualizations with Power BI, Tableau, and SSRS. Skilled in writing complex T-SQL, data warehousing concepts, and database administration within the healthcare domain.",
+  "skills": [
+    "ETL Development",
+    "Data Warehousing",
+    "Business Intelligence",
+    "Database Development",
+    "Data Visualization",
+    "Reporting",
+    "T-SQL",
+    "SQL",
+    "PL/SQL",
+    "Performance Tuning",
+    "Data Cleansing",
+    "Database Administration",
+    "Python",
+    "C#"
+  ],
+  "certifications": [
+    "Microsoft Certified Solutions Associate (MCSA): SQL 2016 Database Development"
+  ],
+  "domains": [
+    "Healthcare",
+    "Health IT",
+    "Finance",
+    "Medical Insurance"
+  ],
+  "tools": [
+    "Snowflake",
+    "SQL Server 2008-2019",
+    "Oracle 11g/12C",
+    "SSIS",
+    "SSRS",
+    "Power BI",
+    "Tableau",
+    "Qlik Sense",
+    "Crystal Reports",
+    "MS Access",
+    "Team Foundation Server (TFS)",
+    "GitHub",
+    "SharePoint"
+  ],
+  "clearance": "",
+  "years_experience": "10+",
+  "education": [
+    "Bachelor of Computer science, Wuhan University of Technology"
+  ],
+  "past_agencies_or_clients": [
+    "Health IT",
+    "TechFocus LLC",
+    "DaVita"
+  ],
+  "fit_tags": [
+    "Data",
+    "Cloud"
+  ],
+  "notable_points": [
+    "Participated in the design and implementation of an enterprise data warehouse project.",
+    "Designed and created DataMarts for multiple healthcare models including Encounter, Bedded Patient, and ED analytics.",
+    "Proficient in Extracting, Transforming and Loading (ETL) data using SSIS from sources like Oracle, Excel, and flat files to SQL Server.",
+    "Experienced in creating complex reports, dashboards, and visualizations with drill-down/drill-through capabilities using Power BI, Tableau, and SSRS.",
+    "Administered Tableau Server, Qlik Sense, and SSRS report servers, including upgrades, user management, and security configuration.",
+    "Strong T-SQL skills, including writing complex joins, sub-queries, stored procedures, CTEs, and functions."
+  ],
+  "source_file": "1Amy Du Resume_20221016.pdf"
+}

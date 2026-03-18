@@ -1,0 +1,92 @@
+{
+  "name": "James Yang",
+  "current_title": "Senior Data Architect / Enterprise Data Architect Manager",
+  "summary": "Enterprise/IT/Data Architect with over 15 years of experience specializing in big data, data warehousing, predictive analytics, and business intelligence for Fortune 100 companies and government agencies. Possesses a successful track record of delivering complex, large-scale data solutions in financial, health care, and airline industries. Academic research background includes bridging NLP and big data to drive health care data analytics and developing platforms for clinical research.",
+  "skills": [
+    "Enterprise Architecture",
+    "Data Architecture",
+    "Big Data Analytics",
+    "Data Warehousing",
+    "Business Intelligence",
+    "Predictive Analytics",
+    "Data Mining",
+    "Machine Learning",
+    "Natural Language Processing (NLP)",
+    "Cloud Migration Strategy",
+    "Solution Architecture",
+    "Data Modeling (3NF, Dimensional, Canonical)",
+    "ETL",
+    "Text Mining",
+    "Python",
+    "Java",
+    "C#",
+    ".NET",
+    "SQL",
+    "TSQL",
+    "PL/SQL"
+  ],
+  "certifications": [
+    "Microsoft Certified Database Administrator (MCDBA)",
+    "Microsoft Certified Application Developer in .NET (MCAD)"
+  ],
+  "domains": [
+    "Financial Services",
+    "Banking",
+    "Health Care",
+    "Airlines",
+    "Government",
+    "Biomedical Research",
+    "Marketing",
+    "Sales"
+  ],
+  "tools": [
+    "Hadoop",
+    "Spark",
+    "Storm",
+    "Python",
+    "Teradata",
+    "Oracle",
+    "SQL Server (SSIS, SSRS, SSAS)",
+    "MySQL",
+    "SAS",
+    "SPSS",
+    "Matlab",
+    "Pentaho",
+    "Informatica",
+    "Biztalk",
+    "Sharepoint"
+  ],
+  "clearance": "",
+  "years_experience": "15+",
+  "education": [
+    "Ph.D. in Computer Sciences, Arizona State University",
+    "Master in Computer Science, Florida International University",
+    "Bachelor in Biology, Sichuan University"
+  ],
+  "past_agencies_or_clients": [
+    "American Airlines",
+    "US Airways",
+    "Wells Fargo",
+    "Microsoft",
+    "Arizona Department of Revenue",
+    "NextStudent Inc",
+    "Mayo Clinic",
+    "Phoenix Children Hospital"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data",
+    "PM",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Served as a principal solution architect for the merger of American Airlines and US Airways, the largest in airline history.",
+    "Manages an enterprise data team and builds data strategy for cloud operations across the US, Europe, and Asia with GDPR compliance.",
+    "Led a data mining team to generate insights for marketing and sales by mining structured, unstructured, and streaming big data.",
+    "Developed a scalable informatics framework (i2b2) widely used by clinical organizations like the Mayo Clinic for research.",
+    "Designed a multi-million dollar Microsoft Fast-track Data Warehouse infrastructure for the Arizona Department of Revenue.",
+    "Architected an enterprise solution to manage massive Arizona state taxpayer data."
+  ],
+  "source_file": "4Jamesyang_CV.pdf"
+}

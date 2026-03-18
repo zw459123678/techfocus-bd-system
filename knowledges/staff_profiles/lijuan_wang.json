@@ -1,0 +1,74 @@
+{
+  "name": "LIJUAN WANG",
+  "current_title": "CEO/President",
+  "summary": "Dr. Lijuan Wang is the CEO and President of TechFocus LLC, an SBA 8(a) certified firm, with over a decade of experience as a data scientist and vehicle research engineer. Leveraging her Ph.D. in Mechanical Engineering and extensive background from the National Renewable Energy Laboratory (NREL), she specializes in applying data science, AI/ML, and analytics to solve complex challenges in the energy and transportation sectors. She has a proven track record of developing impactful, data-driven solutions, including technology adopted by Google Maps, and securing significant project funding.",
+  "skills": [
+    "Data Science",
+    "Data Analytics",
+    "Statistics",
+    "Data Management",
+    "Data Processing",
+    "Data Migration",
+    "Data Visualization",
+    "Artificial Intelligence",
+    "Machine Learning",
+    "Deep Learning Algorithms",
+    "Cloud Migration",
+    "Cloud Computing",
+    "IT Modernization",
+    "Cybersecurity",
+    "Program Management",
+    "Project Management",
+    "Vehicle Technologies",
+    "Applied Mathematics"
+  ],
+  "certifications": [
+    "SBA 8(a) Certified Firm"
+  ],
+  "domains": [
+    "Renewable Energy",
+    "Energy Efficiency",
+    "Transportation",
+    "Automotive Systems",
+    "Data Science",
+    "IT Services"
+  ],
+  "tools": [
+    "Python",
+    "R-Studio",
+    "Matlab",
+    "Simulink",
+    "MySQL",
+    "SQLite",
+    "Oracle SQL",
+    "SSIS/SSAS/SSRS",
+    "Git/Github"
+  ],
+  "clearance": "",
+  "years_experience": "13+",
+  "education": [
+    "Ph.D., Mechanical Engineering, West Virginia University"
+  ],
+  "past_agencies_or_clients": [
+    "National Renewable Energy Laboratory (NREL)",
+    "Department of Energy (DOE)",
+    "ARPA-E"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Cyber",
+    "Data",
+    "PM",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Founder and CEO of a woman, minority-owned SBA 8(a) certified IT services firm.",
+    "Developed a tool to estimate fuel economy whose technology was applied by Google Maps for its 'most fuel-efficient route' feature in 2021.",
+    "Secured a $1.75 million Department of Energy (DOE) grant to develop planning tools for electric transit bus deployment.",
+    "Former Data Scientist and Vehicle Research Engineer at the National Renewable Energy Laboratory (NREL) for 9 years.",
+    "Key developer for the Future Automotive Systems Technology Simulator (FASTSim) and the Automotive Deployment Options Projection Tool (ADOPT).",
+    "Served as a concept paper reviewer for ARPA-E."
+  ],
+  "source_file": "Resume_Lijuan Wang.pdf"
+}

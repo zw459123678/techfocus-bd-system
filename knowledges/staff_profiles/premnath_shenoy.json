@@ -1,0 +1,77 @@
+{
+  "name": "PREMNATH SHENOY",
+  "current_title": "Contract Software Engineer II",
+  "summary": "Premnath Shenoy is a software engineer with a strong academic background in mathematics, computer science, and machine learning, holding a Master's degree in Applied and Computational Mathematics. He has professional experience at major tech companies like Meta, Zulily, and Amazon Web Services, where he developed backend infrastructure, machine perception tools, and serverless query engines. His expertise spans C++, Python, Java, and a wide range of AWS services, with a focus on building and maintaining scalable systems and applying machine learning concepts.",
+  "skills": [
+    "C++",
+    "Python",
+    "Java",
+    "SQL",
+    "Ruby",
+    "R",
+    "MATLAB",
+    "JavaScript",
+    "Machine Learning",
+    "Reinforcement Learning",
+    "Deep Learning",
+    "Numerical Analysis",
+    "Optimization",
+    "Algorithms",
+    "Database Management"
+  ],
+  "certifications": [],
+  "domains": [
+    "Cloud Infrastructure",
+    "Serverless Computing",
+    "Machine Perception",
+    "Augmented Reality",
+    "Data Engineering",
+    "Machine Learning",
+    "Computational Mathematics"
+  ],
+  "tools": [
+    "AWS (Lambda, S3, DynamoDB, Athena, CloudWatch, EKS, IAM)",
+    "TensorFlow",
+    "PyTorch",
+    "Scikit-learn",
+    "Pandas",
+    "NumPy",
+    "Docker",
+    "Terraform",
+    "GitLab",
+    "BigQuery",
+    "OpenSearch",
+    "Kibana",
+    "Grafana",
+    "MongoDB",
+    "ReactJS",
+    "Flask"
+  ],
+  "clearance": "",
+  "years_experience": "2.5+",
+  "education": [
+    "Master of Science - Applied and Computational Mathematics, University of Washington - Seattle (2023)",
+    "Bachelor of Science - Computer Science, Data Science, Mathematics, and Statistics, University of Michigan - Ann Arbor (2020)"
+  ],
+  "past_agencies_or_clients": [
+    "Meta Reality Labs",
+    "Zulily",
+    "Amazon Web Services",
+    "University of Michigan",
+    "University of California"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data",
+    "Systems Engineering"
+  ],
+  "notable_points": [
+    "Developed and maintained backend infrastructure for Amazon Athena, AWS's serverless query engine.",
+    "Automated database management tasks at AWS using Python, SQL, and Lambda, which reduced related tickets by 50%.",
+    "Built infrastructure and tools for the Machine Perception Services team in Meta Reality Labs, enhancing processing of motion sensor data for Augmented Reality glasses.",
+    "Created a serverless conversational chatbot using AWS Lex, Lambda, and DynamoDB.",
+    "Holds a Master's in Applied and Computational Mathematics and a quad-major Bachelor's in Computer Science, Data Science, Mathematics, and Statistics."
+  ],
+  "source_file": "5Premnath+Shenoy+Resume+March+21+2023.pdf"
+}

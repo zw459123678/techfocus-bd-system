@@ -1,0 +1,85 @@
+{
+  "name": "Yiyun (Scarlett) Wang",
+  "current_title": "Graduate Teaching Research Specialist",
+  "summary": "Data Analyst with over 3 years of experience in business intelligence, data science, and sales operations. Proven ability to leverage Python, SQL, and R to build forecasting models, design insightful dashboards, and optimize data workflows, resulting in significant profit increases and operational efficiencies. Possesses a Master's degree in Information Science from Cornell and experience at Google Cloud, specializing in data quality, analysis, and visualization.",
+  "skills": [
+    "Data Analysis",
+    "Data Visualization",
+    "Business Intelligence",
+    "Data Quality",
+    "Machine Learning",
+    "Linear Regression",
+    "Logistic Regression",
+    "Multivariate Analysis",
+    "Clustering",
+    "A/B Testing",
+    "Revenue Forecasting",
+    "Cost Analysis",
+    "Python",
+    "SQL",
+    "R",
+    "SAS",
+    "Java",
+    "JavaScript",
+    "HTML/CSS",
+    "Numpy",
+    "SciPy",
+    "Pandas",
+    "Scikit-learn",
+    "Seaborn",
+    "TensorFlow",
+    "Keras",
+    "PySpark",
+    "NLTK"
+  ],
+  "certifications": [
+    "MTA Certification (Database)"
+  ],
+  "domains": [
+    "Data Science",
+    "Cloud Platforms",
+    "Sales Operations",
+    "Business Intelligence",
+    "Energy"
+  ],
+  "tools": [
+    "Tableau",
+    "Power BI",
+    "D3.js",
+    "Plotly.py",
+    "Hadoop",
+    "Spark",
+    "Salesforce",
+    "SAP",
+    "Oracle",
+    "Git",
+    "Lucid-charts"
+  ],
+  "clearance": "",
+  "years_experience": "3+",
+  "education": [
+    "Master’s Degree in Information Science, Cornell University",
+    "Bachelor of Business Administration in Management Information Systems, Baylor University",
+    "Bachelor of Business Administration in Mathematics, Baylor University"
+  ],
+  "past_agencies_or_clients": [
+    "Google",
+    "Richman Energy. Inc",
+    "Pepsi",
+    "Baylor Scott & White"
+  ],
+  "fit_tags": [
+    "AI",
+    "Cloud",
+    "Data"
+  ],
+  "notable_points": [
+    "Worked as a Data Analyst for Google Cloud Platform & Sales Operation, designing and maintaining data workflows, visualizations, and dashboards.",
+    "Increased annual profit by 9% at a prior company by building revenue forecasting models in Python and a cost analysis dashboard in Tableau.",
+    "Boosted automatic reconciliation success rate from 35% to 90% by using Python to test matching rules and optimize system configurations.",
+    "Improved data quality of customer and partner data in CRM platforms for Sales and Operation Teams at Google.",
+    "Experience with big data technologies including Hadoop and Spark.",
+    "Proficient in machine learning libraries such as Scikit-learn, TensorFlow, and Keras."
+  ],
+  "source_file": "10RESUME-Scarlett+Wang.pdf"
+}

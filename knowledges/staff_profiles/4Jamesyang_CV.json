@@ -1,0 +1,52 @@
+{
+  "source_file": "4Jamesyang_CV.pdf",
+  "name": "James Yang, Ph.D.",
+  "headline": "PROFESSIONAL PROFILE:",
+  "email": "Jyang01@gmail.com",
+  "phone": "480)5163396",
+  "years_experience": 15,
+  "skill_categories": {
+    "ai_ml": [
+      "ai",
+      "machine learning"
+    ],
+    "data": [
+      "data analytics",
+      "analytics",
+      "data engineering",
+      "etl",
+      "sql",
+      "ssis",
+      "ssrs"
+    ],
+    "cloud": [
+      "cloud"
+    ],
+    "cyber": [
+      "nist"
+    ],
+    "systems": [
+      "integration"
+    ]
+  },
+  "top_skills": [
+    "ai",
+    "analytics",
+    "cloud",
+    "data analytics",
+    "data engineering",
+    "etl",
+    "integration",
+    "machine learning",
+    "nist",
+    "sql",
+    "ssis",
+    "ssrs"
+  ],
+  "certifications": [],
+  "agencies": [
+    "VA"
+  ],
+  "clearance_indicators": [],
+  "summary_excerpt": "James Yang, Ph.D. \nJyang01@gmail.com \nPROFESSIONAL PROFILE: \n•\nEnterprise/IT/Data Architect for multiple Fortune 100 companies and governments across industries including financial, \nbanking, health care and airlines, with over 15 years of experience specializing in data and application enterprise architecture, \nbig data (Hadoop/MPP), data warehousing, predictive analytics, business intelligence, and data mining. Successful track \nrecord in delivering some of the most complex and heavily used data solutions in industry.\n•\nAcademic research experience in bridging NLP and big data to drive health care data analytics, and provide analytics \nplatforms that address research problems across a variety of domains, including clinical data warehouse, social network \ncomputing, text mining, and drug safety.\n•\nInnovative trainer and speaker devoted to education and learning of data sciences and data analytics.\nPROFESSIONAL EXPERIENCE: \nEnterprise Data Architect Manager, Best IT , (September 2013-Present) \n•\nManage enterprise data team and building data strategy at enterprise level, deliver enterprise reporting, data analytics and\npredictive analysis for cloud operation with GDPR standard cross US, Europe and Asia.\n•\nLead a data mining team focusing on value/insights generation for marketing and sales organization through mining\nstructured, unstructured and streaming big data, using Spark, Python and other machine learning tools.\nSenior Data Architect, TechFocus  LLC, (January 2022-Present) \n•\nDesigns and implements enterprise data and business intelligence infrastructure and architecture, while working\ncollaboratively with leadership, end-users, and subject matter experts to create advanced data, integration, and business\nintelligence solutions that are accessible, scalable, reliable, and secure.\nPrinciple Data Architect, Data Engineering Group, American Airlines (July 2012 – September 2013) \n•\nPrincipal solution architect role to oversee other lead engineers and architects for airline merge between American Airline\nand US Airways- the largest airline merge in history. Provide end-to-end solution architecture utilizing cloud and on\npremise MPP/Big Data solution for the combined data warehouse and ETL architecture.\n•\nEvangelize open source components (Storm/Spark) together with traditional MPP data warehouse (Teradata/Oracle) to\ndeliver high performance big data analytics platform for airline customer 360 view.\nEnterprise Data Architect, Wells Fargo (Microsoft Consultant) (July 2012 – September 2013) \n•\nConduct technology solution and data strategy at enterprise level; deliver enterprise technology roadmap and cloud\nmigration strategy by working with C-level management and stakeholder.\n•\nProvide BI/DW data architecture and data modeling consulting services such as 3NF, dimensional, canonical data\nmodeling. ETL/DW/ODS/MDM support for the enterprise. Lead a team of solution architect, data scientist, developer,\nand release management to deliver the project.\nDat"
+}
