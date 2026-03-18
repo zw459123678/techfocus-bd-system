@@ -3,6 +3,7 @@ import requests
 import base64
 import re
 import html
+from typing import Iterable, Optional
 from dotenv import load_dotenv
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
@@ -14,6 +15,7 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip('"')
 TO_EMAIL = "maidong1024@gmail.com"
 # Resend requires sending from onboarding@resend.dev unless you verify a custom domain
 FROM_EMAIL = "SAM.gov Capture <onboarding@resend.dev>"
+AUTO_EMAIL_GO = os.getenv("AUTO_EMAIL_GO", "true").lower() == "true"
 
 
 def clean_description_text(raw_desc):
@@ -49,77 +51,118 @@ def clean_description_text(raw_desc):
     return text.strip()
 
 
+def _file_attachment(filepath: str, display_filename: Optional[str] = None):
+    with open(filepath, 'rb') as f:
+        encoded_content = base64.b64encode(f.read()).decode('utf-8')
+    return {
+        "filename": display_filename or os.path.basename(filepath),
+        "content": encoded_content,
+    }
+
+
+def _send_email(subject: str, body: str, attachments):
+    payload = {
+        "from": FROM_EMAIL,
+        "to": [TO_EMAIL],
+        "subject": subject,
+        "text": body,
+        "attachments": attachments,
+    }
+    headers = {
+        "Authorization": f"Bearer {RESEND_API_KEY}",
+        "Content-Type": "application/json"
+    }
+    print("Sending via Resend HTTP API...")
+    response = requests.post("https://api.resend.com/emails", json=payload, headers=headers)
+    if response.status_code in [200, 201]:
+        print(f"Successfully sent email: {subject}")
+        return True
+    print(f"Failed to send email. Status: {response.status_code}, Response: {response.text}")
+    return False
+
+
+def collect_pdf_attachments(opp_folder_path: str, body_lines: Optional[list] = None):
+    attachments = []
+    total_size = 0
+    for filename in os.listdir(opp_folder_path):
+        if filename.endswith(".pdf"):
+            filepath = os.path.join(opp_folder_path, filename)
+            size = os.path.getsize(filepath)
+            if total_size + size > 25000000:
+                print(f"Skipping {filename} to avoid exceeding API limits.")
+                if body_lines is not None:
+                    body_lines.append(f"Note: {filename} was omitted because it was too large.")
+                continue
+            display_filename = filename.split('_', 1)[-1] if '_' in filename else filename
+            attachments.append(_file_attachment(filepath, display_filename))
+            print(f"Prepared attachment: {filename}")
+            total_size += size
+    return attachments
+
+
 def send_opportunity_email(opp_name, opp_folder_path):
     if not RESEND_API_KEY:
         print("Error: RESEND_API_KEY not found in .env")
         return False
 
     desc_path = os.path.join(opp_folder_path, "opportunity_description.txt")
-    
-    # Extract opp_id from the folder name
     opp_id = opp_name.split('_')[0]
     sam_url = f"https://sam.gov/opp/{opp_id}/view"
-    
-    body = f"Here are the details and attachments for the SAM.gov opportunity.\n\n"
-    body += f"SAM.gov Link: {sam_url}\n\n"
+
+    body_lines = [
+        "Here are the details and attachments for the SAM.gov opportunity.",
+        "",
+        f"SAM.gov Link: {sam_url}",
+        "",
+    ]
 
     if os.path.exists(desc_path):
         with open(desc_path, 'r', encoding='utf-8', errors='ignore') as f:
             raw_desc = f.read()
             clean_desc = clean_description_text(raw_desc)
             if clean_desc:
-                body += clean_desc
-    
-    attachments = []
-    total_size = 0
-    
-    for filename in os.listdir(opp_folder_path):
-        if filename.endswith(".pdf"):
-            filepath = os.path.join(opp_folder_path, filename)
-            size = os.path.getsize(filepath)
-            
-            # Resend API attachment limit is 40MB total, let's keep it safe at 25MB max
-            if total_size + size > 25000000:
-                print(f"Skipping {filename} to avoid exceeding API limits.")
-                body += f"\nNote: {filename} was omitted because it was too large."
-                continue
-                
-            with open(filepath, 'rb') as f:
-                encoded_content = base64.b64encode(f.read()).decode('utf-8')
-                
-            # Remove the opp_id_ prefix for the email attachment
-            display_filename = filename.split('_', 1)[-1] if '_' in filename else filename
-            attachments.append({
-                "filename": display_filename,
-                "content": encoded_content
-            })
-            print(f"Prepared attachment: {filename}")
-            total_size += size
+                body_lines.append(clean_desc)
 
-    payload = {
-        "from": FROM_EMAIL,
-        "to": [TO_EMAIL],
-        "subject": f"🎯 SAM.gov GO Opportunity: {opp_name}",
-        "text": body,
-        "attachments": attachments
-    }
-    
-    headers = {
-        "Authorization": f"Bearer {RESEND_API_KEY}",
-        "Content-Type": "application/json"
-    }
+    attachments = collect_pdf_attachments(opp_folder_path, body_lines)
 
-    print("Sending via Resend HTTP API...")
     try:
-        response = requests.post("https://api.resend.com/emails", json=payload, headers=headers)
-        if response.status_code in [200, 201]:
-            print(f"Successfully sent email for: {opp_name}")
-            return True
-        else:
-            print(f"Failed to send email. Status: {response.status_code}, Response: {response.text}")
-            return False
+        return _send_email(f"🎯 SAM.gov GO Opportunity: {opp_name}", "\n".join(body_lines), attachments)
     except Exception as e:
         print(f"Exception sending via API: {e}")
+        return False
+
+
+def send_go_package(opportunity: dict, opp_folder_path: str, proposal_docx_path: str, proposal_summary: str):
+    if not RESEND_API_KEY:
+        print("Error: RESEND_API_KEY not found in .env")
+        return False
+    if not AUTO_EMAIL_GO:
+        print("AUTO_EMAIL_GO is disabled; skipping outbound GO email.")
+        return False
+
+    title = opportunity.get('title', os.path.basename(opp_folder_path))
+    url = opportunity.get('url', '')
+    body_lines = [
+        f"A new GO opportunity was identified and a proposal draft was generated automatically.",
+        "",
+        f"Opportunity: {title}",
+        f"SAM.gov Link: {url}",
+        "",
+        "Proposal Summary:",
+        proposal_summary.strip(),
+        "",
+        "The draft Word proposal is attached along with the opportunity PDFs when size limits allow.",
+    ]
+
+    attachments = []
+    if os.path.exists(proposal_docx_path):
+        attachments.append(_file_attachment(proposal_docx_path))
+    attachments.extend(collect_pdf_attachments(opp_folder_path, body_lines))
+
+    try:
+        return _send_email(f"Proposal Draft: {title}", "\n".join(body_lines), attachments)
+    except Exception as e:
+        print(f"Exception sending GO package: {e}")
         return False
 
 if __name__ == "__main__":

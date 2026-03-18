@@ -10,6 +10,8 @@ import html
 import re
 
 from app.doc_generator import generate_go_docs, write_generated_docs
+from app.emailing import send_go_package
+from app.proposal_docx import build_proposal_docx
 from app.rule_engine import CORE_NAICS, evaluate_record
 
 # Config & Auth
@@ -306,6 +308,30 @@ def process_single_opportunity(r):
                             (notice_id, doc_type, df.read())
                         )
                 conn.commit()
+
+                if recommendation == "GO":
+                    proposal_docx_path = build_proposal_docx(
+                        REPO_ROOT,
+                        {
+                            'notice_id': notice_id,
+                            'title': title,
+                            'agency': agency,
+                            'set_aside': rule_eval.get('set_aside', ''),
+                            'naics_code': rule_eval.get('naics_code', ''),
+                            'url': f"https://sam.gov/opp/{opp_id}/view",
+                        },
+                        docs,
+                        folder_name,
+                    )
+                    send_go_package(
+                        {
+                            'title': title,
+                            'url': f"https://sam.gov/opp/{opp_id}/view",
+                        },
+                        target_dir,
+                        proposal_docx_path,
+                        docs.get('capability_summary', ai_reason),
+                    )
             
             if recommendation == "GO":
                 result = (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view")
