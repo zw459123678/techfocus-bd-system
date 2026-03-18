@@ -1,0 +1,69 @@
+{
+  "naics": {
+    "core": ["541511", "541512", "541513", "541519", "541330", "541715", "518210"],
+    "strict_required": false
+  },
+  "set_asides": {
+    "preferred": [
+      "8(a)",
+      "wosb",
+      "edwosb",
+      "small business",
+      "total small business set-aside"
+    ]
+  },
+  "keywords": {
+    "include": [
+      "ai",
+      "machine learning",
+      "cyber",
+      "zero trust",
+      "cloud",
+      "data analytics",
+      "data engineering",
+      "hpc",
+      "scientific computing",
+      "systems engineering",
+      "mission support",
+      "software development",
+      "application development",
+      "grc",
+      "compliance",
+      "vulnerability assessment",
+      "training",
+      "workforce development"
+    ],
+    "exclude": [
+      "construction",
+      "furniture",
+      "janitorial",
+      "medical supplies",
+      "commodity",
+      "hvac",
+      "roofing",
+      "plumbing"
+    ]
+  },
+  "agencies": {
+    "preferred": [
+      "DoD",
+      "Army",
+      "Navy",
+      "Air Force",
+      "Space Force",
+      "SOCOM",
+      "TRANSCOM",
+      "DHS",
+      "CISA",
+      "VA"
+    ]
+  },
+  "scoring": {
+    "naics_match": 3,
+    "preferred_set_aside": 2,
+    "preferred_agency": 1,
+    "include_keyword_cap": 4,
+    "exclude_penalty": 5,
+    "minimum_pass_score": 2
+  }
+}

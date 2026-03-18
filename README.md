@@ -21,9 +21,25 @@ scripts/
   ...                   # legacy helper scripts moved here
 tests/                  # test / debug scripts
 docs/                   # architecture notes
+knowledges/             # rules, resumes, company knowledge, financial summaries
 downloads/              # fetched opportunity files and generated docs
 outputs/reports/        # daily markdown + csv reports
 ```
+
+## Rules config
+
+Business-rule filters live in:
+
+```text
+knowledges/rules_config.json
+```
+
+That file controls things like:
+- NAICS allowlist
+- preferred set-asides
+- include/exclude keywords
+- preferred agencies
+- rule scoring thresholds
 
 ## Common commands
 
