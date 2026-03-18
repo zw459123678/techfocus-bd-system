@@ -2,13 +2,11 @@
   "source_file": "8Resume_Hongyi Liu.pdf",
   "name": "Hongyi Liu",
   "headline": "Objective: Senior Data Integration Developer, Senior BI/ETL Developer, BI Architect, Data",
+  "primary_role": "data",
   "email": "lcharlie007@gmail.com",
   "phone": "607)379-2240",
   "years_experience": 0,
   "skill_categories": {
-    "ai_ml": [
-      "ai"
-    ],
     "data": [
       "analytics",
       "data engineering",
@@ -25,9 +23,6 @@
       "azure",
       "cloud"
     ],
-    "cyber": [
-      "nist"
-    ],
     "systems": [
       "integration"
     ],
@@ -38,7 +33,6 @@
   },
   "top_skills": [
     "agile",
-    "ai",
     "analytics",
     "aws",
     "azure",
@@ -46,7 +40,6 @@
     "data engineering",
     "etl",
     "integration",
-    "nist",
     "power bi",
     "scrum",
     "snowflake",
@@ -58,9 +51,7 @@
   "certifications": [
     "MCSE"
   ],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "Hongyi Liu \nE-mail address: lcharlie007@gmail.com  \nCell Phone: (607)379-2240 \n \nObjective: Senior Data Integration Developer, Senior BI/ETL Developer, BI Architect, Data \nScientist, Senior BI Analyst \nImmigrant Status: U.S. Citizen \n \nSUMMARY OF QUALIFICATIONS: \n• Microsoft Certified Solution Expert (MCSE): Data Management and Analytics \n• Google Certificated Professional Data Engineer \n• Strong Experience in Relational Databases and solutions of SQL and BI (SSIS/SSAS/SSRS) \n• Hand-on experience in performance tuning on index, table hints, dead locks and isolation levels \n• Strong experience on stored procedures, functions, and triggers with SQL programming \n• Hand-on experience in Windows Server, Linux, Python, shell script, c++, c#, R, DAX, MDX \n• Hand-on experience with many coding environments like Visual Studio 2010/2013/2015, SSMS \n2012/2014/2016, NetBeans, PyCharm, R-Studio, ERwin, Redgate \n• Through experience with cloud services: Azure, AWS, Snowflake, Google Cloud \n• Strong experience with financial, healthcare, insurance, CRM, ERP data and statistical process \n• Familiar with healthcare data structures: ICD-10 codes, Medicare, Medicaid (MDCT).   \n \nTECHNICAL SKILLS: \nLanguage: T-SQL, Python, PL/SQL, c#, R, PowerShell, XML, JSON, MDX, DAX \nDatabase: Microsoft SQL Server 2008/2008R2/2012/2014/2016, Oracle, MySQL, Teradata \nCloud: Snowflake, AWS, Azure, Google Cloud \nTools: SSRS/SSAS/SSIS, SSMS, Power BI, Tableau, SQL Profiler, BigQuery \nDevelopment: Visual Studio 2017/2015/2013, Eclipse, NetBeans, PyCharm, R-Studio \nPlatform: Linux/Unix, Windows, OS X \n \nWORK EXPERIENCE: \nData Architect, \nTechFocus \n \n \n \n \n \n \n \n \n \nJul 2020 – present \nData management team lead: \n• \nSeasoned professional with user case and user story methodologies to translate business \nrequirements and processes into data collection and usage principles. \n• \nDesigning data warehouse schema and mapping rules on multiple data platforms: Google \nCould, IBM DataStage, Microsoft Azure/SQL Server environments. \n• \nPlanning the principles of data management and database access and management. \n• \nHand-on SQL skills of Data management. \nSenior Database Engineer,  \nDun & Bradstreet  \n \n \n \n \nApr 2019 – present \nBusiness Intelligence (BI) lead of Vulnerability Management Team, Global Security & Risk, \nworking in Data Warehousing and BI development and administration not limited as follow: \n• \nTop skills: T-SQL, PL/SQL, SSIS, SSRS, SSAS, Python, JIRA, Data Warehousing, JSON, XML, \nPowerBI, Tableau, AWS. \n• \nCollaborating with fellow data engineers, take authoritative design and ownership of data \nprojects. Extract dataset from JIRA and load it to data warehouse, digest it and write back to \nJIRA through Python scripts. \n• \nIntegrate with an agile scrum team consisting of software engineers, quality assurance \nengineers, business analysts, and all supported by a team. \n\n• \nConstruct and organize the data engineering standards along with other senior team members \n• \nArchitect and"
 }

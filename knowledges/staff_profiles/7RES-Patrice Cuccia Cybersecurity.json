@@ -2,13 +2,11 @@
   "source_file": "7RES-Patrice Cuccia Cybersecurity.pdf",
   "name": "PATRICE CUCCIA",
   "headline": "SENIOR INFORMATION SECURITY OFFICER",
+  "primary_role": "cybersecurity",
   "email": "cucciap72@yahoo.com",
   "phone": "303.641.6540",
-  "years_experience": 0,
+  "years_experience": 25,
   "skill_categories": {
-    "ai_ml": [
-      "ai"
-    ],
     "data": [
       "snowflake"
     ],
@@ -31,12 +29,10 @@
       "integration"
     ],
     "pm": [
-      "project manager",
-      "itil"
+      "project manager"
     ]
   },
   "top_skills": [
-    "ai",
     "aws",
     "azure",
     "ceh",
@@ -47,7 +43,6 @@
     "cybersecurity",
     "gcp",
     "integration",
-    "itil",
     "nist",
     "project manager",
     "snowflake",
@@ -62,7 +57,6 @@
     "MCSE"
   ],
   "agencies": [
-    "VA",
     "CISA"
   ],
   "clearance_indicators": [],

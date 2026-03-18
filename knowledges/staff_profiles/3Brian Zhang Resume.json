@@ -2,13 +2,11 @@
   "source_file": "3Brian Zhang Resume.pdf",
   "name": "Brian Zhang",
   "headline": "Business Intelligence Analyst, Power BI Administrator",
+  "primary_role": "data",
   "email": "zhangqingdou@hotmail.com",
   "phone": "520.878.8258",
   "years_experience": 0,
   "skill_categories": {
-    "ai_ml": [
-      "ai"
-    ],
     "data": [
       "data analytics",
       "analytics",
@@ -21,18 +19,13 @@
     ],
     "cloud": [
       "cloud"
-    ],
-    "cyber": [
-      "nist"
     ]
   },
   "top_skills": [
-    "ai",
     "analytics",
     "cloud",
     "data analytics",
     "etl",
-    "nist",
     "power bi",
     "sql",
     "ssis",
@@ -40,9 +33,7 @@
     "tableau"
   ],
   "certifications": [],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "Brian Zhang \n \n \nDenver, Colorado 80231 \nwww.linkedin.com/in/brianqzhang • 520.878.8258 • zhangqingdou@hotmail.com \n \nBusiness Intelligence Analyst, Power BI Administrator \nData-obsessed analyst highly skilled at building infrastructure, reporting, and visualization. \n \n \nProven business intelligence and data analyst with track record of leveraging insights to drive change and \nprocess improvements. Collaborative worker, leading client-facing projects and partnering with cross- \nfunctional teams to deliver results. Adept programmer with range of technical proficiencies backed by \nprofessional experience and educational foundation in Business Information and Intelligence, Information \nSystems, and Applied Mathematics. \n \nData Analytics | Business Analytics | Data Visualization | Programming | API | Reporting | Predictive Analysis \n| Quantitative Modeling & Statistical Analysis | Database Administration | Data ETL | Automation | \nCommunication | Teamwork & Leadership | Customer Service \n \n \nTECHNICAL PROFICIENCIES \n \nData Analytics \nMicrosoft Excel, Power Pivot, Power BI, Tableau, SPSS Modeler, SSIS, SSAS, SSRS \nDatabase Management \nMicrosoft SQL Server, SSIS, PostgreSQL, MySQL, Oracle SQL Developer \nProgramming \nPython (Pandas and Numpy, REST/SOAP API calls, Zeep) R, Java \n \n \nEDUCATION \n \nUniversity of Denver \nM.S. Business Information Analytics \nM.B.A. Business Intelligence \nUniversity of Arizona \nB.S./B.A. Management Information Systems \nB.A. Applied Mathematics \n \n \n \nPROFESSIONAL EXPERIENCE \n \nAnalyst & Power BI Administrator (2020–Present) \nKEMET Electronics, Denver, CO \nTechnical Scope: Power BI, SSIS, SSAS, SSRS \nManage Power BI environment for the global operating enterprise. Develop and maintain multiple SSAS \nTabular cubes for self-service reporting. Host multiple Power BI training sessions to introduce Power BI and \nreporting environment to the end business users. Initiate and set up the Power BI Premium service to manage \nlarge datasets and sharing with external users. \n \n…Continued… \n\nBrian Zhang \n \nPage Two \n \nKey Achievements: \n▪ Host Power BI training in Mandarin Chinese and English for business users globally. \n▪ Upgraded Power BI licensing method and set up Power BI Premium, lowering monthly costs by 70%. \n▪ Managed the Power BI environment for the entire enterprise. \n \nBusiness Management (2021–Present) \n          TechFocus LLC, Arvada, CO \n \nSupervise and lead a company's operations and employees. \n \nBusiness Intelligence Analyst / IT Generalist (2017–2020) \n   Enquire Solutions, Denver, CO \nTechnical Scope: Python, Power BI, Five 9 \nDevelop standard and custom reports for several clients, including “Custom Report Builder” for clients to do \ntheir own reporting and an automated report cloning and dataset uploading process that significantly reduced \nprocessing time. Managed collaboration among API methods to establish API connection between call center \nplatform and CRM. Implemented call center platform and standardized manage"
 }

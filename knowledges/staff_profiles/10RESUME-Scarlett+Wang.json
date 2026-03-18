@@ -1,13 +1,13 @@
 {
   "source_file": "10RESUME-Scarlett+Wang.pdf",
   "name": "Yiyun (Scarlett) Wang",
-  "headline": "EDUCATION",
+  "headline": "Cornell University, College of Computing and Information Science",
+  "primary_role": "data",
   "email": "yiyunwang98@gmail.com",
   "phone": "254) -717-1741",
   "years_experience": 0,
   "skill_categories": {
     "ai_ml": [
-      "ai",
       "machine learning"
     ],
     "data": [
@@ -19,26 +19,19 @@
     ],
     "cloud": [
       "cloud"
-    ],
-    "cyber": [
-      "nist"
     ]
   },
   "top_skills": [
-    "ai",
     "analytics",
     "cloud",
     "data analytics",
     "machine learning",
-    "nist",
     "power bi",
     "sql",
     "tableau"
   ],
   "certifications": [],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "Yiyun (Scarlett) Wang\nIthaca, NY 14850 | Phone: (254) -717-1741 | Email: yiyunwang98@gmail.com\nEDUCATION\nCornell University, College of Computing and Information Science\nIthaca, NY\nMaster’s Degree in Information Science GPA: 3.97\nExpected Graduation Date: May 2023\nBaylor University, Hankamer School of Busines\nWaco, TX\nBachelor of Business Administration (Dean’s List, Dean’s Gold Scholarship)\nAug 2014 - Dec 2018\nMajor 1: Management Information Systems Major 2: Mathematics\nWORK EXPERIENCE\nCornell University\nIthaca, NY\nGraduate Teaching Research Specialist (INFO 2950 Intro to Data Science)\nAug 2022-Present\n▪\nCreated bi-weekly assignments (linear/logistic regression, sampling methods, multivariate analysis,\nclustering, A/B test, etc.) with professor to help students skill drill in programming and statistics.\n▪\nLed weekly lab sessions and office hours to help students understand the application of course materials\nin Python and R.\nGoogle\nAustin, TX\nData Analyst - Google Cloud Platform & Sales Operation\nDec 2019-Feb 2022\n▪\nDesigned, developed and maintained data workflows, visualizations and dashboards for business in Python,\nSQL and Lucid-charts to provide insights into operational performance of the business.\n▪\nCompleted strategic projects in CRM platforms by optimizing the loading, cleansing, and enrichment of data\nto improve overall data quality of customer and partner data available for Sales and Operation Teams.\n▪\nAnalyzed data through internal systems to track attainment, ensured data accuracy and uniqueness.\n▪\nResolved bugs on Salesforce to increase productivity and public relations, reduce potential legal issues.\n▪\nCollaborated with Sales teams to define quarterly requirements and socialize data insights to the BI team.\n▪\nTrained 40 new hires on data processes and team workflows to ensure they could work independently later.\nRichman Energy. Inc\nDallas, TX\nBusiness Analyst\nJan 2019-Dec 2019\n▪\nEnsure data quality control in Excel, identified unmatched and missing data of 1k+ records in Python.\n▪\nBuilt revenue forecasting models in Python and cost analysis dashboard in Tableau to improve business\nstrategy with stakeholders, which increased the annual profit by 9%.\n▪\nExtracted bank statement data using Python to test matching rules and optimized the inner system\nconfiguration, boosting the automatic reconciliation success rate from 35% to 90%.\nSkills & Leadership Experience\nProgramming Languages: Python, SQL, R, SAS, Java, JavaScript, HTML/CSS\nTools: Tableau, Power BI, D3.js, Plotly.py, Hadoop, Spark, Salesforce, SAP, Oracle, Git\nPython Packages: Numpy, SciPy, Pandas, Scikit-learn, Seaborn, Duckdb, TensorFlow, Keras, PySpark,\nBeautifulSoup, NLTK\nRelevant Courses: Data Mining and Machine Learning, Big Data Analysis, Designing Data Products,\nVisual Data Analytics for Web, Product Management, Object-Oriented Programming and Data Structures\nCapstone Projects: Pepsi Waste Control (Analyze and improve the packaging waste using Machine\nLearning in Python"
 }

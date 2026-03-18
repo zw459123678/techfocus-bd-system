@@ -1,14 +1,15 @@
 {
   "source_file": "5Premnath+Shenoy+Resume+March+21+2023.pdf",
   "name": "PREMNATH SHENOY",
-  "headline": "EDUCATION",
+  "headline": "University of Washington - Seattle",
+  "primary_role": "data",
   "email": "premnath@uw.edu",
   "phone": "206) 756-8021",
   "years_experience": 0,
   "skill_categories": {
     "ai_ml": [
-      "ai",
-      "machine learning"
+      "machine learning",
+      "deep learning"
     ],
     "data": [
       "sql"
@@ -24,9 +25,9 @@
     ]
   },
   "top_skills": [
-    "ai",
     "aws",
     "cloud",
+    "deep learning",
     "docker",
     "kubernetes",
     "machine learning",
@@ -34,9 +35,7 @@
     "sql"
   ],
   "certifications": [],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "PREMNATH SHENOY\nSeattle, WA | (206) 756-8021 | premnath@uw.edu | LinkedIn, GitHub: premnathshenoy\nEDUCATION\nUniversity of Washington - Seattle\nSeattle, WA\nMaster of Science - Applied and Computational Mathematics\nSep 2022 - Jun 2023\nGPA: 3.83/4.00\nCoursework: Complex Analysis, Measure-Theoretic Probability, Numerical Analysis, Advanced Optimization, Advanced Stochastic Processes,\nDynamical Systems and Chaos, Partial Differential Equations, Complex Systems, Machine Learning, Reinforcement Learning, Deep Learning\nUniversity of Michigan - Ann Arbor\nAnn Arbor, MI\nBachelor of Science - Computer Science, Data Science, Mathematics, and Statistics                                                   Sep 2016 - May 2020\nGPA: 3.70/4.00\nCoursework: Machine Learning, Reinforcement Learning, Advanced and Randomized Algorithms, Database Management Systems,\nMultivariate Calculus, Honors Differential Equations, Linear Algebra, Applied Probability, Computational Methods in Statistics and Data\nScience, Real Analysis, Abstract Algebra, Theoretical Statistics, Probability Theory, Mathematics of Finance, Cryptography, Computer\nSecurity, Theoretical Computer Science, Software Development for Accessibility\nWORK EXPERIENCE\nMeta Reality Labs\nRedmond, WA\nContract Software Engineer II, Reality Labs Research\nMar 2022 - Jan 2023\n●Developing infrastructure and tools for the Machine Perception Services team in the Reality Labs Research Surreal organization\n●Adding incremental features to Augmented Reality glasses to enhance processing of motion sensor data using C++ and Python\n●Collaborating with researchers on engineering tasks in preparation for CVPR 2022\n●Configuration of various AWS resources as part of third-party vendor and academic partner workflows\n●Creating a web application for a three-dimensional bounding box annotation tool using Python, Flask, SQLite3, ReactJS, and Material UI\nZulily\nSeattle, WA\nSoftware Engineer II, Merch and Vendor Experiences\nJan 2022 - Jun 2022\n●Developing and maintaining back-end infrastructure in Java for micro-services to curate and analyze various merchandise under the\nMerch and Vendor Experiences organization’s Events team\n●Improving application performance monitoring techniques (telemetry) for Event Analyzer service\n●Services: BigQuery, OpenSearch, Logstash, Kibana, Grafana, CloudWatch, SNS, SQS, Kinesis, API Gateway, Lambda, MongoDB,\nElastiCache, S3, Datadog, Splunk, Elastic Kubernetes Service, Terraform, DynamoDB, Prometheus, RabbitMQ, Route53, Docker, GitLab\nAmazon Web Services\nSeattle, WA\nSoftware Development Engineer, Amazon Athena                                                                                                       Jul 2020 - Jan 2022\n●\nDeveloping and maintaining back-end infrastructure for AWS’ serverless query engine using Java, Ruby, and YAML\n●\nCreated CloudWatch dashboards to analyze query runtime and concurrency using Java to assess customer impact weekly\n●\nAutomated database management tasks using Python, SQL, La"
 }

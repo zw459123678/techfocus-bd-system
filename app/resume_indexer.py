@@ -1,6 +1,8 @@
 import json
 import os
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter
 from typing import Dict, List
 
@@ -10,22 +12,29 @@ REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RAW_RESUME_DIR = os.path.join(REPO_ROOT, 'knowledges', 'resume_raw')
 PROFILE_DIR = os.path.join(REPO_ROOT, 'knowledges', 'staff_profiles')
 INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
+FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financial_summary.json')
 
 SKILL_PATTERNS = {
-    'ai_ml': ['ai', 'machine learning', 'llm', 'genai', 'artificial intelligence'],
-    'data': ['data analytics', 'analytics', 'data engineering', 'etl', 'sql', 'snowflake', 'ssis', 'ssrs', 'tableau', 'power bi'],
-    'cloud': ['aws', 'azure', 'gcp', 'cloud', 'kubernetes', 'docker', 'devops'],
-    'cyber': ['cybersecurity', 'zero trust', 'nist', 'soc2', 'cissp', 'ceh', 'cisa', 'crisc', 'security+'],
-    'systems': ['systems engineering', 'integration', 'application development', 'software development'],
-    'pm': ['project manager', 'program manager', 'pmp', 'scrum', 'agile', 'itil'],
+    'ai_ml': [r'\bmachine learning\b', r'\bllm\b', r'\bgenai\b', r'\bartificial intelligence\b', r'\bdeep learning\b'],
+    'data': [r'\bdata analytics\b', r'\banalytics\b', r'\bdata engineering\b', r'\betl\b', r'\bsql\b', r'\bsnowflake\b', r'\bssis\b', r'\bssrs\b', r'\btableau\b', r'\bpower bi\b'],
+    'cloud': [r'\baws\b', r'\bazure\b', r'\bgcp\b', r'\bcloud\b', r'\bkubernetes\b', r'\bdocker\b', r'\bdevops\b'],
+    'cyber': [r'\bcybersecurity\b', r'\bzero trust\b', r'\bnist\b', r'\bsoc2\b', r'\bcissp\b', r'\bceh\b', r'\bcisa\b', r'\bcrisc\b', r'\bsecurity\+\b'],
+    'systems': [r'\bsystems engineering\b', r'\bintegration\b', r'\bapplication development\b', r'\bsoftware development\b'],
+    'pm': [r'\bproject manager\b', r'\bprogram manager\b', r'\bpmp\b', r'\bscrum\b', r'\bagile\b', r'\bitil\b'],
 }
 CERT_PATTERNS = [
     'PMP', 'ACP', 'CPHIMS', 'ITIL', 'CISSP', 'CISA', 'CRISC', 'CEH', 'Security+', 'Network+', 'MCSE'
 ]
 AGENCY_PATTERNS = [
-    'DoD', 'DHS', 'USAF', 'Navy', 'Army', 'VA', 'HHS', 'NASA', 'Treasury', 'CISA'
+    r'\bDoD\b', r'\bDHS\b', r'\bUSAF\b', r'\bNavy\b', r'\bArmy\b', r'\bHHS\b', r'\bNASA\b', r'\bTreasury\b', r'\bCISA\b',
+    r'\bDepartment of Veterans Affairs\b', r'\bVeterans Affairs\b'
 ]
-CLEARANCE_PATTERNS = ['secret', 'top secret', 'ts/sci', 'public trust']
+CLEARANCE_PATTERNS = ['top secret', 'ts/sci', 'public trust', 'secret clearance', 'active secret']
+SECTION_HEADERS = {
+    'internal', 'resume', 'curriculum vitae', 'education', 'professional experience', 'skills', 'activities and awards',
+    'summary', 'objective', 'work experience', 'performance profile', 'core competencies'
+}
+ROLE_HINTS = ['engineer', 'developer', 'architect', 'manager', 'analyst', 'officer', 'consultant', 'specialist', 'scientist']
 
 
 def extract_pdf_text(path: str, max_pages: int = 4) -> str:
@@ -40,38 +49,57 @@ def first_match(pattern: str, text: str) -> str:
     return m.group(1).strip() if m else ''
 
 
+def clean_person_name(text: str) -> str:
+    text = re.sub(r'\s+', ' ', text).strip(' -|,')
+    text = re.sub(r'\bInternal\b', '', text, flags=re.IGNORECASE).strip(' -|,')
+    return text
+
+
 def detect_name(lines: List[str], fallback: str) -> str:
-    for line in lines[:5]:
+    for line in lines[:8]:
         line = line.strip()
         if not line:
             continue
-        if line.lower() in {'internal', 'resume', 'curriculum vitae'}:
+        lower = line.lower().strip(':')
+        if lower in SECTION_HEADERS:
             continue
-        if any(tok in line.lower() for tok in ['phone', 'email', '@']):
+        if any(tok in lower for tok in ['phone', 'email']) or '@' in line:
+            possible = re.split(r'\||\(|\d', line)[0].strip()
+            possible = clean_person_name(possible)
+            if len(possible.split()) >= 2:
+                return possible
             continue
-        cleaned = re.sub(r'\s+', ' ', line).strip(' -|')
-        if len(cleaned.split()) >= 2 and len(cleaned) < 80:
+        cleaned = clean_person_name(line)
+        if len(cleaned.split()) >= 2 and len(cleaned) < 80 and lower not in SECTION_HEADERS:
             return cleaned
-    return fallback
+    return clean_person_name(fallback)
 
 
 def detect_headline(lines: List[str]) -> str:
-    for line in lines[1:12]:
+    for line in lines[1:15]:
         cleaned = re.sub(r'\s+', ' ', line).strip()
-        if not cleaned:
+        lower = cleaned.lower().strip(':')
+        if not cleaned or lower in SECTION_HEADERS:
             continue
-        if '@' in cleaned or re.search(r'\d', cleaned):
+        if '@' in cleaned or re.search(r'\d{3,}', cleaned):
             continue
-        if len(cleaned) <= 100:
+        if any(hint in lower for hint in ROLE_HINTS) and len(cleaned) <= 120:
+            return cleaned
+    for line in lines[1:15]:
+        cleaned = re.sub(r'\s+', ' ', line).strip()
+        lower = cleaned.lower().strip(':')
+        if cleaned and lower not in SECTION_HEADERS and '@' not in cleaned and len(cleaned) <= 120:
             return cleaned
     return ''
 
 
 def detect_skills(text: str) -> Dict[str, List[str]]:
-    lower = text.lower()
     found = {}
     for category, patterns in SKILL_PATTERNS.items():
-        hits = [p for p in patterns if p in lower]
+        hits = []
+        for pattern in patterns:
+            if re.search(pattern, text, re.IGNORECASE):
+                hits.append(re.sub(r'\\b', '', pattern).replace('\\+', '+'))
         if hits:
             found[category] = hits
     return found
@@ -87,9 +115,10 @@ def detect_certs(text: str) -> List[str]:
 
 def detect_agencies(text: str) -> List[str]:
     found = []
-    for agency in AGENCY_PATTERNS:
-        if agency.lower() in text.lower():
-            found.append(agency)
+    for agency_pattern in AGENCY_PATTERNS:
+        if re.search(agency_pattern, text, re.IGNORECASE):
+            label = agency_pattern.replace('\\b', '')
+            found.append(label)
     return found
 
 
@@ -101,7 +130,77 @@ def detect_clearance(text: str) -> List[str]:
 def detect_years(text: str) -> int:
     matches = re.findall(r'(\d{1,2})\+?\s+years', text, re.IGNORECASE)
     nums = [int(m) for m in matches]
-    return max(nums) if nums else 0
+    if nums:
+        return max(nums)
+    if '25-year career' in text.lower():
+        return 25
+    return 0
+
+
+def classify_primary_role(headline: str, skill_map: Dict[str, List[str]]) -> str:
+    lower = headline.lower()
+    if 'security' in lower or 'cyber' in lower or 'officer' in lower:
+        return 'cybersecurity'
+    if 'project manager' in lower or 'program manager' in lower or 'manager' in lower:
+        return 'project/program management'
+    if 'data' in lower or 'etl' in lower or 'bi' in lower:
+        return 'data'
+    if 'architect' in lower:
+        return 'architecture'
+    if 'developer' in lower or 'engineer' in lower:
+        return 'engineering'
+    if 'cyber' in skill_map:
+        return 'cybersecurity'
+    if 'data' in skill_map:
+        return 'data'
+    if 'pm' in skill_map:
+        return 'project/program management'
+    return 'general technology'
+
+
+def parse_xlsx_summary(path: str) -> Dict:
+    ns = {
+        'a': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+        'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+        'pr': 'http://schemas.openxmlformats.org/package/2006/relationships',
+    }
+    summary = {'source_file': os.path.basename(path), 'sheets': {}}
+    with zipfile.ZipFile(path) as zf:
+        shared_strings = []
+        if 'xl/sharedStrings.xml' in zf.namelist():
+            root = ET.fromstring(zf.read('xl/sharedStrings.xml'))
+            for si in root.findall('a:si', ns):
+                shared_strings.append(''.join(t.text or '' for t in si.iterfind('.//a:t', ns)))
+
+        rels_root = ET.fromstring(zf.read('xl/_rels/workbook.xml.rels'))
+        rel_map = {
+            rel.attrib['Id']: rel.attrib['Target']
+            for rel in rels_root.findall('pr:Relationship', ns)
+        }
+
+        workbook = ET.fromstring(zf.read('xl/workbook.xml'))
+        for sheet in workbook.find('a:sheets', ns):
+            name = sheet.attrib['name']
+            rel_id = sheet.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']
+            target = 'xl/' + rel_map[rel_id]
+            sheet_root = ET.fromstring(zf.read(target))
+            rows = []
+            for row in sheet_root.findall('.//a:sheetData/a:row', ns):
+                values = []
+                for cell in row.findall('a:c', ns):
+                    cell_type = cell.attrib.get('t')
+                    v = cell.find('a:v', ns)
+                    if v is None:
+                        values.append('')
+                        continue
+                    val = v.text or ''
+                    if cell_type == 's' and val.isdigit():
+                        val = shared_strings[int(val)]
+                    values.append(val)
+                if any(values):
+                    rows.append(values)
+            summary['sheets'][name] = rows[:20]
+    return summary
 
 
 def build_profile(path: str) -> Dict:
@@ -116,11 +215,13 @@ def build_profile(path: str) -> Dict:
     agencies = detect_agencies(text)
     clearances = detect_clearance(text)
     years = detect_years(text)
+    primary_role = classify_primary_role(headline, skill_map)
 
     return {
         'source_file': os.path.basename(path),
         'name': name,
         'headline': headline,
+        'primary_role': primary_role,
         'email': email,
         'phone': phone,
         'years_experience': years,
@@ -139,27 +240,35 @@ def run_indexing() -> Dict:
     category_counter = Counter()
     cert_counter = Counter()
     agency_counter = Counter()
+    financial_summaries = []
 
     for filename in sorted(os.listdir(RAW_RESUME_DIR)):
-        if not filename.lower().endswith('.pdf'):
-            continue
         path = os.path.join(RAW_RESUME_DIR, filename)
-        try:
-            profile = build_profile(path)
-        except Exception as exc:
-            print(f'Failed to parse {filename}: {exc}')
-            continue
-        profiles.append(profile)
-        for category in profile['skill_categories']:
-            category_counter[category] += 1
-        for cert in profile['certifications']:
-            cert_counter[cert] += 1
-        for agency in profile['agencies']:
-            agency_counter[agency] += 1
+        lower = filename.lower()
+        if lower.endswith('.pdf'):
+            try:
+                profile = build_profile(path)
+            except Exception as exc:
+                print(f'Failed to parse {filename}: {exc}')
+                continue
+            profiles.append(profile)
+            for category in profile['skill_categories']:
+                category_counter[category] += 1
+            for cert in profile['certifications']:
+                cert_counter[cert] += 1
+            for agency in profile['agencies']:
+                agency_counter[agency] += 1
 
-        out_path = os.path.join(PROFILE_DIR, os.path.splitext(filename)[0] + '.json')
-        with open(out_path, 'w', encoding='utf-8') as f:
-            json.dump(profile, f, indent=2, ensure_ascii=False)
+            out_path = os.path.join(PROFILE_DIR, os.path.splitext(filename)[0] + '.json')
+            with open(out_path, 'w', encoding='utf-8') as f:
+                json.dump(profile, f, indent=2, ensure_ascii=False)
+        elif lower.endswith('.xlsx'):
+            try:
+                fin = parse_xlsx_summary(path)
+            except Exception as exc:
+                print(f'Failed to parse workbook {filename}: {exc}')
+                continue
+            financial_summaries.append(fin)
 
     capability_index = {
         'staff_count': len(profiles),
@@ -167,10 +276,15 @@ def run_indexing() -> Dict:
         'certification_counts': dict(cert_counter),
         'agency_counts': dict(agency_counter),
         'profiles': profiles,
+        'financial_summaries': financial_summaries,
     }
 
     with open(INDEX_PATH, 'w', encoding='utf-8') as f:
         json.dump(capability_index, f, indent=2, ensure_ascii=False)
+
+    if financial_summaries:
+        with open(FINANCIAL_SUMMARY_PATH, 'w', encoding='utf-8') as f:
+            json.dump(financial_summaries, f, indent=2, ensure_ascii=False)
 
     return capability_index
 

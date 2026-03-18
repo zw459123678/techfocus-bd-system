@@ -1,14 +1,12 @@
 {
   "source_file": "9Resume_HsiaoChienWei_Analyst_2023_March.pdf",
   "name": "HSIAO-CHIEN (JONNA) WEI",
-  "headline": "PROFILE",
+  "headline": "Data Analyst | Fetch Rewards",
+  "primary_role": "data",
   "email": "weihsiaochien@gmail.com",
   "phone": "765-426-7364",
   "years_experience": 6,
   "skill_categories": {
-    "ai_ml": [
-      "ai"
-    ],
     "data": [
       "data analytics",
       "analytics",
@@ -24,16 +22,12 @@
       "gcp",
       "cloud"
     ],
-    "cyber": [
-      "nist"
-    ],
     "pm": [
       "agile"
     ]
   },
   "top_skills": [
     "agile",
-    "ai",
     "analytics",
     "aws",
     "azure",
@@ -41,16 +35,13 @@
     "data analytics",
     "etl",
     "gcp",
-    "nist",
     "power bi",
     "snowflake",
     "sql",
     "tableau"
   ],
   "certifications": [],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "HSIAO-CHIEN (JONNA) WEI \n \n765-426-7364|weihsiaochien@gmail.com | linkedin.com/in/hsiaochienwei/| public.tableau.com/app/profile/hsiaochienwei#!/ \n \n PROFILE \n• \n~ 6 years of Analytics and Project Management experience in tech \n• \nTechnologies: Python, R, MySQL, SAS EM, Tableau, Snowflake, Data Studio, Power BI, Google Analytics, Google Cloud \nServices (GCP), Amazon Web Services (AWS), Microsoft Azure, Advanced Excel Modeling, Github \n• \nSkills: Data Mining, Data Analytics, Stakeholder Management, Agile, Data Visualization, Time Series Forecasting  \n \nPROFESSIONAL EXPERIENCE \nData Analyst | Fetch Rewards \n                                                    Jun. 2022 – Mar. 2023 \n• \nReduced customer churn rate by 9.27% with the development of a monthly cohort retention analysis tableau dashboard \nwhich was leveraged by 100 people in the sales/marketing team  \n• \nAnalyzed over 500k consumers and 300 million purchasing data on Consumer Packaged Goods (CPG) via snowflake that \nled to the publication of 20+ nationally recognized media coverage articles  \n• \nSpearheaded and presented the Awareness, Acquisition, Activation, Retention, and Revenue (AAARR) marketing analysis \nfor C-Levels of the company; receiving recognition for employee of the quarter \n• \nCollaborated cross functionally with engineers on ETL via eternal API and delivered an automated performance dashboard \nthat gave the company actionable insights into email, in-app messages, push notifications, and SMS performance  \nEDUCATION  \n \nData Science Consultant | Spf.io \n                                                      Jan. 2022 – April. 2022 \n• \nImplemented adaptive machine translation experiments (NLP) in MS Azure, AWS and GCP which led to a 90.38% cost \nreduction in research & development and improvement in BLEU score by 8.9% \n• \nPerformed hypothesis testing with Friedman t-test to investigate the model performance over platform and user partition \n \nProduct Analyst | Cameo  \n Mar. 2019 – Feb. 2021 \n• \nStreamlined over 3.2 billion 100GB data pipeline via Python and SQL in designing the system and algorithm, served as a \nliaison between government sectors and IT engineers to communicate sectors' needs \n• \nCreated an emission detection dashboard using Tableau that facilitated the Environmental Protection Administration of \nTaiwan’s decision to fine $4 million illegal factories for Air Pollution Control Act infringement  \n \n \nGrowth Product Manager | 17 Live                                                                                                                Feb. 2018 – Jan. 2019 \n  \n• \nAdministered A/B testing using Bayesian, covariate-adjusted regression and forecasting model that led to an increase of 13%  \nin paid-rate & 9.37% reactivation rate for live streaming APP and market expansion into 5 additional countries  \n• \nManaged 5 cross-functional teams and led projects to eliminate manual processes with automated dashboards, which gives \nusers more insight to make appropria"
 }

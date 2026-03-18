@@ -1,23 +1,14 @@
 {
   "source_file": "11resume_ChrisZhang.pdf",
-  "name": "Professional Experience",
-  "headline": "Education",
+  "name": "Chris Zhang +",
+  "headline": "Master of Science in Electrical and Computer Engineering | University of Pittsburgh",
+  "primary_role": "engineering",
   "email": "zhangchris280@gmail.com",
   "phone": "86) 17782332924",
   "years_experience": 0,
   "skill_categories": {
-    "ai_ml": [
-      "ai"
-    ],
-    "data": [
-      "sql",
-      "ssis"
-    ],
     "cloud": [
       "aws"
-    ],
-    "cyber": [
-      "nist"
     ],
     "pm": [
       "project manager",
@@ -26,17 +17,11 @@
   },
   "top_skills": [
     "agile",
-    "ai",
     "aws",
-    "nist",
-    "project manager",
-    "sql",
-    "ssis"
+    "project manager"
   ],
   "certifications": [],
-  "agencies": [
-    "VA"
-  ],
+  "agencies": [],
   "clearance_indicators": [],
   "summary_excerpt": "Chris Zhang\t\t \t \t  \t \t \t \t \t  +(86) 17782332924 | zhangchris280@gmail.com \nEducation                                                          \nProfessional Experience  \nSkills  \nActivities and Awards \nMaster of Science in Electrical and Computer Engineering | University of  Pittsburgh\n       Jun. 2021 - Apr. 2023\nResearch Assistant in Dr. Zhi-hong Mao's lab, studying brainwave-assisted sleep systems. GPA: 3.85/4.0\nBachelor of Science in Automation | Chongqing University of Posts and Telecommunications\nSept. 2016 - July 2020\nGPA: 3.56 (Ranked 4th in major)\nSoftware Test Engineer, BeaconFire｜Online Math Education Platform\nFeb. 2023 - Present \n• Involved in the entire Agile project lifecycle, requirements specification and test design documents. \n• Conducted code reviews, analyzed, prioritized, and managed customer-reported issues, providing debugging support. \n• Developed and maintained UI automation frameworks using Selenium WebDriver and TestNG following BDD, also \nperformed API testing using Rest Assured and Postman. \n• Developed and maintained API automation frameworks using Rest Assured and Postman for manual testing. \n• Executed non-functional testing such as performance testing compatibility testing to identify system bottlenecks. \n• Performed Database connection with JDBC and testing using MySQL to verify data integrity \n• Integrated automation testing using Jenkins and Git into the CI/CD pipeline for continuous development. \nQA(Intern), Net Health｜Online Rehabilitation Therapy Management System\nJune 2022 - Jan. 2023\n• Collaborated with cross-functional teams to understand application functional requirements and acceptance criteria. \n• Utilized Requirement Traceability Matrix (RTM) to follow Agile development processes and Jira to track defects, \nparticipated in daily meetings and completed test reports. \n• Conducted feasibility studies for the automation of web applications, completed test requirements analysis reports. \n• Performed manual API testing with Postman and optimized API automation frameworks using Rest Assured and \nCucumber to reduce test execution time. \n• Participated in setting up automated testing environments on AWS EC2 instances, configuring tools like Rest Assured \nand TestNG, and preparing test data\nAssistant Project Manager, Chongqing Zhi Jia Mei Technology Co., Ltd.\nJune 2019 - Jan. 2021\n• Joined \"STEAM and Maker Education Course Development\" project, engaged in robot debugging and maintenance.  \n• Promoted STEAM education at primary school, reported by Xinhua News Agency and the Ministry of Education. \n• Represented the company at the China International Smart Industry Expo, providing product demonstrations.\n• Programming Languages: Java, MySQL, JavaScript/HTML/CSS, Gherkin, Python, Linux, C, Matlab  \n• Automation Testing Frameworks & Tools: JUnit 5, TestNG, Selenium WebDriver, REST Assured, Appium \n• Testing Tools & Platforms: JMeter, Postman, Sauce labs \n• Agile Methodologies & Tools: Jenkins, Git, AWS, Jira, BDD\n•"
 }
