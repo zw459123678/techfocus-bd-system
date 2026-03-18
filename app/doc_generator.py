@@ -3,6 +3,9 @@ import os
 from datetime import datetime
 from typing import Dict, List, Tuple
 
+REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
+STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
+
 import google.generativeai as genai
 from dotenv import load_dotenv
 
@@ -17,6 +20,38 @@ COMPANY_PROFILE = """TechFocus / Paragon profile:
 """
 
 
+def load_staff_index() -> Dict:
+    if not os.path.exists(STAFF_INDEX_PATH):
+        return {'staff_count': 0, 'profiles': []}
+    with open(STAFF_INDEX_PATH, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+
+def summarize_staff_fit(staff_index: Dict, opportunity: Dict) -> str:
+    text = f"{opportunity.get('title','')}\n{opportunity.get('description','')}".lower()
+    scored = []
+    for profile in staff_index.get('profiles', []):
+        score = 0
+        for skill in profile.get('top_skills', []):
+            if skill.lower() in text:
+                score += 2
+        for category in profile.get('skill_categories', {}).keys():
+            if category.replace('_', ' ') in text:
+                score += 1
+        if score > 0:
+            scored.append((score, profile))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    top = scored[:5]
+    if not top:
+        return 'No clear internal staff match identified from indexed resumes yet.'
+    lines = []
+    for score, profile in top:
+        lines.append(
+            f"- {profile.get('name','Unknown')} | {profile.get('headline','')} | skills: {', '.join(profile.get('top_skills', [])[:8])}"
+        )
+    return '\n'.join(lines)
+
+
 def _safe_json(text: str) -> Dict:
     text = text.strip()
     if text.startswith("```json"):
@@ -27,6 +62,8 @@ def _safe_json(text: str) -> Dict:
 
 
 def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
+    staff_index = load_staff_index()
+    staff_fit = summarize_staff_fit(staff_index, opportunity)
     prompt = f"""You are a federal business development writer.
 
 Use the opportunity and company profile below to generate concise INTERNAL-FIRST draft artifacts.
@@ -51,6 +88,9 @@ Reason: {ai_score.get('reason','')}
 Risks: {ai_score.get('risks', [])}
 Missing Capabilities: {ai_score.get('missing_capabilities', [])}
 Suggested Next Step: {ai_score.get('suggested_next_step', '')}
+
+Indexed internal staff fit (use this for realistic staffing language, but do not invent unavailable certifications/clearances):
+{staff_fit}
 
 Return EXACTLY valid JSON with keys:
 {{
