@@ -77,6 +77,23 @@
       ],
       "set_aside_absent": true,
       "reason": "Strategic NO-GO: full-and-open Space Force / space test-range / 541715 work is likely dominated by large incumbent primes and is outside current TechFocus core positioning except possibly for narrow subcontract support."
+    },
+    "large_prime_dominated_clearance_heavy_no_go": {
+      "enabled": true,
+      "keywords_any": [
+        "ts/sci",
+        "sap",
+        "special access program",
+        "space systems",
+        "range operations",
+        "major defense acquisition",
+        "northrop",
+        "raytheon",
+        "boeing",
+        "leidos"
+      ],
+      "set_aside_absent": true,
+      "reason": "Strategic NO-GO: full-and-open, clearance-heavy, large-prime-dominated opportunities should not be marked GO unless there is a specific, credible subcontract wedge aligned to current TechFocus strengths."
     }
   },
   "scoring": {
