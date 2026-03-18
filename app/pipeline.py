@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 from app.doc_generator import generate_go_docs, write_generated_docs
-from app.emailing import send_go_package
+from app.emailing import send_go_package, send_summary_email
 from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, get_core_naics
 
@@ -208,7 +208,7 @@ def process_single_opportunity(r):
                 print(f"Rule-watch: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
                 cur.close()
                 conn.close()
-                return None
+                return ('RULE_WATCH', title, '; '.join(rule_eval.get('reasons', [])), f"https://sam.gov/opp/{opp_id}/view")
             print(f"Rule-rejected: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
             cur.close()
             conn.close()
@@ -383,13 +383,18 @@ def process_daily():
     os.makedirs(os.path.join(DOWNLOADS_DIR, "NOGO_Opportunities"), exist_ok=True)
     
     new_goes = []
+    rule_watches = []
     
     # Run in parallel using ThreadPoolExecutor
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
         futures = [executor.submit(process_single_opportunity, r) for r in results]
         for future in concurrent.futures.as_completed(futures):
             res = future.result()
-            if res:
+            if not res:
+                continue
+            if isinstance(res, tuple) and len(res) == 4 and res[0] == 'RULE_WATCH':
+                rule_watches.append(res[1:])
+            else:
                 new_goes.append(res)
     
     print("\n--- Summary Report ---")
@@ -399,9 +404,36 @@ def process_daily():
             print(f"\n- {title}\n  URL: {url}\n  Reason: {reason}")
     else:
         print("No new GO opportunities found today.")
+    if rule_watches:
+        print(f"\nRule-WATCH opportunities: {len(rule_watches)}")
+        for title, reason, url in rule_watches[:10]:
+            print(f"- {title}\n  URL: {url}\n  Rule Watch Reason: {reason}")
 
     print("\nGenerating final report files...")
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
+
+    summary_lines = [
+        f"Pipeline run complete.",
+        "",
+        f"Opportunities fetched: {len(results)}",
+        f"GO opportunities: {len(new_goes)}",
+        f"Rule-WATCH opportunities: {len(rule_watches)}",
+        "",
+    ]
+    if new_goes:
+        summary_lines.append("GO Opportunities:")
+        for title, reason, url in new_goes[:10]:
+            summary_lines.append(f"- {title}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Reason: {reason}")
+    if rule_watches:
+        summary_lines.append("")
+        summary_lines.append("Rule-WATCH Opportunities:")
+        for title, reason, url in rule_watches[:10]:
+            summary_lines.append(f"- {title}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Reason: {reason}")
+    send_summary_email("SAM.gov Pipeline Summary", "\n".join(summary_lines))
 
 if __name__ == "__main__":
     process_daily()

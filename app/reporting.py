@@ -44,15 +44,18 @@ def main():
     with open(os.path.join(reports_dir, 'Daily_SAM_Opportunities_Report.md'), 'w', encoding='utf-8') as f:
         f.write('# Daily SAM.gov Opportunities Report\n\n')
 
-        goes, watches, no_goes, pending = [], [], [], []
+        goes, watches, no_goes, rule_watches, pending = [], [], [], [], []
         for r in rows:
             rec = r[8]
+            status = r[6]
             if rec == 'GO':
                 goes.append(r)
             elif rec == 'WATCH':
                 watches.append(r)
             elif rec == 'NO-GO':
                 no_goes.append(r)
+            elif status == 'Rule-Watch':
+                rule_watches.append(r)
             else:
                 pending.append(r)
 
@@ -71,7 +74,8 @@ def main():
                 f.write(f'- **Next Step:** {r[13] or ""}\n\n')
 
         write_section('🎯 GO Opportunities', goes)
-        write_section('👀 WATCH Opportunities', watches)
+        write_section('👀 AI WATCH Opportunities', watches)
+        write_section('🟡 Rule WATCH Opportunities', rule_watches)
         write_section('⏳ Pending / Rule-Rejected', pending)
 
         f.write(f'## ❌ NO-GO Opportunities ({len(no_goes)})\n\n')

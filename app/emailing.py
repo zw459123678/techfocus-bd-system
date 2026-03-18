@@ -132,6 +132,17 @@ def send_opportunity_email(opp_name, opp_folder_path):
         return False
 
 
+def send_summary_email(subject: str, body: str):
+    if not RESEND_API_KEY:
+        print("Error: RESEND_API_KEY not found in .env")
+        return False
+    try:
+        return _send_email(subject, body, [])
+    except Exception as e:
+        print(f"Exception sending summary email: {e}")
+        return False
+
+
 def send_go_package(opportunity: dict, opp_folder_path: str, proposal_docx_path: str, proposal_summary: str):
     if not RESEND_API_KEY:
         print("Error: RESEND_API_KEY not found in .env")
