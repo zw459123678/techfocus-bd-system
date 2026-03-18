@@ -9,10 +9,16 @@ import concurrent.futures
 import html
 import re
 
+import subprocess
+import sys
+
 from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package
 from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, get_core_naics
+
+import urllib3
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Config & Auth
 load_dotenv()
@@ -150,6 +156,9 @@ def process_single_opportunity(r):
         print(f"Processing new: {title}")
         
         # Insert into main table
+        def _val(x):
+            return str(x) if isinstance(x, dict) else x
+
         cur.execute('''
             INSERT INTO opportunities 
             (notice_id, title, agency, subagency, office, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status)
@@ -171,21 +180,21 @@ def process_single_opportunity(r):
                 url = EXCLUDED.url,
                 status = EXCLUDED.status
         ''', (
-            notice_id,
-            title,
-            agency,
-            r.get('subTier'),
-            office,
-            rule_eval.get('naics_code', ''),
-            rule_eval.get('set_aside', ''),
-            posted_date,
-            updated_date,
-            deadline,
-            desc,
-            contract_type,
+            _val(notice_id),
+            _val(title),
+            _val(agency),
+            _val(r.get('subTier')),
+            _val(office),
+            _val(rule_eval.get('naics_code', '')),
+            _val(rule_eval.get('set_aside', '')),
+            _val(posted_date),
+            _val(updated_date),
+            _val(deadline),
+            _val(desc),
+            _val(contract_type),
             str(place_of_performance),
-            poc_name,
-            poc_email,
+            _val(poc_name),
+            _val(poc_email),
             f"https://sam.gov/opp/{opp_id}/view",
             'Rule-Passed' if rule_eval.get('passes') else 'Rule-Rejected'
         ))
@@ -199,7 +208,7 @@ def process_single_opportunity(r):
 
         # Step 2: Fetch Attachments
         res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
-        attach_res = requests.get(res_url, headers=HEADERS)
+        attach_res = requests.get(res_url, headers=HEADERS, verify=False)
         pdf_text = ""
         
         downloaded_files = []
@@ -213,7 +222,7 @@ def process_single_opportunity(r):
                         name = att.get('name')
                         down_url = f"https://sam.gov/api/prod/opps/v3/opportunities/resources/files/{res_id}/download"
                         
-                        pdf_req = requests.get(down_url, headers={'User-Agent': HEADERS['User-Agent'], 'Accept': '*/*'})
+                        pdf_req = requests.get(down_url, headers={'User-Agent': HEADERS['User-Agent'], 'Accept': '*/*'}, verify=False)
                         if pdf_req.status_code == 200:
                             # Create a specific directory for this opportunity if we decide to keep the files later
                             path = os.path.join(DOWNLOADS_DIR, f"{opp_id}_{name}")
@@ -351,8 +360,8 @@ def process_daily():
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
     
     naics_query = ','.join(TARGET_NAICS)
-    url = f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate&size=10&mode=search&is_active=true&naics={naics_query}"
-    res = requests.get(url, headers=HEADERS)
+    url = f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate&size=100&mode=search&is_active=true&naics={naics_query}"
+    res = requests.get(url, headers=HEADERS, verify=False)
     if res.status_code != 200:
         print("Failed to fetch SAM API")
         return
@@ -383,10 +392,8 @@ def process_daily():
     else:
         print("No new GO opportunities found today.")
 
-    # Generate reports
-    import subprocess
     print("\nGenerating final report files...")
-    subprocess.run(["python3", "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
+    subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
 
 if __name__ == "__main__":
     process_daily()
