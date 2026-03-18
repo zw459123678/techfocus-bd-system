@@ -111,6 +111,7 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     exclude_keywords = rules['keywords']['exclude']
     preferred_set_asides = [s.lower() for s in rules['set_asides']['preferred']]
     preferred_agencies = [a.lower() for a in rules['agencies']['preferred']]
+    strategic_rules = rules.get('strategic_rules', {})
     core_naics = rules['naics']['core']
     strict_required = rules['naics'].get('strict_required', False)
     scoring = rules['scoring']
@@ -147,6 +148,23 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if excluded_keywords:
         rule_score -= scoring['exclude_penalty']
         reasons.append('Excluded by keyword: ' + ', '.join(excluded_keywords[:6]))
+
+    for rule_name, strategic_rule in strategic_rules.items():
+        if not strategic_rule.get('enabled', False):
+            continue
+        rule_naics = strategic_rule.get('naics', [])
+        keywords_all = [k.lower() for k in strategic_rule.get('keywords_all', [])]
+        keywords_any = [k.lower() for k in strategic_rule.get('keywords_any', [])]
+        set_aside_absent = strategic_rule.get('set_aside_absent', False)
+
+        naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
+        all_ok = all(k in text for k in keywords_all) if keywords_all else True
+        any_ok = any(k in text for k in keywords_any) if keywords_any else True
+        set_aside_ok = (not set_aside_absent) or (not set_aside.strip())
+
+        if naics_ok and all_ok and any_ok and set_aside_ok:
+            hard_reject = True
+            reasons.append(strategic_rule.get('reason', f'Strategic reject: {rule_name}'))
 
     passes = (rule_score >= scoring['minimum_pass_score']) and not hard_reject
     if strict_required and not naics_match:

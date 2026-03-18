@@ -98,6 +98,8 @@ Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO, WATCH, or NO-GO r
 
 Available combined strengths include custom software development, AI/ML, data analytics, cloud, cybersecurity, systems engineering, mission support, information technology, workforce development, compliance/GRC, vCISO-style security support, vulnerability assessments, remediation planning, and security program implementation.
 
+Important strategic judgment rule: full-and-open Space Force / space R&D / space test-and-range opportunities under NAICS 541715, especially around Colorado Springs / Schriever / Peterson and dominated by major incumbents like Leidos, Northrop, Raytheon, or Boeing, should generally be treated as NO-GO unless there is a very specific and credible narrow subcontract wedge. If the opportunity appears to require deep space systems engineering, real space test & range experience, or likely TS/SCI + SAP access beyond current TechFocus positioning, do not mark it GO.
+
 Use WATCH when the opportunity is relevant enough to monitor or review manually, but not yet strong enough for a confident GO.
 
 TITLE: {title}

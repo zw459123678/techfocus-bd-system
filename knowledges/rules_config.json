@@ -58,6 +58,27 @@
       "VA"
     ]
   },
+  "strategic_rules": {
+    "space_force_full_and_open_no_go": {
+      "enabled": true,
+      "naics": ["541715"],
+      "keywords_all": ["space force"],
+      "keywords_any": [
+        "space test",
+        "test and range",
+        "schriever",
+        "peterson",
+        "colorado springs",
+        "idiq",
+        "space systems",
+        "space system engineering",
+        "ts/sci",
+        "sap"
+      ],
+      "set_aside_absent": true,
+      "reason": "Strategic NO-GO: full-and-open Space Force / space test-range / 541715 work is likely dominated by large incumbent primes and is outside current TechFocus core positioning except possibly for narrow subcontract support."
+    }
+  },
   "scoring": {
     "naics_match": 3,
     "preferred_set_aside": 2,
