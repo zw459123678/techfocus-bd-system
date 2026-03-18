@@ -26,6 +26,13 @@ _DEFAULT_RULES = {
     'agencies': {
         'preferred': ['DoD', 'Army', 'Navy', 'Air Force', 'Space Force', 'SOCOM', 'TRANSCOM', 'DHS', 'CISA', 'VA'],
     },
+    'watch_rules': {
+        'large_vehicle_but_possible_sub_wedge': {
+            'enabled': True,
+            'keywords_any': ['idiq', 'ota', 'multiple award', 'broad agency announcement', 'sources sought', 'rfi'],
+            'reason': 'Strategic WATCH: large or early-stage vehicle may still have a viable niche subcontract or capture-monitoring value even if not a clean GO.',
+        },
+    },
     'scoring': {
         'naics_match': 3,
         'preferred_set_aside': 2,
@@ -33,6 +40,7 @@ _DEFAULT_RULES = {
         'include_keyword_cap': 4,
         'exclude_penalty': 5,
         'minimum_pass_score': 2,
+        'watch_score_floor': 1,
     },
 }
 
@@ -112,6 +120,7 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     preferred_set_asides = [s.lower() for s in rules['set_asides']['preferred']]
     preferred_agencies = [a.lower() for a in rules['agencies']['preferred']]
     strategic_rules = rules.get('strategic_rules', {})
+    watch_rules = rules.get('watch_rules', {})
     core_naics = rules['naics']['core']
     strict_required = rules['naics'].get('strict_required', False)
     scoring = rules['scoring']
@@ -166,11 +175,34 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
             hard_reject = True
             reasons.append(strategic_rule.get('reason', f'Strategic reject: {rule_name}'))
 
+    watch_reasons: List[str] = []
+    for rule_name, watch_rule in watch_rules.items():
+        if not watch_rule.get('enabled', False):
+            continue
+        rule_naics = watch_rule.get('naics', [])
+        keywords_all = [k.lower() for k in watch_rule.get('keywords_all', [])]
+        keywords_any = [k.lower() for k in watch_rule.get('keywords_any', [])]
+        naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
+        all_ok = all(k in text for k in keywords_all) if keywords_all else True
+        any_ok = any(k in text for k in keywords_any) if keywords_any else True
+        if naics_ok and all_ok and any_ok:
+            watch_reasons.append(watch_rule.get('reason', f'Strategic watch: {rule_name}'))
+
     passes = (rule_score >= scoring['minimum_pass_score']) and not hard_reject
     if strict_required and not naics_match:
         passes = False
+    if watch_reasons and not hard_reject and rule_score >= scoring.get('watch_score_floor', 1):
+        reasons.extend(watch_reasons)
     if not reasons:
         reasons.append('No strong rule match')
+
+    rule_disposition = 'reject'
+    if hard_reject:
+        rule_disposition = 'reject'
+    elif watch_reasons and not passes:
+        rule_disposition = 'watch'
+    elif passes:
+        rule_disposition = 'pass'
 
     return {
         'passes': passes,
@@ -184,4 +216,6 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         'matched_keywords': matched_keywords,
         'excluded_keywords': excluded_keywords,
         'reasons': reasons,
+        'watch_reasons': watch_reasons,
+        'rule_disposition': rule_disposition,
     }

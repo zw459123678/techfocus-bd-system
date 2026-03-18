@@ -96,12 +96,27 @@
       "reason": "Strategic NO-GO: full-and-open, clearance-heavy, large-prime-dominated opportunities should not be marked GO unless there is a specific, credible subcontract wedge aligned to current TechFocus strengths."
     }
   },
+  "watch_rules": {
+    "large_vehicle_but_possible_sub_wedge": {
+      "enabled": true,
+      "keywords_any": [
+        "idiq",
+        "ota",
+        "multiple award",
+        "broad agency announcement",
+        "sources sought",
+        "rfi"
+      ],
+      "reason": "Strategic WATCH: large or early-stage vehicle may still have a viable niche subcontract or capture-monitoring value even if not a clean GO."
+    }
+  },
   "scoring": {
     "naics_match": 3,
     "preferred_set_aside": 2,
     "preferred_agency": 1,
     "include_keyword_cap": 4,
     "exclude_penalty": 5,
-    "minimum_pass_score": 2
+    "minimum_pass_score": 2,
+    "watch_score_floor": 1
   }
 }

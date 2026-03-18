@@ -198,11 +198,17 @@ def process_single_opportunity(r):
             _val(poc_name),
             _val(poc_email),
             f"https://sam.gov/opp/{opp_id}/view",
-            'Rule-Passed' if rule_eval.get('passes') else 'Rule-Rejected'
+            'Rule-Passed' if rule_eval.get('passes') else ('Rule-Watch' if rule_eval.get('rule_disposition') == 'watch' else 'Rule-Rejected')
         ))
         conn.commit()
         
         if not rule_eval.get('passes'):
+            disposition = rule_eval.get('rule_disposition')
+            if disposition == 'watch':
+                print(f"Rule-watch: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
+                cur.close()
+                conn.close()
+                return None
             print(f"Rule-rejected: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
             cur.close()
             conn.close()
