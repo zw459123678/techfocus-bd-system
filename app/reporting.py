@@ -37,9 +37,11 @@ def main():
     ''')
     rows = cur.fetchall()
 
-    base_dir = os.path.dirname(__file__)
+    repo_root = os.path.dirname(os.path.dirname(__file__))
+    reports_dir = os.path.join(repo_root, 'outputs', 'reports')
+    os.makedirs(reports_dir, exist_ok=True)
 
-    with open(os.path.join(base_dir, 'Daily_SAM_Opportunities_Report.md'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(reports_dir, 'Daily_SAM_Opportunities_Report.md'), 'w', encoding='utf-8') as f:
         f.write('# Daily SAM.gov Opportunities Report\n\n')
 
         goes, watches, no_goes, pending = [], [], [], []
@@ -76,7 +78,7 @@ def main():
         for r in no_goes:
             f.write(f'- [{r[0]}]({r[5]}) - {r[10] or ""}\n')
 
-    with open(os.path.join(base_dir, 'Master_Opportunities_Summary.csv'), 'w', newline='', encoding='utf-8') as csvfile:
+    with open(os.path.join(reports_dir, 'Master_Opportunities_Summary.csv'), 'w', newline='', encoding='utf-8') as csvfile:
         writer = csv.writer(csvfile)
         writer.writerow([
             'Title', 'Agency', 'NAICS', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Rule Score',

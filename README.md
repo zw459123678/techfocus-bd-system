@@ -1,0 +1,36 @@
+# TechFocus BD System
+
+## Layout
+
+```text
+app/
+  pipeline.py           # main SAM.gov ingestion + scoring pipeline
+  reporting.py          # markdown/csv report generation
+  emailing.py           # Resend email sending + cleanup
+  doc_generator.py      # generated draft documents for GO/WATCH items
+  rule_engine.py        # hard filters / rule scoring
+  db/
+    init_db.py          # schema initialization
+    upgrade_db.py       # schema upgrades
+scripts/
+  run_daily_capture.py  # entrypoint to run the pipeline
+  generate_report.py    # entrypoint to regenerate reports
+  init_db.py            # entrypoint to initialize DB
+  upgrade_db.py         # entrypoint to upgrade DB
+  send_test_email.py    # send one sample GO email
+  ...                   # legacy helper scripts moved here
+tests/                  # test / debug scripts
+docs/                   # architecture notes
+downloads/              # fetched opportunity files and generated docs
+outputs/reports/        # daily markdown + csv reports
+```
+
+## Common commands
+
+```bash
+./venv/bin/python scripts/init_db.py
+./venv/bin/python scripts/upgrade_db.py
+./venv/bin/python scripts/run_daily_capture.py
+./venv/bin/python scripts/generate_report.py
+./venv/bin/python scripts/send_test_email.py
+```

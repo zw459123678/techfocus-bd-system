@@ -5,7 +5,10 @@ import re
 import html
 from dotenv import load_dotenv
 
-load_dotenv()
+REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
+DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
+
+load_dotenv(os.path.join(REPO_ROOT, '.env'))
 
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip('"')
 TO_EMAIL = "maidong1024@gmail.com"
@@ -120,7 +123,7 @@ def send_opportunity_email(opp_name, opp_folder_path):
         return False
 
 if __name__ == "__main__":
-    go_dir = "downloads/GO_Opportunities"
+    go_dir = os.path.join(DOWNLOADS_DIR, "GO_Opportunities")
     if not os.path.exists(go_dir):
         print(f"Directory not found: {go_dir}")
         exit()

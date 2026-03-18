@@ -9,8 +9,8 @@ import concurrent.futures
 import html
 import re
 
-from doc_generator import generate_go_docs, write_generated_docs
-from rule_engine import CORE_NAICS, evaluate_record
+from app.doc_generator import generate_go_docs, write_generated_docs
+from app.rule_engine import CORE_NAICS, evaluate_record
 
 # Config & Auth
 load_dotenv()
@@ -22,6 +22,8 @@ HEADERS = {
     'Accept': 'application/hal+json'
 }
 TARGET_NAICS = CORE_NAICS
+REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
+DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
 
 def get_db_conn():
     return psycopg2.connect(
@@ -210,7 +212,7 @@ def process_single_opportunity(r):
                         pdf_req = requests.get(down_url, headers={'User-Agent': HEADERS['User-Agent'], 'Accept': '*/*'})
                         if pdf_req.status_code == 200:
                             # Create a specific directory for this opportunity if we decide to keep the files later
-                            path = os.path.join("downloads", f"{opp_id}_{name}")
+                            path = os.path.join(DOWNLOADS_DIR, f"{opp_id}_{name}")
                             with open(path, 'wb') as f: f.write(pdf_req.content)
                             pdf_text += extract_pdf_text(path) + "\n\n"
                             downloaded_files.append(path)
@@ -255,11 +257,11 @@ def process_single_opportunity(r):
             safe_title = "".join([c for c in title if c.isalpha() or c.isdigit() or c==" "]).rstrip()[:50]
             folder_name = f"{opp_id}_{safe_title}"
             if recommendation == "GO":
-                target_dir = os.path.join("downloads", "GO_Opportunities", folder_name)
+                target_dir = os.path.join(DOWNLOADS_DIR, "GO_Opportunities", folder_name)
             elif recommendation == "WATCH":
-                target_dir = os.path.join("downloads", "WATCH_Opportunities", folder_name)
+                target_dir = os.path.join(DOWNLOADS_DIR, "WATCH_Opportunities", folder_name)
             else:
-                target_dir = os.path.join("downloads", "NOGO_Opportunities", folder_name)
+                target_dir = os.path.join(DOWNLOADS_DIR, "NOGO_Opportunities", folder_name)
             os.makedirs(target_dir, exist_ok=True)
             with open(os.path.join(target_dir, "opportunity_description.txt"), "w", encoding="utf-8") as f:
                 f.write(
@@ -330,10 +332,10 @@ def process_daily():
     results = res.json().get('_embedded', {}).get('results', [])
     print(f"Fetched {len(results)} IT/Engineering opportunities.")
     
-    os.makedirs("downloads", exist_ok=True)
-    os.makedirs(os.path.join("downloads", "GO_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join("downloads", "WATCH_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join("downloads", "NOGO_Opportunities"), exist_ok=True)
+    os.makedirs(DOWNLOADS_DIR, exist_ok=True)
+    os.makedirs(os.path.join(DOWNLOADS_DIR, "GO_Opportunities"), exist_ok=True)
+    os.makedirs(os.path.join(DOWNLOADS_DIR, "WATCH_Opportunities"), exist_ok=True)
+    os.makedirs(os.path.join(DOWNLOADS_DIR, "NOGO_Opportunities"), exist_ok=True)
     
     new_goes = []
     
@@ -356,8 +358,7 @@ def process_daily():
     # Generate reports
     import subprocess
     print("\nGenerating final report files...")
-    report_script = os.path.join(os.path.dirname(__file__), "generate_report.py")
-    subprocess.run(["python3", report_script], check=False)
+    subprocess.run(["python3", "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
 
 if __name__ == "__main__":
     process_daily()
