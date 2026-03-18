@@ -37,6 +37,15 @@ SECTION_HEADERS = {
 ROLE_HINTS = ['engineer', 'developer', 'architect', 'manager', 'analyst', 'officer', 'consultant', 'specialist', 'scientist']
 
 
+def filename_to_name(filename: str) -> str:
+    stem = os.path.splitext(os.path.basename(filename))[0]
+    stem = re.sub(r'^[0-9]+', '', stem)
+    stem = re.sub(r'(?i)resume|cv|res', '', stem)
+    stem = stem.replace('+', ' ').replace('_', ' ')
+    stem = re.sub(r'\s+', ' ', stem).strip(' -')
+    return stem.title() if stem else os.path.splitext(os.path.basename(filename))[0]
+
+
 def extract_pdf_text(path: str, max_pages: int = 4) -> str:
     doc = fitz.open(path)
     text = '\n'.join(doc.load_page(i).get_text() for i in range(min(doc.page_count, max_pages)))
@@ -56,6 +65,7 @@ def clean_person_name(text: str) -> str:
 
 
 def detect_name(lines: List[str], fallback: str) -> str:
+    fallback_name = filename_to_name(fallback)
     for line in lines[:8]:
         line = line.strip()
         if not line:
@@ -71,12 +81,14 @@ def detect_name(lines: List[str], fallback: str) -> str:
             continue
         cleaned = clean_person_name(line)
         if len(cleaned.split()) >= 2 and len(cleaned) < 80 and lower not in SECTION_HEADERS:
+            if cleaned.lower() in SECTION_HEADERS:
+                continue
             return cleaned
-    return clean_person_name(fallback)
+    return fallback_name
 
 
 def detect_headline(lines: List[str]) -> str:
-    for line in lines[1:15]:
+    for line in lines[1:20]:
         cleaned = re.sub(r'\s+', ' ', line).strip()
         lower = cleaned.lower().strip(':')
         if not cleaned or lower in SECTION_HEADERS:
@@ -84,11 +96,6 @@ def detect_headline(lines: List[str]) -> str:
         if '@' in cleaned or re.search(r'\d{3,}', cleaned):
             continue
         if any(hint in lower for hint in ROLE_HINTS) and len(cleaned) <= 120:
-            return cleaned
-    for line in lines[1:15]:
-        cleaned = re.sub(r'\s+', ' ', line).strip()
-        lower = cleaned.lower().strip(':')
-        if cleaned and lower not in SECTION_HEADERS and '@' not in cleaned and len(cleaned) <= 120:
             return cleaned
     return ''
 
@@ -119,7 +126,7 @@ def detect_agencies(text: str) -> List[str]:
         if re.search(agency_pattern, text, re.IGNORECASE):
             label = agency_pattern.replace('\\b', '')
             found.append(label)
-    return found
+    return sorted(set(found))
 
 
 def detect_clearance(text: str) -> List[str]:
@@ -206,7 +213,7 @@ def parse_xlsx_summary(path: str) -> Dict:
 def build_profile(path: str) -> Dict:
     text = extract_pdf_text(path)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    name = detect_name(lines, os.path.splitext(os.path.basename(path))[0])
+    name = detect_name(lines, os.path.basename(path))
     headline = detect_headline(lines)
     email = first_match(r'([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})', text)
     phone = first_match(r'(\+?\d[\d\-(). ]{7,}\d)', text)
@@ -232,6 +239,64 @@ def build_profile(path: str) -> Dict:
         'clearance_indicators': clearances,
         'summary_excerpt': text[:3000].strip(),
     }
+
+
+def parse_xlsx_text_cells(path: str) -> Dict[str, List[List[str]]]:
+    ns = {
+        'a': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+        'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+        'pr': 'http://schemas.openxmlformats.org/package/2006/relationships',
+    }
+    with zipfile.ZipFile(path) as zf:
+        shared_strings = []
+        if 'xl/sharedStrings.xml' in zf.namelist():
+            root = ET.fromstring(zf.read('xl/sharedStrings.xml'))
+            for si in root.findall('a:si', ns):
+                shared_strings.append(''.join(t.text or '' for t in si.iterfind('.//a:t', ns)))
+
+        rel_root = ET.fromstring(zf.read('xl/_rels/workbook.xml.rels'))
+        rel_map = {rel.attrib['Id']: rel.attrib['Target'] for rel in rel_root.findall('pr:Relationship', ns)}
+
+        workbook = ET.fromstring(zf.read('xl/workbook.xml'))
+        sheet_rows = {}
+        for sheet in workbook.find('a:sheets', ns):
+            name = sheet.attrib['name']
+            rel_id = sheet.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']
+            target = rel_map[rel_id]
+            if not target.startswith('xl/'):
+                target = f"xl/{target}"
+            root = ET.fromstring(zf.read(target))
+            rows = []
+            for row in root.findall('.//a:sheetData/a:row', ns):
+                vals = []
+                for cell in row.findall('a:c', ns):
+                    cell_type = cell.attrib.get('t')
+                    value = cell.find('a:v', ns)
+                    if value is None:
+                        vals.append('')
+                        continue
+                    text = value.text or ''
+                    if cell_type == 's':
+                        text = shared_strings[int(text)]
+                    vals.append(text)
+                rows.append(vals)
+            sheet_rows[name] = rows
+        return sheet_rows
+
+
+def build_financial_summary() -> Dict:
+    workbook_path = os.path.join(RAW_RESUME_DIR, 'Paragon Financials_Expanded Summaries.xlsx')
+    if not os.path.exists(workbook_path):
+        return {}
+    sheets = parse_xlsx_text_cells(workbook_path)
+    summary = {'source_file': os.path.basename(workbook_path), 'sheets': {}}
+    for sheet_name, rows in sheets.items():
+        summary['sheets'][sheet_name] = rows[:12]
+    contract_rows = sheets.get('Contract Financials', [])
+    summary['contract_highlights'] = contract_rows[1:8] if len(contract_rows) > 1 else []
+    if len(sheets.get('P&L Summary', [])) > 6:
+        summary['revenue_summary'] = sheets['P&L Summary'][5:8]
+    return summary
 
 
 def run_indexing() -> Dict:
