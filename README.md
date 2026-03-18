@@ -24,6 +24,7 @@ docs/                   # architecture notes
 knowledges/             # rules, resumes, company knowledge, financial summaries
 downloads/              # fetched opportunity files and generated docs
 outputs/reports/        # daily markdown + csv reports
+knowledges/rules_config.json  # editable business rules for hard filtering
 ```
 
 ## Rules config

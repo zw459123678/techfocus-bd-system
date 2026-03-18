@@ -12,7 +12,7 @@ import re
 from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package
 from app.proposal_docx import build_proposal_docx
-from app.rule_engine import CORE_NAICS, evaluate_record
+from app.rule_engine import evaluate_record, get_core_naics
 
 # Config & Auth
 load_dotenv()
@@ -23,7 +23,7 @@ HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
     'Accept': 'application/hal+json'
 }
-TARGET_NAICS = CORE_NAICS
+TARGET_NAICS = get_core_naics()
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
 

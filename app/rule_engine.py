@@ -1,11 +1,12 @@
 import json
 import os
+import re
 from typing import Any, Dict, List
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
 
-DEFAULT_RULES = {
+_DEFAULT_RULES = {
     'naics': {
         'core': ['541511', '541512', '541513', '541519', '541330', '541715', '518210'],
         'strict_required': False,
@@ -14,8 +15,13 @@ DEFAULT_RULES = {
         'preferred': ['8(a)', 'wosb', 'edwosb', 'small business', 'total small business set-aside'],
     },
     'keywords': {
-        'include': ['ai', 'machine learning', 'cyber', 'zero trust', 'cloud', 'data analytics', 'data engineering', 'hpc', 'scientific computing', 'systems engineering', 'mission support'],
-        'exclude': ['construction', 'furniture', 'janitorial', 'medical supplies', 'commodity'],
+        'include': [
+            'ai', 'machine learning', 'cyber', 'zero trust', 'cloud', 'data analytics',
+            'data engineering', 'hpc', 'scientific computing', 'systems engineering',
+            'mission support', 'software development', 'application development',
+            'grc', 'compliance', 'vulnerability assessment', 'training', 'workforce development'
+        ],
+        'exclude': ['construction', 'furniture', 'janitorial', 'medical supplies', 'commodity', 'hvac', 'roofing', 'plumbing'],
     },
     'agencies': {
         'preferred': ['DoD', 'Army', 'Navy', 'Air Force', 'Space Force', 'SOCOM', 'TRANSCOM', 'DHS', 'CISA', 'VA'],
@@ -33,20 +39,20 @@ DEFAULT_RULES = {
 
 def load_rules() -> Dict[str, Any]:
     if not os.path.exists(RULES_CONFIG_PATH):
-        return DEFAULT_RULES
+        return _DEFAULT_RULES
     with open(RULES_CONFIG_PATH, 'r', encoding='utf-8') as f:
         data = json.load(f)
-    merged = json.loads(json.dumps(DEFAULT_RULES))
-    for section, values in data.items():
-        if isinstance(values, dict) and isinstance(merged.get(section), dict):
-            merged[section].update(values)
+    merged = json.loads(json.dumps(_DEFAULT_RULES))
+    for section, value in data.items():
+        if isinstance(value, dict) and isinstance(merged.get(section), dict):
+            merged[section].update(value)
         else:
-            merged[section] = values
+            merged[section] = value
     return merged
 
 
-RULES = load_rules()
-CORE_NAICS = RULES['naics']['core']
+def get_core_naics() -> List[str]:
+    return load_rules()['naics']['core']
 
 
 def _norm(value: Any) -> str:
@@ -64,16 +70,19 @@ def _collect_text(record: Dict[str, Any]) -> str:
         'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText'
     ]:
         parts.append(_norm(record.get(key)))
+
     descriptions = record.get('descriptions') or []
     for d in descriptions:
         if isinstance(d, dict):
             parts.append(_norm(d.get('content')))
+
     return ' '.join(p for p in parts if p).lower()
 
 
 def _extract_naics(record: Dict[str, Any]) -> str:
-    for key in ['naicsCode', 'naics', 'naics_cd']:
-        text = _norm(record.get(key))
+    possible = [record.get('naicsCode'), record.get('naics'), record.get('naics_cd')]
+    for value in possible:
+        text = _norm(value)
         if text:
             return text
     return ''
@@ -88,7 +97,7 @@ def _extract_set_aside(record: Dict[str, Any]) -> str:
 
 
 def _extract_agency(record: Dict[str, Any]) -> str:
-    return _norm(record.get('department') or record.get('subTier') or record.get('office'))
+    return ' '.join(filter(None, [_norm(record.get('department')), _norm(record.get('subTier')), _norm(record.get('office'))])).strip()
 
 
 def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
@@ -102,45 +111,46 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     exclude_keywords = rules['keywords']['exclude']
     preferred_set_asides = [s.lower() for s in rules['set_asides']['preferred']]
     preferred_agencies = [a.lower() for a in rules['agencies']['preferred']]
+    core_naics = rules['naics']['core']
+    strict_required = rules['naics'].get('strict_required', False)
     scoring = rules['scoring']
 
     matched_keywords = [kw for kw in include_keywords if kw.lower() in text]
     excluded_keywords = [kw for kw in exclude_keywords if kw.lower() in text]
-    preferred_set_aside = any(token in set_aside.lower() for token in preferred_set_asides) if set_aside else False
-    naics_match = any(code in naics for code in rules['naics']['core']) if naics else False
-    preferred_agency = any(token in agency.lower() for token in preferred_agencies) if agency else False
+    preferred_set_aside = any(token in set_aside.lower() for token in preferred_set_asides)
+    preferred_agency = any(token in agency.lower() for token in preferred_agencies)
+    naics_match = any(code in naics for code in core_naics)
 
     rule_score = 0
+    reasons: List[str] = []
+
     if naics_match:
         rule_score += scoring['naics_match']
+        reasons.append(f'NAICS match: {naics or "unknown"}')
+    elif strict_required:
+        reasons.append('Rejected: NAICS did not match strict allowlist')
+
     if preferred_set_aside:
         rule_score += scoring['preferred_set_aside']
+        reasons.append(f'Preferred set-aside: {set_aside}')
+
     if preferred_agency:
         rule_score += scoring['preferred_agency']
-    rule_score += min(len(matched_keywords), scoring['include_keyword_cap'])
+        reasons.append(f'Preferred agency: {agency}')
+
+    if matched_keywords:
+        keyword_points = min(len(matched_keywords), scoring['include_keyword_cap'])
+        rule_score += keyword_points
+        reasons.append('Keyword match: ' + ', '.join(matched_keywords[:6]))
+
+    hard_reject = bool(excluded_keywords)
     if excluded_keywords:
         rule_score -= scoring['exclude_penalty']
-
-    strict_required = rules['naics'].get('strict_required', False)
-    hard_reject = bool(excluded_keywords)
-    if strict_required and not naics_match:
-        hard_reject = True
-
-    passes = (rule_score >= scoring['minimum_pass_score']) and not hard_reject and (naics_match or matched_keywords or preferred_set_aside)
-
-    reasons: List[str] = []
-    if naics_match:
-        reasons.append(f'NAICS match: {naics}')
-    if preferred_set_aside:
-        reasons.append(f'Preferred set-aside: {set_aside}')
-    if preferred_agency:
-        reasons.append(f'Preferred agency: {agency}')
-    if matched_keywords:
-        reasons.append('Keyword match: ' + ', '.join(matched_keywords[:6]))
-    if excluded_keywords:
         reasons.append('Excluded by keyword: ' + ', '.join(excluded_keywords[:6]))
+
+    passes = (rule_score >= scoring['minimum_pass_score']) and not hard_reject
     if strict_required and not naics_match:
-        reasons.append('Rejected: missing required NAICS match')
+        passes = False
     if not reasons:
         reasons.append('No strong rule match')
 
@@ -150,10 +160,10 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         'naics_code': naics,
         'set_aside': set_aside,
         'agency': agency,
+        'naics_match': naics_match,
+        'preferred_set_aside': preferred_set_aside,
+        'preferred_agency': preferred_agency,
         'matched_keywords': matched_keywords,
         'excluded_keywords': excluded_keywords,
-        'preferred_agency': preferred_agency,
-        'preferred_set_aside': preferred_set_aside,
         'reasons': reasons,
-        'config_path': RULES_CONFIG_PATH,
     }
