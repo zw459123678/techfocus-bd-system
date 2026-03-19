@@ -44,7 +44,16 @@ def init_db():
             attachment_url TEXT,
             url TEXT,
             status VARCHAR(50) DEFAULT 'New',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            first_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            last_processed_at TIMESTAMP,
+            last_content_hash TEXT,
+            last_run_id TEXT,
+            last_email_sent_at TIMESTAMP,
+            last_email_hash TEXT,
+            last_email_type TEXT,
+            last_recommendation TEXT
         )
     ''')
 
@@ -82,6 +91,36 @@ def init_db():
             action VARCHAR(100),
             owner VARCHAR(255),
             notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            id SERIAL PRIMARY KEY,
+            run_id TEXT UNIQUE,
+            started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            finished_at TIMESTAMP,
+            raw_hits INTEGER DEFAULT 0,
+            unique_hits INTEGER DEFAULT 0,
+            go_count INTEGER DEFAULT 0,
+            watch_count INTEGER DEFAULT 0,
+            no_go_count INTEGER DEFAULT 0,
+            go_emails_sent INTEGER DEFAULT 0,
+            go_emails_skipped INTEGER DEFAULT 0,
+            summary_email_sent BOOLEAN DEFAULT FALSE
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS opportunity_run_history (
+            id SERIAL PRIMARY KEY,
+            run_id TEXT,
+            notice_id VARCHAR(255),
+            recommendation VARCHAR(50),
+            content_hash TEXT,
+            was_emailed BOOLEAN DEFAULT FALSE,
+            email_reason TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')

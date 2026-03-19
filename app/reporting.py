@@ -38,7 +38,7 @@ def main():
     rows = cur.fetchall()
 
     repo_root = os.path.dirname(os.path.dirname(__file__))
-    reports_dir = os.path.join(repo_root, 'outputs', 'reports')
+    reports_dir = os.environ.get('REPORTS_DIR') or os.path.join(repo_root, 'outputs', 'reports')
     os.makedirs(reports_dir, exist_ok=True)
 
     with open(os.path.join(reports_dir, 'Daily_SAM_Opportunities_Report.md'), 'w', encoding='utf-8') as f:

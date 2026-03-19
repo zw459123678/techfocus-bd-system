@@ -39,6 +39,15 @@ def upgrade_db():
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS poc_name TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS poc_email TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS attachment_url TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS first_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_processed_at TIMESTAMP",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_content_hash TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_run_id TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_sent_at TIMESTAMP",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_hash TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_type TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_recommendation TEXT",
     ]:
         cur.execute(statement)
 
@@ -83,6 +92,36 @@ def upgrade_db():
             action VARCHAR(100),
             owner VARCHAR(255),
             notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            id SERIAL PRIMARY KEY,
+            run_id TEXT UNIQUE,
+            started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            finished_at TIMESTAMP,
+            raw_hits INTEGER DEFAULT 0,
+            unique_hits INTEGER DEFAULT 0,
+            go_count INTEGER DEFAULT 0,
+            watch_count INTEGER DEFAULT 0,
+            no_go_count INTEGER DEFAULT 0,
+            go_emails_sent INTEGER DEFAULT 0,
+            go_emails_skipped INTEGER DEFAULT 0,
+            summary_email_sent BOOLEAN DEFAULT FALSE
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS opportunity_run_history (
+            id SERIAL PRIMARY KEY,
+            run_id TEXT,
+            notice_id VARCHAR(255),
+            recommendation VARCHAR(50),
+            content_hash TEXT,
+            was_emailed BOOLEAN DEFAULT FALSE,
+            email_reason TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')

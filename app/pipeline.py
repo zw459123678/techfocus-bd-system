@@ -11,6 +11,8 @@ import re
 
 import subprocess
 import sys
+import hashlib
+from datetime import datetime
 from urllib.parse import quote_plus
 
 from app.doc_generator import generate_go_docs, write_generated_docs
@@ -41,6 +43,16 @@ QUERY_BUNDLES = [
     ["digital modernization", "platform engineering", "devsecops"],
     ["systems engineering", "mission support", "mission software"],
 ]
+RUN_ID = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+RUN_DOWNLOADS_DIR = os.path.join(DOWNLOADS_DIR, "runs", RUN_ID)
+RUN_REPORTS_DIR = os.path.join(REPO_ROOT, "outputs", "reports", "runs", RUN_ID)
+RUN_STATS = {
+    "go_emails_sent": 0,
+    "go_emails_skipped": 0,
+    "new_goes": 0,
+    "watches": 0,
+    "no_gos": 0,
+}
 SET_ASIDE_VARIANTS = [
     ("all", None),
     ("wosb", "WOSB"),
@@ -106,6 +118,60 @@ def extract_contact(record):
     return "", ""
 
 
+def compute_content_hash(payload):
+    normalized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+
+
+def ensure_run_record(raw_hits=0, unique_hits=0):
+    conn = get_db_conn()
+    cur = conn.cursor()
+    cur.execute(
+        '''
+        INSERT INTO pipeline_runs (run_id, raw_hits, unique_hits)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (run_id) DO UPDATE SET raw_hits = EXCLUDED.raw_hits, unique_hits = EXCLUDED.unique_hits
+        ''',
+        (RUN_ID, raw_hits, unique_hits)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
+def finalize_run_record(raw_hits, unique_hits):
+    conn = get_db_conn()
+    cur = conn.cursor()
+    cur.execute(
+        '''
+        UPDATE pipeline_runs
+        SET finished_at = CURRENT_TIMESTAMP,
+            raw_hits = %s,
+            unique_hits = %s,
+            go_count = %s,
+            watch_count = %s,
+            no_go_count = %s,
+            go_emails_sent = %s,
+            go_emails_skipped = %s,
+            summary_email_sent = TRUE
+        WHERE run_id = %s
+        ''',
+        (
+            raw_hits,
+            unique_hits,
+            RUN_STATS['new_goes'],
+            RUN_STATS['watches'],
+            RUN_STATS['no_gos'],
+            RUN_STATS['go_emails_sent'],
+            RUN_STATS['go_emails_skipped'],
+            RUN_ID,
+        )
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
 def score_opportunity(title, description, pdf_text):
     prompt = f"""You are a senior Business Development Manager for an IT Gov Con firm.
 Specialties: Custom Software Development, AI, Data Analytics, Cyber, Cloud, Systems Engineering.
@@ -163,15 +229,17 @@ def process_single_opportunity(r):
         # Open individual connection per thread
         conn = get_db_conn()
         cur = conn.cursor()
-        
-        # Check if already processed
-        cur.execute("SELECT id FROM opportunity_scores WHERE notice_id = %s", (notice_id,))
-        if cur.fetchone():
-            cur.close()
-            conn.close()
-            return None
-            
-        print(f"Processing new: {title}")
+
+        cur.execute(
+            "SELECT last_content_hash, last_email_hash, last_recommendation FROM opportunities WHERE notice_id = %s",
+            (notice_id,)
+        )
+        existing_row = cur.fetchone()
+        existing_content_hash = existing_row[0] if existing_row else None
+        existing_email_hash = existing_row[1] if existing_row else None
+        existing_recommendation = existing_row[2] if existing_row else None
+
+        print(f"Processing: {title}")
         
         # Insert into main table
         def _val(x):
@@ -179,8 +247,8 @@ def process_single_opportunity(r):
 
         cur.execute('''
             INSERT INTO opportunities 
-            (notice_id, title, agency, subagency, office, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            (notice_id, title, agency, subagency, office, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status, first_seen_at, last_seen_at, last_run_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
             ON CONFLICT (notice_id) DO UPDATE SET
                 agency = EXCLUDED.agency,
                 subagency = EXCLUDED.subagency,
@@ -196,7 +264,9 @@ def process_single_opportunity(r):
                 poc_name = EXCLUDED.poc_name,
                 poc_email = EXCLUDED.poc_email,
                 url = EXCLUDED.url,
-                status = EXCLUDED.status
+                status = EXCLUDED.status,
+                last_seen_at = CURRENT_TIMESTAMP,
+                last_run_id = EXCLUDED.last_run_id
         ''', (
             _val(notice_id),
             _val(title),
@@ -214,17 +284,49 @@ def process_single_opportunity(r):
             _val(poc_name),
             _val(poc_email),
             f"https://sam.gov/opp/{opp_id}/view",
-            'Rule-Passed' if rule_eval.get('passes') else ('Rule-Watch' if rule_eval.get('rule_disposition') == 'watch' else 'Rule-Rejected')
+            'Rule-Passed' if rule_eval.get('passes') else ('Rule-Watch' if rule_eval.get('rule_disposition') == 'watch' else 'Rule-Rejected'),
+            RUN_ID,
         ))
         conn.commit()
         
         if not rule_eval.get('passes'):
             disposition = rule_eval.get('rule_disposition')
+            content_hash = compute_content_hash({
+                'title': title,
+                'notice_id': notice_id,
+                'description': desc,
+                'updated_date': posted_date,
+                'deadline': deadline,
+                'set_aside': rule_eval.get('set_aside', ''),
+                'rule_reasons': rule_eval.get('reasons', []),
+                'query_bundle': r.get('_query_bundle', []),
+                'query_set_aside_variant': r.get('_query_set_aside_variant', []),
+            })
+            cur.execute(
+                '''
+                UPDATE opportunities
+                SET last_processed_at = CURRENT_TIMESTAMP,
+                    last_content_hash = %s,
+                    last_recommendation = %s
+                WHERE notice_id = %s
+                ''',
+                (content_hash, 'WATCH' if disposition == 'watch' else 'NO-GO', notice_id)
+            )
+            cur.execute(
+                '''
+                INSERT INTO opportunity_run_history (run_id, notice_id, recommendation, content_hash, was_emailed, email_reason)
+                VALUES (%s, %s, %s, %s, FALSE, %s)
+                ''',
+                (RUN_ID, notice_id, 'WATCH' if disposition == 'watch' else 'NO-GO', content_hash, 'rule-filtered')
+            )
+            conn.commit()
             if disposition == 'watch':
+                RUN_STATS['watches'] += 1
                 print(f"Rule-watch: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
                 cur.close()
                 conn.close()
                 return ('RULE_WATCH', title, '; '.join(rule_eval.get('reasons', [])), f"https://sam.gov/opp/{opp_id}/view")
+            RUN_STATS['no_gos'] += 1
             print(f"Rule-rejected: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
             cur.close()
             conn.close()
@@ -294,14 +396,27 @@ def process_single_opportunity(r):
             safe_title = "".join([c for c in title if c.isalpha() or c.isdigit() or c==" "]).rstrip()[:50]
             folder_name = f"{opp_id}_{safe_title}"
             if recommendation == "GO":
-                target_dir = os.path.join(DOWNLOADS_DIR, "GO_Opportunities", folder_name)
+                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "GO_Opportunities", folder_name)
             elif recommendation == "WATCH":
-                target_dir = os.path.join(DOWNLOADS_DIR, "WATCH_Opportunities", folder_name)
+                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "WATCH_Opportunities", folder_name)
             else:
-                target_dir = os.path.join(DOWNLOADS_DIR, "NOGO_Opportunities", folder_name)
+                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "NOGO_Opportunities", folder_name)
             os.makedirs(target_dir, exist_ok=True)
+            content_hash = compute_content_hash({
+                'title': title,
+                'notice_id': notice_id,
+                'description': desc,
+                'updated_date': updated_date,
+                'deadline': deadline,
+                'set_aside': rule_eval.get('set_aside', ''),
+                'recommendation': recommendation,
+                'query_bundle': r.get('_query_bundle', []),
+                'query_set_aside_variant': r.get('_query_set_aside_variant', []),
+            })
+
             with open(os.path.join(target_dir, "opportunity_description.txt"), "w", encoding="utf-8") as f:
                 f.write(
+                    f"Run ID: {RUN_ID}\n"
                     f"Title: {title}\n"
                     f"URL: https://sam.gov/opp/{opp_id}/view\n"
                     f"NAICS: {rule_eval.get('naics_code', '')}\n"
@@ -358,18 +473,80 @@ def process_single_opportunity(r):
                         docs,
                         folder_name,
                     )
-                    send_go_package(
-                        {
-                            'title': title,
-                            'url': f"https://sam.gov/opp/{opp_id}/view",
-                        },
-                        target_dir,
-                        proposal_docx_path,
-                        docs.get('capability_summary', ai_reason),
+                    should_email = False
+                    email_reason = 'unchanged-go-skip'
+                    if existing_recommendation != 'GO':
+                        should_email = True
+                        email_reason = 'new-or-upgraded-go'
+                    elif existing_email_hash != content_hash:
+                        should_email = True
+                        email_reason = 'material-go-update'
+
+                    emailed = False
+                    if should_email:
+                        emailed = send_go_package(
+                            {
+                                'title': title,
+                                'url': f"https://sam.gov/opp/{opp_id}/view",
+                            },
+                            target_dir,
+                            proposal_docx_path,
+                            docs.get('capability_summary', ai_reason),
+                        )
+                        if emailed:
+                            RUN_STATS['go_emails_sent'] += 1
+                            cur.execute(
+                                '''
+                                UPDATE opportunities
+                                SET last_email_sent_at = CURRENT_TIMESTAMP,
+                                    last_email_hash = %s,
+                                    last_email_type = %s
+                                WHERE notice_id = %s
+                                ''',
+                                (content_hash, email_reason, notice_id)
+                            )
+                        else:
+                            RUN_STATS['go_emails_skipped'] += 1
+                    else:
+                        RUN_STATS['go_emails_skipped'] += 1
+
+                    cur.execute(
+                        '''
+                        INSERT INTO opportunity_run_history (run_id, notice_id, recommendation, content_hash, was_emailed, email_reason)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        ''',
+                        (RUN_ID, notice_id, recommendation, content_hash, emailed, email_reason)
                     )
             
+            if recommendation != "GO":
+                cur.execute(
+                    '''
+                    INSERT INTO opportunity_run_history (run_id, notice_id, recommendation, content_hash, was_emailed, email_reason)
+                    VALUES (%s, %s, %s, %s, FALSE, %s)
+                    ''',
+                    (RUN_ID, notice_id, recommendation, content_hash, 'no-go-or-watch')
+                )
+
+            cur.execute(
+                '''
+                UPDATE opportunities
+                SET last_processed_at = CURRENT_TIMESTAMP,
+                    last_content_hash = %s,
+                    last_recommendation = %s,
+                    last_run_id = %s
+                WHERE notice_id = %s
+                ''',
+                (content_hash, recommendation, RUN_ID, notice_id)
+            )
+            conn.commit()
+
             if recommendation == "GO":
+                RUN_STATS['new_goes'] += 1
                 result = (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view")
+            elif recommendation == "WATCH":
+                RUN_STATS['watches'] += 1
+            else:
+                RUN_STATS['no_gos'] += 1
 
 
         cur.close()
@@ -440,13 +617,17 @@ def process_daily():
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
 
     raw_results, results, query_stats = fetch_query_matrix_results()
+    ensure_run_record(len(raw_results), len(results))
+    print(f"Run ID: {RUN_ID}")
     print(f"Fetched {len(raw_results)} raw opportunities across query matrix.")
     print(f"Unique opportunities after dedupe: {len(results)}")
     
     os.makedirs(DOWNLOADS_DIR, exist_ok=True)
-    os.makedirs(os.path.join(DOWNLOADS_DIR, "GO_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join(DOWNLOADS_DIR, "WATCH_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join(DOWNLOADS_DIR, "NOGO_Opportunities"), exist_ok=True)
+    os.makedirs(RUN_DOWNLOADS_DIR, exist_ok=True)
+    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "GO_Opportunities"), exist_ok=True)
+    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "WATCH_Opportunities"), exist_ok=True)
+    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "NOGO_Opportunities"), exist_ok=True)
+    os.makedirs(RUN_REPORTS_DIR, exist_ok=True)
     
     new_goes = []
     rule_watches = []
@@ -476,15 +657,21 @@ def process_daily():
             print(f"- {title}\n  URL: {url}\n  Rule Watch Reason: {reason}")
 
     print("\nGenerating final report files...")
-    subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
+    report_env = os.environ.copy()
+    report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
+    subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
     summary_lines = [
-        "Pipeline run complete.",
+        f"Pipeline run complete. Run ID: {RUN_ID}",
         "",
         f"Raw query hits fetched: {len(raw_results)}",
         f"Unique opportunities after dedupe: {len(results)}",
-        f"GO opportunities: {len(new_goes)}",
-        f"Rule-WATCH opportunities: {len(rule_watches)}",
+        f"New GO found this run: {len(new_goes)}",
+        f"Rule-WATCH opportunities this run: {len(rule_watches)}",
+        f"GO package emails sent this run: {RUN_STATS['go_emails_sent']}",
+        f"GO package emails skipped this run: {RUN_STATS['go_emails_skipped']}",
+        f"Run reports folder: {RUN_REPORTS_DIR}",
+        f"Run downloads folder: {RUN_DOWNLOADS_DIR}",
         "",
         "Query Matrix Stats:",
     ]
@@ -548,7 +735,11 @@ def process_daily():
         summary_lines.append("- None")
         summary_lines.append("")
 
-    send_summary_email("SAM.gov Pipeline Summary", "\n".join(summary_lines))
+    send_summary_email(
+        f"SAM.gov Pipeline Summary — New GO: {len(new_goes)} | GO Emails Sent: {RUN_STATS['go_emails_sent']}",
+        "\n".join(summary_lines)
+    )
+    finalize_run_record(len(raw_results), len(results))
 
 if __name__ == "__main__":
     process_daily()
