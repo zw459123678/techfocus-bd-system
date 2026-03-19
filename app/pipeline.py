@@ -413,26 +413,67 @@ def process_daily():
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, check=False)
 
     summary_lines = [
-        f"Pipeline run complete.",
+        "Pipeline run complete.",
         "",
         f"Opportunities fetched: {len(results)}",
         f"GO opportunities: {len(new_goes)}",
         f"Rule-WATCH opportunities: {len(rule_watches)}",
         "",
     ]
+
     if new_goes:
         summary_lines.append("GO Opportunities:")
-        for title, reason, url in new_goes[:10]:
+        for title, reason, url in new_goes:
             summary_lines.append(f"- {title}")
             summary_lines.append(f"  URL: {url}")
             summary_lines.append(f"  Reason: {reason}")
-    if rule_watches:
+            summary_lines.append("")
+    else:
+        summary_lines.append("GO Opportunities:")
+        summary_lines.append("- None")
         summary_lines.append("")
+
+    if rule_watches:
         summary_lines.append("Rule-WATCH Opportunities:")
-        for title, reason, url in rule_watches[:10]:
+        for title, reason, url in rule_watches:
             summary_lines.append(f"- {title}")
             summary_lines.append(f"  URL: {url}")
             summary_lines.append(f"  Reason: {reason}")
+            summary_lines.append("")
+    else:
+        summary_lines.append("Rule-WATCH Opportunities:")
+        summary_lines.append("- None")
+        summary_lines.append("")
+
+    try:
+        conn = get_db_conn()
+        cur = conn.cursor()
+        cur.execute('''
+            SELECT o.title, o.url, COALESCE(s.reason, '')
+            FROM opportunities o
+            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+            WHERE s.recommendation = 'NO-GO'
+            ORDER BY o.id DESC
+            LIMIT 25
+        ''')
+        no_go_rows = cur.fetchall()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"Failed to load NO-GO opportunities for summary email: {e}")
+        no_go_rows = []
+
+    summary_lines.append("NO-GO Opportunities:")
+    if no_go_rows:
+        for title, url, reason in no_go_rows:
+            summary_lines.append(f"- {title}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Reason: {reason or 'No explanation available.'}")
+            summary_lines.append("")
+    else:
+        summary_lines.append("- None")
+        summary_lines.append("")
+
     send_summary_email("SAM.gov Pipeline Summary", "\n".join(summary_lines))
 
 if __name__ == "__main__":
