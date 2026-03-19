@@ -772,10 +772,20 @@ def process_daily():
     summary_lines.append(f"- Reports: {RUN_REPORTS_DIR}")
     summary_lines.append(f"- Downloads: {RUN_DOWNLOADS_DIR}")
     summary_lines.append("")
+    summary_lines.append("Attached files:")
+    summary_lines.append("- Master_Opportunities_Summary.csv (full structured data)")
+    summary_lines.append("- Daily_SAM_Opportunities_Report.md (full narrative report)")
+    summary_lines.append("")
+
+    summary_attachments = [
+        os.path.join(RUN_REPORTS_DIR, 'Master_Opportunities_Summary.csv'),
+        os.path.join(RUN_REPORTS_DIR, 'Daily_SAM_Opportunities_Report.md'),
+    ]
 
     send_summary_email(
         f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | Emails Sent: {RUN_STATS['go_emails_sent']}",
-        "\n".join(summary_lines)
+        "\n".join(summary_lines),
+        summary_attachments,
     )
     finalize_run_record(len(raw_results), len(results))
 

@@ -132,12 +132,16 @@ def send_opportunity_email(opp_name, opp_folder_path):
         return False
 
 
-def send_summary_email(subject: str, body: str):
+def send_summary_email(subject: str, body: str, attachment_paths: Optional[list] = None):
     if not RESEND_API_KEY:
         print("Error: RESEND_API_KEY not found in .env")
         return False
     try:
-        return _send_email(subject, body, [])
+        attachments = []
+        for path in (attachment_paths or []):
+            if path and os.path.exists(path):
+                attachments.append(_file_attachment(path))
+        return _send_email(subject, body, attachments)
     except Exception as e:
         print(f"Exception sending summary email: {e}")
         return False
