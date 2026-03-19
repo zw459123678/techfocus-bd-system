@@ -368,7 +368,7 @@ def process_daily():
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
     
     naics_query = ','.join(TARGET_NAICS)
-    url = f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate&size=100&mode=search&is_active=true&naics={naics_query}"
+    url = f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate&size=250&mode=search&is_active=true&naics={naics_query}"
     res = requests.get(url, headers=HEADERS, verify=False)
     if res.status_code != 200:
         print("Failed to fetch SAM API")
