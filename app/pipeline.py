@@ -676,54 +676,68 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
+    top_new_goes = [item for item in new_goes[:5]]
+    top_watch_items = [item for item in rule_watches[:10]]
+
     summary_lines = [
-        f"Pipeline run complete. Run ID: {RUN_ID}",
+        f"SAM.gov Daily BD Digest",
+        f"Run ID: {RUN_ID}",
         "",
-        f"Raw query hits fetched: {len(raw_results)}",
-        f"Unique opportunities after dedupe: {len(results)}",
-        f"GO candidates this run: {RUN_STATS['go_candidates']}",
-        f"New or upgraded GO this run: {RUN_STATS['new_goes']}",
-        f"Materially updated GO this run: {RUN_STATS['updated_goes']}",
-        f"Unchanged GO skipped this run: {RUN_STATS['unchanged_goes']}",
-        f"Rule-WATCH opportunities this run: {len(rule_watches)}",
-        f"NO-GO opportunities this run: {RUN_STATS['no_gos']}",
-        f"GO package emails sent this run: {RUN_STATS['go_emails_sent']}",
-        f"GO package emails skipped this run: {RUN_STATS['go_emails_skipped']}",
-        f"Run reports folder: {RUN_REPORTS_DIR}",
-        f"Run downloads folder: {RUN_DOWNLOADS_DIR}",
+        "Executive Summary:",
+        f"- GO candidates this run: {RUN_STATS['go_candidates']}",
+        f"- New or upgraded GO: {RUN_STATS['new_goes']}",
+        f"- Materially updated GO: {RUN_STATS['updated_goes']}",
+        f"- Unchanged GO skipped: {RUN_STATS['unchanged_goes']}",
+        f"- Rule-WATCH: {len(rule_watches)}",
+        f"- NO-GO: {RUN_STATS['no_gos']}",
+        f"- GO emails sent: {RUN_STATS['go_emails_sent']}",
         "",
-        "Query Matrix Stats:",
+        "Recommended action:",
     ]
+    if RUN_STATS['new_goes'] > 0 or RUN_STATS['updated_goes'] > 0:
+        summary_lines.append("- Review newly actionable GO items first; at least one item warranted outbound notification.")
+    elif RUN_STATS['go_candidates'] > 0:
+        summary_lines.append("- No newly actionable GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.")
+    else:
+        summary_lines.append("- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.")
+    summary_lines.append("")
+
+    if top_new_goes:
+        summary_lines.append("Top GO candidates this run:")
+        for title, reason, url in top_new_goes:
+            summary_lines.append(f"- {title}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Why it matters: {reason}")
+            summary_lines.append("")
+    else:
+        summary_lines.append("Top GO candidates this run:")
+        summary_lines.append("- None")
+        summary_lines.append("")
+
+    summary_lines.append("GO pipeline actions:")
+    summary_lines.append(f"- New/upgraded GO emailed: {RUN_STATS['new_goes']}")
+    summary_lines.append(f"- Materially updated GO emailed: {RUN_STATS['updated_goes']}")
+    summary_lines.append(f"- Unchanged GO skipped: {RUN_STATS['unchanged_goes']}")
+    summary_lines.append(f"- Total GO emails sent: {RUN_STATS['go_emails_sent']}")
+    summary_lines.append("")
+
+    if top_watch_items:
+        summary_lines.append("Top WATCH items to monitor:")
+        for title, reason, url in top_watch_items:
+            summary_lines.append(f"- {title}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Watch reason: {reason}")
+            summary_lines.append("")
+    else:
+        summary_lines.append("Top WATCH items to monitor:")
+        summary_lines.append("- None")
+        summary_lines.append("")
+
+    summary_lines.append("Fetch diagnostics:")
     for bundle_name, variant_label, raw_count, unique_count in query_stats:
-        summary_lines.append(f"- Bundle: {bundle_name}")
-        summary_lines.append(f"  Variant: {variant_label}")
-        summary_lines.append(f"  Raw hits: {raw_count}")
-        summary_lines.append(f"  New unique opportunities: {unique_count}")
-        summary_lines.append("")
-
-    if new_goes:
-        summary_lines.append("GO candidates this run:")
-        for title, reason, url in new_goes:
-            summary_lines.append(f"- {title}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Reason: {reason}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("GO candidates this run:")
-        summary_lines.append("- None")
-        summary_lines.append("")
-
-    if rule_watches:
-        summary_lines.append("Rule-WATCH Opportunities:")
-        for title, reason, url in rule_watches:
-            summary_lines.append(f"- {title}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Reason: {reason}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("Rule-WATCH Opportunities:")
-        summary_lines.append("- None")
-        summary_lines.append("")
+        summary_lines.append(f"- {variant_label} | {bundle_name}")
+        summary_lines.append(f"  Raw hits: {raw_count}; New unique: {unique_count}")
+    summary_lines.append("")
 
     try:
         conn = get_db_conn()
@@ -743,19 +757,24 @@ def process_daily():
         print(f"Failed to load NO-GO opportunities for summary email: {e}")
         no_go_rows = []
 
-    summary_lines.append("NO-GO Opportunities:")
+    summary_lines.append("Notable NO-GO items:")
     if no_go_rows:
-        for title, url, reason in no_go_rows:
+        for title, url, reason in no_go_rows[:10]:
             summary_lines.append(f"- {title}")
             summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Reason: {reason or 'No explanation available.'}")
+            summary_lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
             summary_lines.append("")
     else:
         summary_lines.append("- None")
         summary_lines.append("")
 
+    summary_lines.append("Artifact locations:")
+    summary_lines.append(f"- Reports: {RUN_REPORTS_DIR}")
+    summary_lines.append(f"- Downloads: {RUN_DOWNLOADS_DIR}")
+    summary_lines.append("")
+
     send_summary_email(
-        f"SAM.gov Pipeline Summary — New/Upgraded GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | GO Emails Sent: {RUN_STATS['go_emails_sent']}",
+        f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | Emails Sent: {RUN_STATS['go_emails_sent']}",
         "\n".join(summary_lines)
     )
     finalize_run_record(len(raw_results), len(results))
