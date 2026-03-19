@@ -702,14 +702,14 @@ def process_daily():
         summary_lines.append("")
 
     if new_goes:
-        summary_lines.append("GO Opportunities:")
+        summary_lines.append("GO candidates this run:")
         for title, reason, url in new_goes:
             summary_lines.append(f"- {title}")
             summary_lines.append(f"  URL: {url}")
             summary_lines.append(f"  Reason: {reason}")
             summary_lines.append("")
     else:
-        summary_lines.append("GO Opportunities:")
+        summary_lines.append("GO candidates this run:")
         summary_lines.append("- None")
         summary_lines.append("")
 

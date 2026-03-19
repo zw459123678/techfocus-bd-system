@@ -136,6 +136,6 @@
     "include_keyword_cap": 4,
     "exclude_penalty": 5,
     "minimum_pass_score": 2,
-    "watch_score_floor": 1
+    "watch_score_floor": 2
   }
 }

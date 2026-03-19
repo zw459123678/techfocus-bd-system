@@ -216,10 +216,12 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if not reasons:
         reasons.append('No strong rule match')
 
+    qualified_watch = bool(watch_reasons) and (rule_score >= scoring.get('watch_score_floor', 1))
+
     rule_disposition = 'reject'
     if hard_reject:
         rule_disposition = 'reject'
-    elif watch_reasons and not passes:
+    elif qualified_watch and not passes:
         rule_disposition = 'watch'
     elif passes:
         rule_disposition = 'pass'
