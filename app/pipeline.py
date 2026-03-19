@@ -11,6 +11,7 @@ import re
 
 import subprocess
 import sys
+from urllib.parse import quote_plus
 
 from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package, send_summary_email
@@ -32,6 +33,21 @@ HEADERS = {
 TARGET_NAICS = get_core_naics()
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
+
+QUERY_BUNDLES = [
+    ["artificial intelligence", "data analytics", "data engineering"],
+    ["cloud", "software development", "systems integration"],
+    ["cybersecurity", "zero trust", "vulnerability assessment"],
+    ["digital modernization", "platform engineering", "devsecops"],
+    ["systems engineering", "mission support", "mission software"],
+]
+SET_ASIDE_VARIANTS = [
+    ("all", None),
+    ("wosb", "WOSB"),
+    ("8a", "8(a)"),
+    ("small-business", "small business"),
+]
+RESULTS_PER_QUERY = 50
 
 def get_db_conn():
     return psycopg2.connect(
@@ -363,19 +379,69 @@ def process_single_opportunity(r):
         print(f"Error processing {title}: {e}")
         return None
 
+def fetch_query_matrix_results():
+    naics_query = ','.join(TARGET_NAICS)
+    raw_results = []
+    unique_results = {}
+    query_stats = []
+
+    for bundle in QUERY_BUNDLES:
+        bundle_name = ' | '.join(bundle)
+        for variant_label, set_aside_value in SET_ASIDE_VARIANTS:
+            keyword_query = ' OR '.join(f'"{kw}"' if ' ' in kw else kw for kw in bundle)
+            url = (
+                f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate"
+                f"&size={RESULTS_PER_QUERY}&mode=search&is_active=true&naics={quote_plus(naics_query)}"
+                f"&q={quote_plus(keyword_query)}"
+            )
+            if set_aside_value:
+                url += f"&set_aside={quote_plus(set_aside_value)}"
+
+            print(f"Querying bundle [{bundle_name}] variant [{variant_label}] ...")
+            try:
+                res = requests.get(url, headers=HEADERS, verify=False, timeout=60)
+            except Exception as e:
+                print(f"Query failed for bundle [{bundle_name}] variant [{variant_label}]: {e}")
+                query_stats.append((bundle_name, variant_label, 0, 0))
+                continue
+
+            if res.status_code != 200:
+                print(f"SAM API returned {res.status_code} for bundle [{bundle_name}] variant [{variant_label}]")
+                query_stats.append((bundle_name, variant_label, 0, 0))
+                continue
+
+            batch = res.json().get('_embedded', {}).get('results', [])
+            raw_results.extend(batch)
+            new_unique = 0
+            for record in batch:
+                opp_id = record.get('_id') or record.get('solicitationNumber')
+                if not opp_id:
+                    continue
+                existing = unique_results.get(opp_id)
+                if not existing:
+                    record['_query_bundle'] = [bundle_name]
+                    record['_query_set_aside_variant'] = [variant_label]
+                    unique_results[opp_id] = record
+                    new_unique += 1
+                else:
+                    existing.setdefault('_query_bundle', [])
+                    existing.setdefault('_query_set_aside_variant', [])
+                    if bundle_name not in existing['_query_bundle']:
+                        existing['_query_bundle'].append(bundle_name)
+                    if variant_label not in existing['_query_set_aside_variant']:
+                        existing['_query_set_aside_variant'].append(variant_label)
+            query_stats.append((bundle_name, variant_label, len(batch), new_unique))
+
+    return raw_results, list(unique_results.values()), query_stats
+
+
 def process_daily():
     print("--- Starting Daily SAM.gov Capture & AI Scoring (Optimized & Saving PDFs) ---")
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
-    
-    naics_query = ','.join(TARGET_NAICS)
-    url = f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate&size=250&mode=search&is_active=true&naics={naics_query}"
-    res = requests.get(url, headers=HEADERS, verify=False)
-    if res.status_code != 200:
-        print("Failed to fetch SAM API")
-        return
-        
-    results = res.json().get('_embedded', {}).get('results', [])
-    print(f"Fetched {len(results)} IT/Engineering opportunities.")
+
+    raw_results, results, query_stats = fetch_query_matrix_results()
+    print(f"Fetched {len(raw_results)} raw opportunities across query matrix.")
+    print(f"Unique opportunities after dedupe: {len(results)}")
     
     os.makedirs(DOWNLOADS_DIR, exist_ok=True)
     os.makedirs(os.path.join(DOWNLOADS_DIR, "GO_Opportunities"), exist_ok=True)
@@ -415,11 +481,19 @@ def process_daily():
     summary_lines = [
         "Pipeline run complete.",
         "",
-        f"Opportunities fetched: {len(results)}",
+        f"Raw query hits fetched: {len(raw_results)}",
+        f"Unique opportunities after dedupe: {len(results)}",
         f"GO opportunities: {len(new_goes)}",
         f"Rule-WATCH opportunities: {len(rule_watches)}",
         "",
+        "Query Matrix Stats:",
     ]
+    for bundle_name, variant_label, raw_count, unique_count in query_stats:
+        summary_lines.append(f"- Bundle: {bundle_name}")
+        summary_lines.append(f"  Variant: {variant_label}")
+        summary_lines.append(f"  Raw hits: {raw_count}")
+        summary_lines.append(f"  New unique opportunities: {unique_count}")
+        summary_lines.append("")
 
     if new_goes:
         summary_lines.append("GO Opportunities:")
