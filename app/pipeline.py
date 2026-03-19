@@ -49,6 +49,7 @@ RUN_REPORTS_DIR = os.path.join(REPO_ROOT, "outputs", "reports", "runs", RUN_ID)
 RUN_STATS = {
     "go_emails_sent": 0,
     "go_emails_skipped": 0,
+    "go_candidates": 0,
     "new_goes": 0,
     "updated_goes": 0,
     "unchanged_goes": 0,
@@ -546,6 +547,7 @@ def process_single_opportunity(r):
             conn.commit()
 
             if recommendation == "GO":
+                RUN_STATS['go_candidates'] += 1
                 if is_new_or_upgraded_go:
                     RUN_STATS['new_goes'] += 1
                 elif is_material_go_update:
@@ -655,12 +657,15 @@ def process_daily():
                 new_goes.append(res)
     
     print("\n--- Summary Report ---")
+    print(f"GO candidates this run: {RUN_STATS['go_candidates']}")
+    print(f"New or upgraded GO this run: {RUN_STATS['new_goes']}")
+    print(f"Materially updated GO this run: {RUN_STATS['updated_goes']}")
+    print(f"Unchanged GO skipped this run: {RUN_STATS['unchanged_goes']}")
     if new_goes:
-        print(f"Found {len(new_goes)} new GO opportunities!")
         for title, reason, url in new_goes:
             print(f"\n- {title}\n  URL: {url}\n  Reason: {reason}")
     else:
-        print("No new GO opportunities found today.")
+        print("No GO candidates found this run.")
     if rule_watches:
         print(f"\nRule-WATCH opportunities: {len(rule_watches)}")
         for title, reason, url in rule_watches[:10]:
@@ -676,6 +681,7 @@ def process_daily():
         "",
         f"Raw query hits fetched: {len(raw_results)}",
         f"Unique opportunities after dedupe: {len(results)}",
+        f"GO candidates this run: {RUN_STATS['go_candidates']}",
         f"New or upgraded GO this run: {RUN_STATS['new_goes']}",
         f"Materially updated GO this run: {RUN_STATS['updated_goes']}",
         f"Unchanged GO skipped this run: {RUN_STATS['unchanged_goes']}",
