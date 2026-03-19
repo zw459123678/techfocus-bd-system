@@ -84,7 +84,27 @@ def _collect_text(record: Dict[str, Any]) -> str:
         if isinstance(d, dict):
             parts.append(_norm(d.get('content')))
 
-    return ' '.join(p for p in parts if p).lower()
+    text = ' '.join(p for p in parts if p).lower()
+    text = re.sub(r'[^a-z0-9+/().\-]+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
+
+
+def _keyword_matches(text: str, keyword: str) -> bool:
+    kw = (keyword or '').strip().lower()
+    if not kw:
+        return False
+
+    if re.fullmatch(r'[a-z0-9+/().-]+', kw):
+        pattern = rf'(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])'
+        return re.search(pattern, text) is not None
+
+    normalized_kw = re.sub(r'[^a-z0-9+/().\-]+', ' ', kw)
+    normalized_kw = re.sub(r'\s+', ' ', normalized_kw).strip()
+    if not normalized_kw:
+        return False
+    pattern = rf'(?<![a-z0-9]){re.escape(normalized_kw)}(?![a-z0-9])'
+    return re.search(pattern, text) is not None
 
 
 def _extract_naics(record: Dict[str, Any]) -> str:
@@ -125,10 +145,10 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     strict_required = rules['naics'].get('strict_required', False)
     scoring = rules['scoring']
 
-    matched_keywords = [kw for kw in include_keywords if kw.lower() in text]
-    excluded_keywords = [kw for kw in exclude_keywords if kw.lower() in text]
-    preferred_set_aside = any(token in set_aside.lower() for token in preferred_set_asides)
-    preferred_agency = any(token in agency.lower() for token in preferred_agencies)
+    matched_keywords = [kw for kw in include_keywords if _keyword_matches(text, kw)]
+    excluded_keywords = [kw for kw in exclude_keywords if _keyword_matches(text, kw)]
+    preferred_set_aside = any(_keyword_matches(set_aside.lower(), token) for token in preferred_set_asides)
+    preferred_agency = any(_keyword_matches(agency.lower(), token) for token in preferred_agencies)
     naics_match = any(code in naics for code in core_naics)
 
     rule_score = 0
@@ -167,8 +187,8 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         set_aside_absent = strategic_rule.get('set_aside_absent', False)
 
         naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
-        all_ok = all(k in text for k in keywords_all) if keywords_all else True
-        any_ok = any(k in text for k in keywords_any) if keywords_any else True
+        all_ok = all(_keyword_matches(text, k) for k in keywords_all) if keywords_all else True
+        any_ok = any(_keyword_matches(text, k) for k in keywords_any) if keywords_any else True
         set_aside_ok = (not set_aside_absent) or (not set_aside.strip())
 
         if naics_ok and all_ok and any_ok and set_aside_ok:
@@ -183,8 +203,8 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         keywords_all = [k.lower() for k in watch_rule.get('keywords_all', [])]
         keywords_any = [k.lower() for k in watch_rule.get('keywords_any', [])]
         naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
-        all_ok = all(k in text for k in keywords_all) if keywords_all else True
-        any_ok = any(k in text for k in keywords_any) if keywords_any else True
+        all_ok = all(_keyword_matches(text, k) for k in keywords_all) if keywords_all else True
+        any_ok = any(_keyword_matches(text, k) for k in keywords_any) if keywords_any else True
         if naics_ok and all_ok and any_ok:
             watch_reasons.append(watch_rule.get('reason', f'Strategic watch: {rule_name}'))
 

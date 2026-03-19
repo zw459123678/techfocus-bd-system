@@ -50,6 +50,8 @@ RUN_STATS = {
     "go_emails_sent": 0,
     "go_emails_skipped": 0,
     "new_goes": 0,
+    "updated_goes": 0,
+    "unchanged_goes": 0,
     "watches": 0,
     "no_gos": 0,
 }
@@ -475,10 +477,13 @@ def process_single_opportunity(r):
                     )
                     should_email = False
                     email_reason = 'unchanged-go-skip'
-                    if existing_recommendation != 'GO':
+                    is_new_or_upgraded_go = existing_recommendation != 'GO'
+                    is_material_go_update = (existing_recommendation == 'GO' and existing_email_hash != content_hash)
+
+                    if is_new_or_upgraded_go:
                         should_email = True
                         email_reason = 'new-or-upgraded-go'
-                    elif existing_email_hash != content_hash:
+                    elif is_material_go_update:
                         should_email = True
                         email_reason = 'material-go-update'
 
@@ -541,7 +546,12 @@ def process_single_opportunity(r):
             conn.commit()
 
             if recommendation == "GO":
-                RUN_STATS['new_goes'] += 1
+                if is_new_or_upgraded_go:
+                    RUN_STATS['new_goes'] += 1
+                elif is_material_go_update:
+                    RUN_STATS['updated_goes'] += 1
+                else:
+                    RUN_STATS['unchanged_goes'] += 1
                 result = (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view")
             elif recommendation == "WATCH":
                 RUN_STATS['watches'] += 1
@@ -666,8 +676,11 @@ def process_daily():
         "",
         f"Raw query hits fetched: {len(raw_results)}",
         f"Unique opportunities after dedupe: {len(results)}",
-        f"New GO found this run: {len(new_goes)}",
+        f"New or upgraded GO this run: {RUN_STATS['new_goes']}",
+        f"Materially updated GO this run: {RUN_STATS['updated_goes']}",
+        f"Unchanged GO skipped this run: {RUN_STATS['unchanged_goes']}",
         f"Rule-WATCH opportunities this run: {len(rule_watches)}",
+        f"NO-GO opportunities this run: {RUN_STATS['no_gos']}",
         f"GO package emails sent this run: {RUN_STATS['go_emails_sent']}",
         f"GO package emails skipped this run: {RUN_STATS['go_emails_skipped']}",
         f"Run reports folder: {RUN_REPORTS_DIR}",
@@ -736,7 +749,7 @@ def process_daily():
         summary_lines.append("")
 
     send_summary_email(
-        f"SAM.gov Pipeline Summary — New GO: {len(new_goes)} | GO Emails Sent: {RUN_STATS['go_emails_sent']}",
+        f"SAM.gov Pipeline Summary — New/Upgraded GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | GO Emails Sent: {RUN_STATS['go_emails_sent']}",
         "\n".join(summary_lines)
     )
     finalize_run_record(len(raw_results), len(results))
