@@ -3,6 +3,7 @@ import json
 import os
 
 import psycopg2
+from openpyxl import Workbook
 
 
 def parse_jsonish(value):
@@ -82,17 +83,30 @@ def main():
         for r in no_goes:
             f.write(f'- [{r[0]}]({r[5]}) - {r[10] or ""}\n')
 
+    headers = [
+        'Title', 'Agency', 'NAICS', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Rule Score',
+        'Recommendation', 'Win Probability', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
+    ]
+    data_rows = []
+    for r in rows:
+        data_rows.append([
+            r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8] or 'Pending', r[9] or '',
+            r[10] or '', parse_jsonish(r[11]), parse_jsonish(r[12]), r[13] or ''
+        ])
+
     with open(os.path.join(reports_dir, 'Master_Opportunities_Summary.csv'), 'w', newline='', encoding='utf-8') as csvfile:
         writer = csv.writer(csvfile)
-        writer.writerow([
-            'Title', 'Agency', 'NAICS', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Rule Score',
-            'Recommendation', 'Win Probability', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
-        ])
-        for r in rows:
-            writer.writerow([
-                r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8] or 'Pending', r[9] or '',
-                r[10] or '', parse_jsonish(r[11]), parse_jsonish(r[12]), r[13] or ''
-            ])
+        writer.writerow(headers)
+        for row in data_rows:
+            writer.writerow(row)
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = 'Opportunities'
+    sheet.append(headers)
+    for row in data_rows:
+        sheet.append(row)
+    workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))
 
     cur.close()
     conn.close()
