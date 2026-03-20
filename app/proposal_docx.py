@@ -1,6 +1,6 @@
 import os
 import zipfile
-from typing import Dict
+from typing import Dict, List, Tuple
 
 
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
@@ -10,12 +10,53 @@ def _esc(text: str) -> str:
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str], folder_name: str) -> str:
+def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
+    if package_type == 'full_proposal':
+        return [
+            ('Executive Summary', docs.get('executive_summary', docs.get('capability_summary', ''))),
+            ('Technical Approach', docs.get('technical_approach', '')),
+            ('Management Approach', docs.get('management_approach', '')),
+            ('Staffing / Key Personnel', docs.get('staffing_plan', '')),
+            ('Past Performance', docs.get('past_performance', docs.get('relevant_experience', ''))),
+            ('Pricing Assumptions', docs.get('pricing_assumptions', '')),
+            ('Submission Email', docs.get('submission_email', '')),
+        ]
+    if package_type == 'fast_bid':
+        return [
+            ('Capability Summary', docs.get('capability_summary', '')),
+            ('Concise Technical Response', docs.get('technical_response', docs.get('technical_approach', ''))),
+            ('Relevant Experience', docs.get('relevant_experience', '')),
+            ('Compliance Bullets', docs.get('compliance_bullets', '')),
+            ('Submission Email', docs.get('submission_email', '')),
+        ]
+    if package_type == 'capture_response':
+        return [
+            ('Sources Sought / RFI Response', docs.get('sources_sought_draft', '')),
+            ('Capability Summary', docs.get('capability_summary', '')),
+            ('Relevant Experience', docs.get('relevant_experience', '')),
+            ('Compliance Bullets', docs.get('compliance_bullets', '')),
+            ('Submission Email', docs.get('submission_email', '')),
+        ]
+    if package_type == 'opportunity_light':
+        return [
+            ('Capability Statement Email', docs.get('capability_statement_email', '')),
+            ('Interest Notice', docs.get('interest_notice', '')),
+            ('Intro / Teaming Outreach Draft', docs.get('teaming_outreach', '')),
+        ]
+    if package_type == 'intel_only':
+        return [
+            ('Internal Capture Summary', docs.get('internal_capture_summary', '')),
+            ('Interest Notice', docs.get('interest_notice', '')),
+        ]
+    return [('Archive Note', docs.get('internal_capture_summary', ''))]
+
+
+def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str], folder_name: str, package_type: str = 'full_proposal') -> str:
     out_dir = os.path.join(repo_root, OUTPUT_DIR_NAME)
     os.makedirs(out_dir, exist_ok=True)
 
     opp_id = opportunity.get('notice_id') or opportunity.get('opp_id') or folder_name.split('_')[0]
-    filename = f"{opp_id}_proposal.docx"
+    filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
 
     paragraphs = [
@@ -24,31 +65,13 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
         f"Agency: {opportunity.get('agency', '')}",
         f"Set-Aside: {opportunity.get('set_aside', '')}",
         f"NAICS: {opportunity.get('naics_code', '')}",
+        f"Package Type: {package_type}",
         '',
-        'Executive Summary',
-        docs.get('executive_summary', docs.get('capability_summary', '')),
-        '',
-        'Technical Approach',
-        docs.get('technical_approach', docs.get('technical_response', '')),
-        '',
-        'Management Approach',
-        docs.get('management_approach', ''),
-        '',
-        'Staffing Plan',
-        docs.get('staffing_plan', ''),
-        '',
-        'Past Performance',
-        docs.get('past_performance', ''),
-        '',
-        'Sources Sought / RFI Draft',
-        docs.get('sources_sought_draft', ''),
-        '',
-        'Teaming Outreach Draft',
-        docs.get('teaming_outreach', ''),
-        '',
-        'Internal Capture Summary',
-        docs.get('internal_capture_summary', ''),
     ]
+    for heading, body in _build_section_plan(package_type, docs):
+        if not body:
+            continue
+        paragraphs.extend([heading, body, ''])
 
     body_xml = ''.join(
         f'<w:p><w:r><w:t xml:space="preserve">{_esc(p)}</w:t></w:r></w:p>' if p else '<w:p/>'

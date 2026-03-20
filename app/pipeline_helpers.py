@@ -127,7 +127,7 @@ def generate_docs_and_package(
         requirements,
     )
     proposal_docx_path = None
-    if recommendation == 'GO':
+    if recommendation in {'GO', 'WATCH'}:
         proposal_docx_path = build_proposal_docx(
             repo_root,
             {
@@ -140,6 +140,7 @@ def generate_docs_and_package(
             },
             docs,
             folder_name,
+            submission_package.get('package_type', 'full_proposal'),
         )
     return docs, written_docs, submission_package, proposal_docx_path
 
