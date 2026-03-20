@@ -14,7 +14,7 @@ VALID_TRANSITIONS = {
     'PENDING': {'WON', 'LOST', 'ARCHIVED'},
     'WON': {'ARCHIVED'},
     'LOST': {'ARCHIVED'},
-    'ARCHIVED': set(),
+    'ARCHIVED': {'QUALIFIED', 'DRAFTING', 'UNDER_REVIEW'},
 }
 
 
