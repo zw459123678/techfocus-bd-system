@@ -5,6 +5,8 @@ from typing import Dict, List, Tuple
 
 from openpyxl import Workbook
 
+from app.compliance_mapper import build_compliance_matrix
+
 
 SUBMISSION_ROOT = os.path.join('outputs', 'submissions')
 
@@ -129,23 +131,26 @@ def _write_json(path: str, payload: Dict):
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
 
-def _write_compliance_matrix_xlsx(path: str, opportunity: Dict, docs: Dict[str, str], classification: Dict):
+def _write_compliance_matrix_xlsx(path: str, compliance_rows: List[Dict]):
     wb = Workbook()
     ws = wb.active
     ws.title = 'Compliance Matrix'
-    ws.append(['Requirement ID', 'Category', 'Mandatory', 'Response Status', 'Response Location', 'Notes'])
-    rows = [
-        ['REQ-001', 'general', 'yes', 'covered', 'submission_email', 'Auto-generated baseline entry'],
-        ['REQ-002', 'technical', 'yes', 'covered' if docs.get('technical_approach') or docs.get('technical_response') else 'pending', 'technical_approach', opportunity.get('title', '')],
-        ['REQ-003', 'management', 'no', 'covered' if docs.get('management_approach') else 'pending', 'management_approach', classification.get('go_type', '')],
-    ]
-    for row in rows:
-        ws.append(row)
+    ws.append(['Requirement ID', 'Category', 'Mandatory', 'Response Status', 'Response Location', 'Confidence', 'Source Text'])
+    for row in compliance_rows:
+        ws.append([
+            row.get('requirement_id', ''),
+            row.get('category', ''),
+            'yes' if row.get('mandatory') else 'no',
+            row.get('response_status', ''),
+            row.get('response_location', ''),
+            row.get('confidence', ''),
+            row.get('source_text', ''),
+        ])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     wb.save(path)
 
 
-def assemble_submission_package(repo_root: str, opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Dict:
+def assemble_submission_package(repo_root: str, opportunity: Dict, classification: Dict, docs: Dict[str, str], requirements: Dict = None) -> Dict:
     notice_id = opportunity.get('notice_id') or 'unknown_notice'
     base_dir = os.path.join(repo_root, SUBMISSION_ROOT, notice_id)
     os.makedirs(base_dir, exist_ok=True)
@@ -192,8 +197,9 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
             _write_text(path, content)
             written_files.append(path)
 
+    compliance_rows = build_compliance_matrix(requirements or {}, docs, classification)
     compliance_path = os.path.join(base_dir, '05_compliance_matrix.xlsx')
-    _write_compliance_matrix_xlsx(compliance_path, opportunity, docs, classification)
+    _write_compliance_matrix_xlsx(compliance_path, compliance_rows)
     written_files.append(compliance_path)
 
     validation = run_validation_checks(opportunity, classification, docs)
@@ -204,6 +210,8 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
         'opportunity_id': notice_id,
         'package_type': package_meta['package_type'],
         'classification': classification,
+        'requirements': requirements or {},
+        'compliance_row_count': len(compliance_rows),
         'written_files': written_files,
         'email_subject': subject,
         'created_at': datetime.utcnow().isoformat() + 'Z',

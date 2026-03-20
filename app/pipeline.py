@@ -21,6 +21,7 @@ from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
 from app.workflow import assemble_submission_package
 from app.state_machine import can_transition
+from app.requirement_extractor import extract_requirements
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -405,7 +406,10 @@ def process_single_opportunity(r):
                             pdf_text += extract_pdf_text(path) + "\n\n"
                             downloaded_files.append(path)
         
-        # Step 3: Score with AI
+        # Step 3: Extract requirements
+        requirements = extract_requirements(title, desc, pdf_text)
+
+        # Step 4: Score with AI
         score = score_opportunity(title, desc, pdf_text, {
             'rule_score': rule_eval.get('rule_score', 0),
             'score_breakdown': rule_eval.get('score_breakdown', {}),
@@ -413,6 +417,7 @@ def process_single_opportunity(r):
             'deadline_date': rule_eval.get('deadline_date'),
             'is_past_due': rule_eval.get('is_past_due', False),
             'rule_reasons': rule_eval.get('reasons', []),
+            'requirements': requirements,
         })
         
         result = None
@@ -527,6 +532,7 @@ def process_single_opportunity(r):
                     'missing_capabilities': score.get('missing_capabilities', []),
                     'suggested_next_step': suggested_next_step,
                     'classification': classification,
+                    'requirements': requirements,
                 })
                 written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
                 for doc_type, path in written_docs:
@@ -552,6 +558,7 @@ def process_single_opportunity(r):
                     },
                     classification,
                     docs,
+                    requirements,
                 )
                 for artifact_path in [submission_package.get('metadata_path'), submission_package.get('checklist_path')]:
                     if artifact_path and os.path.exists(artifact_path):

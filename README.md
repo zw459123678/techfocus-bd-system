@@ -10,6 +10,9 @@ app/
   doc_generator.py      # generated draft documents for GO/WATCH items
   rule_engine.py        # hard filters / rule scoring
   workflow.py           # proposal routing, packaging, validation, review helpers
+  requirement_extractor.py # requirement and response-signal extraction
+  past_performance_router.py # relevant experience / staffing retrieval
+  compliance_mapper.py  # requirement-to-response mapping
   db/
     init_db.py          # schema initialization
     upgrade_db.py       # schema upgrades

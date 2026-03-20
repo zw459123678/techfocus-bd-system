@@ -11,6 +11,8 @@ FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financia
 import google.generativeai as genai
 from dotenv import load_dotenv
 
+from app.past_performance_router import render_experience_summary, select_relevant_experience
+
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 genai.configure(api_key=GEMINI_API_KEY)
@@ -83,6 +85,9 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     staff_fit = summarize_staff_fit(staff_index, opportunity)
     company_context = load_company_context()
     financial_context = load_financial_context()
+    requirements = ai_score.get('requirements', {}) or {}
+    relevant_experience = select_relevant_experience(opportunity, requirements)
+    relevant_experience_summary = render_experience_summary(relevant_experience)
     prompt = f"""You are a federal business development writer.
 
 Use the opportunity and company profile below to generate concise INTERNAL-FIRST draft artifacts.
@@ -116,6 +121,12 @@ Combined company context (TechFocus + acquired Paragon capability base):
 
 Financial/context signals (use cautiously for internal credibility framing, not fabricated proposal claims):
 {json.dumps(financial_context, ensure_ascii=False)[:5000]}
+
+Parsed requirements / extracted signals:
+{json.dumps(requirements, ensure_ascii=False)[:5000]}
+
+Relevant experience candidates:
+{relevant_experience_summary}
 
 Return EXACTLY valid JSON with keys:
 {{
