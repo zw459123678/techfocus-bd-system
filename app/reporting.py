@@ -134,6 +134,10 @@ def main():
     docs_today = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'submitted'")
     submitted_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_for_review'")
+    review_queue_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_to_send'")
+    ready_to_send_count = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'WON'")
     won_count = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'LOST'")
@@ -147,6 +151,8 @@ def main():
         ['FAST_BID count', fast_bid_count],
         ['Due in next 7 days', due_next_7],
         ['Proposals generated today', docs_today],
+        ['Ready for review', review_queue_count],
+        ['Ready to send', ready_to_send_count],
         ['Submissions tracked', submitted_count],
         ['Wins logged', won_count],
         ['Losses logged', lost_count],
@@ -166,6 +172,36 @@ def main():
     ''')
     for row in cur.fetchall():
         outcomes.append(list(row))
+
+    review_queue = workbook.create_sheet('Review_Queue')
+    review_headers = ['Title', 'Agency', 'GO Type', 'Tier', 'Workflow Status', 'Submission Status', 'Deadline', 'URL', 'Recommendation', 'Total Score']
+    review_queue.append(review_headers)
+    for cell in review_queue[1]:
+        cell.font = Font(bold=True)
+    cur.execute('''
+        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE o.submission_status = 'ready_for_review'
+        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
+    ''')
+    for row in cur.fetchall():
+        review_queue.append(list(row))
+
+    ready_to_send = workbook.create_sheet('Ready_To_Send')
+    send_headers = ['Title', 'Agency', 'GO Type', 'Tier', 'Workflow Status', 'Submission Status', 'Deadline', 'URL', 'Recommendation', 'Total Score']
+    ready_to_send.append(send_headers)
+    for cell in ready_to_send[1]:
+        cell.font = Font(bold=True)
+    cur.execute('''
+        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE o.submission_status = 'ready_to_send'
+        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
+    ''')
+    for row in cur.fetchall():
+        ready_to_send.append(list(row))
 
     transitions = workbook.create_sheet('Workflow_Transitions')
     transition_headers = ['Notice ID', 'From Status', 'To Status', 'Reason', 'Actor', 'Transitioned At']

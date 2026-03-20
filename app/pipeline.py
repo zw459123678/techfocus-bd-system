@@ -17,8 +17,8 @@ from urllib.parse import quote_plus
 
 from app.emailing import send_go_package, send_summary_email
 from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
-from app.state_machine import can_transition
-from app.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
+from app.email_policy import decide_go_email_action
+from app.workflow_persistence import derive_workflow_state, persist_rule_filtered_result, persist_workflow_state
 from app.pipeline_helpers import (
     build_target_dir,
     fetch_attachment_text,
@@ -358,22 +358,12 @@ def process_single_opportunity(r):
                 'query_bundle': r.get('_query_bundle', []),
                 'query_set_aside_variant': r.get('_query_set_aside_variant', []),
             })
-            cur.execute(
-                '''
-                UPDATE opportunities
-                SET last_processed_at = CURRENT_TIMESTAMP,
-                    last_content_hash = %s,
-                    last_recommendation = %s
-                WHERE notice_id = %s
-                ''',
-                (content_hash, 'WATCH' if disposition == 'watch' else 'NO-GO', notice_id)
-            )
-            cur.execute(
-                '''
-                INSERT INTO opportunity_run_history (run_id, notice_id, recommendation, content_hash, was_emailed, email_reason)
-                VALUES (%s, %s, %s, %s, FALSE, %s)
-                ''',
-                (RUN_ID, notice_id, 'WATCH' if disposition == 'watch' else 'NO-GO', content_hash, 'rule-filtered')
+            persist_rule_filtered_result(
+                cur,
+                notice_id,
+                content_hash,
+                'WATCH' if disposition == 'watch' else 'NO-GO',
+                RUN_ID,
             )
             conn.commit()
             if disposition == 'watch':
@@ -519,17 +509,11 @@ def process_single_opportunity(r):
                 conn.commit()
 
                 if recommendation == "GO":
-                    should_email = False
-                    email_reason = 'unchanged-go-skip'
-                    is_new_or_upgraded_go = existing_recommendation != 'GO'
-                    is_material_go_update = (existing_recommendation == 'GO' and existing_email_hash != content_hash)
-
-                    if is_new_or_upgraded_go:
-                        should_email = True
-                        email_reason = 'new-or-upgraded-go'
-                    elif is_material_go_update:
-                        should_email = True
-                        email_reason = 'material-go-update'
+                    should_email, email_reason, is_new_or_upgraded_go, is_material_go_update = decide_go_email_action(
+                        existing_recommendation,
+                        existing_email_hash,
+                        content_hash,
+                    )
 
                     emailed = False
                     if should_email:
@@ -576,55 +560,17 @@ def process_single_opportunity(r):
                     (RUN_ID, notice_id, recommendation, content_hash, 'no-go-or-watch')
                 )
 
-            proposal_status = 'not_started'
-            if recommendation in {'GO', 'WATCH'}:
-                proposal_status = 'draft_generated'
-                if submission_package and submission_package.get('validation', {}).get('ok'):
-                    proposal_status = 'package_ready'
-
-            submission_mode = determine_submission_mode(classification, submission_package.get('validation') if submission_package else None, recommendation)
-            submission_status = mode_to_submission_status(submission_mode)
-            workflow_status = mode_to_workflow_status(submission_mode, 'UNDER_REVIEW')
-
-            if not can_transition(existing_workflow_status, workflow_status):
-                workflow_status = existing_workflow_status or workflow_status
-
-            cur.execute(
-                '''
-                UPDATE opportunities
-                SET last_processed_at = CURRENT_TIMESTAMP,
-                    last_content_hash = %s,
-                    last_recommendation = %s,
-                    last_run_id = %s,
-                    go_type = %s,
-                    tier = %s,
-                    effort_level = %s,
-                    workflow_status = %s,
-                    proposal_status = %s,
-                    submission_status = %s
-                WHERE notice_id = %s
-                ''',
-                (
-                    content_hash,
-                    recommendation,
-                    RUN_ID,
-                    classification.get('go_type', 'WATCH'),
-                    classification.get('tier', 'OPPORTUNITY'),
-                    classification.get('effort_level', 'low'),
-                    workflow_status,
-                    proposal_status,
-                    submission_status,
-                    notice_id,
-                )
+            derived_state = derive_workflow_state(classification, submission_package, recommendation)
+            workflow_status = persist_workflow_state(
+                cur,
+                notice_id,
+                content_hash,
+                recommendation,
+                RUN_ID,
+                classification,
+                derived_state,
+                existing_workflow_status,
             )
-            if (existing_workflow_status or 'DISCOVERED') != workflow_status:
-                cur.execute(
-                    '''
-                    INSERT INTO workflow_transitions (notice_id, from_status, to_status, reason, actor)
-                    VALUES (%s, %s, %s, %s, %s)
-                    ''',
-                    (notice_id, existing_workflow_status or 'DISCOVERED', workflow_status, 'pipeline-auto-update', 'system')
-                )
             conn.commit()
 
             if recommendation == "GO":

@@ -1,0 +1,90 @@
+from typing import Dict, Optional
+
+from app.state_machine import can_transition
+from app.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
+
+
+def derive_workflow_state(classification: Dict, submission_package: Optional[Dict], recommendation: str) -> Dict:
+    proposal_status = 'not_started'
+    if recommendation in {'GO', 'WATCH'}:
+        proposal_status = 'draft_generated'
+        if submission_package and submission_package.get('validation', {}).get('ok'):
+            proposal_status = 'package_ready'
+
+    validation = submission_package.get('validation') if submission_package else None
+    submission_mode = determine_submission_mode(classification, validation, recommendation)
+    submission_status = mode_to_submission_status(submission_mode)
+    workflow_status = mode_to_workflow_status(submission_mode, 'UNDER_REVIEW')
+
+    return {
+        'proposal_status': proposal_status,
+        'submission_mode': submission_mode,
+        'submission_status': submission_status,
+        'workflow_status': workflow_status,
+    }
+
+
+def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str, classification: Dict, derived_state: Dict, existing_workflow_status: Optional[str]):
+    workflow_status = derived_state.get('workflow_status', 'UNDER_REVIEW')
+    if not can_transition(existing_workflow_status, workflow_status):
+        workflow_status = existing_workflow_status or workflow_status
+
+    cur.execute(
+        '''
+        UPDATE opportunities
+        SET last_processed_at = CURRENT_TIMESTAMP,
+            last_content_hash = %s,
+            last_recommendation = %s,
+            last_run_id = %s,
+            go_type = %s,
+            tier = %s,
+            effort_level = %s,
+            workflow_status = %s,
+            proposal_status = %s,
+            submission_status = %s
+        WHERE notice_id = %s
+        ''',
+        (
+            content_hash,
+            recommendation,
+            run_id,
+            classification.get('go_type', 'WATCH'),
+            classification.get('tier', 'OPPORTUNITY'),
+            classification.get('effort_level', 'low'),
+            workflow_status,
+            derived_state.get('proposal_status', 'not_started'),
+            derived_state.get('submission_status', 'not_submitted'),
+            notice_id,
+        )
+    )
+    if (existing_workflow_status or 'DISCOVERED') != workflow_status:
+        cur.execute(
+            '''
+            INSERT INTO workflow_transitions (notice_id, from_status, to_status, reason, actor)
+            VALUES (%s, %s, %s, %s, %s)
+            ''',
+            (notice_id, existing_workflow_status or 'DISCOVERED', workflow_status, 'pipeline-auto-update', 'system')
+        )
+
+    return workflow_status
+
+
+def persist_rule_filtered_result(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str):
+    cur.execute(
+        '''
+        UPDATE opportunities
+        SET last_processed_at = CURRENT_TIMESTAMP,
+            last_content_hash = %s,
+            last_recommendation = %s,
+            last_run_id = %s
+        WHERE notice_id = %s
+        ''',
+        (content_hash, recommendation, run_id, notice_id)
+    )
+    cur.execute(
+        '''
+        INSERT INTO opportunity_run_history (run_id, notice_id, recommendation, content_hash, was_emailed, email_reason)
+        VALUES (%s, %s, %s, %s, FALSE, %s)
+        ''',
+        (run_id, notice_id, recommendation, content_hash, 'rule-filtered')
+    )

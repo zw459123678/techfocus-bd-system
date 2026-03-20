@@ -17,6 +17,8 @@ app/
   review_policy.py      # review intensity / required section policy
   artifact_manifest.py  # package provenance / manifest generation
   persistence.py        # DB persistence helpers for generated artifacts
+  email_policy.py       # outbound GO email decision policy
+  workflow_persistence.py # workflow state derivation + persistence
   pipeline_helpers.py   # small pipeline step helpers to keep orchestration lean
   db/
     init_db.py          # schema initialization
