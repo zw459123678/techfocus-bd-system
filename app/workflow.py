@@ -111,10 +111,20 @@ def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[st
     }
 
 
+def _normalize_text(value) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, list):
+        return '\n'.join(str(item).strip() for item in value if item is not None).strip()
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False, indent=2).strip()
+    return str(value).strip()
+
+
 def _write_text(path: str, text: str):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
-        f.write((text or '').strip() + '\n')
+        f.write(_normalize_text(text) + '\n')
 
 
 def _write_json(path: str, payload: Dict):
