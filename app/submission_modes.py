@@ -19,7 +19,7 @@ def determine_submission_mode(classification: Dict, validation: Dict = None, rec
     rec = (recommendation or '').upper().strip()
 
     if go_type == 'GO_INTEL':
-        return 'INTEL_ONLY'
+        return 'READY_FOR_REVIEW'
     if go_type == 'NO_GO':
         return 'ARCHIVE_ONLY'
     if rec not in {'GO', 'WATCH'}:
@@ -59,7 +59,7 @@ def mode_to_workflow_status(mode: str, current_default: str = 'UNDER_REVIEW') ->
         'READY_FOR_REVIEW': 'UNDER_REVIEW',
         'READY_TO_SEND': 'READY_TO_SUBMIT',
         'SUBMITTED': 'SUBMITTED',
-        'INTEL_ONLY': 'ARCHIVED',
+        'INTEL_ONLY': 'QUALIFIED',
         'ARCHIVE_ONLY': 'ARCHIVED',
     }
     return mapping.get(mode, current_default)

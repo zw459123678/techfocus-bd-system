@@ -226,9 +226,9 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
         else:
             go_type = 'NO_GO'
     elif notice_type == 'sources_sought':
-        if recommendation == 'GO' and total_score >= 70:
+        if recommendation == 'GO' and total_score >= 64:
             go_type = 'GO_CAPTURE'
-        elif total_score >= 55:
+        elif total_score >= 52:
             go_type = 'GO_INTEL'
         else:
             go_type = 'WATCH'
