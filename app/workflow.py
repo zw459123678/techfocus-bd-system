@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from app.artifact_manifest import build_artifact_manifest, write_manifest
 from app.compliance_mapper import build_compliance_matrix
 from app.review_policy import determine_review_policy, find_missing_review_sections
+from app.proposal_strategy_router import route_proposal_strategy
 
 
 SUBMISSION_ROOT = os.path.join('outputs', 'submissions')
@@ -22,23 +23,7 @@ COMPANY_FACTS = {
 
 
 def select_output_mode(classification: Dict[str, str]) -> Dict[str, str]:
-    go_type = classification.get('go_type')
-    tier = classification.get('tier')
-    if go_type == 'GO_BID':
-        return {
-            'package_type': 'full_proposal' if tier == 'MUST_BID' else 'fast_bid',
-        }
-    if go_type == 'GO_CAPTURE':
-        return {
-            'package_type': 'capture_response',
-        }
-    if go_type == 'GO_INTEL':
-        return {
-            'package_type': 'intel_only',
-        }
-    return {
-        'package_type': 'archive_only',
-    }
+    return route_proposal_strategy(classification)
 
 
 def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Tuple[str, str]:
@@ -185,13 +170,20 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
         order_map = [
             ('01_sources_sought_response.md', docs.get('sources_sought_draft', '')),
             ('02_capability_summary.md', docs.get('capability_summary', '')),
-            ('03_teaming_outreach.md', docs.get('teaming_outreach', '')),
+            ('03_relevant_experience.md', docs.get('relevant_experience', docs.get('past_performance', ''))),
+            ('04_compliance_bullets.md', docs.get('compliance_bullets', '')),
             ('07_submission_email.txt', docs.get('submission_email', '')),
+        ]
+    elif package_meta['package_type'] == 'opportunity_light':
+        order_map = [
+            ('01_capability_statement_email.md', docs.get('capability_statement_email', '')),
+            ('02_interest_notice.md', docs.get('interest_notice', '')),
+            ('03_teaming_outreach.md', docs.get('teaming_outreach', '')),
         ]
     elif package_meta['package_type'] == 'intel_only':
         order_map = [
             ('01_internal_capture_summary.md', docs.get('internal_capture_summary', '')),
-            ('07_submission_email.txt', docs.get('submission_email', '')),
+            ('02_interest_notice.md', docs.get('interest_notice', '')),
         ]
 
     for filename, content in order_map:

@@ -12,6 +12,7 @@ import google.generativeai as genai
 from dotenv import load_dotenv
 
 from app.past_performance_router import render_experience_summary, select_relevant_experience
+from app.proposal_assets import build_proposal_assets
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -86,13 +87,30 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     company_context = load_company_context()
     financial_context = load_financial_context()
     requirements = ai_score.get('requirements', {}) or {}
-    relevant_experience = select_relevant_experience(opportunity, requirements)
-    relevant_experience_summary = render_experience_summary(relevant_experience)
+    proposal_assets = build_proposal_assets(
+        {
+            **opportunity,
+            'notice_type': (ai_score.get('classification') or {}).get('notice_type', opportunity.get('notice_type', '')),
+        },
+        ai_score.get('classification', {}),
+        requirements,
+        ai_score,
+    )
+    relevant_experience = proposal_assets.get('relevant_experience', [])
+    relevant_experience_summary = proposal_assets.get('relevant_experience_summary', render_experience_summary(relevant_experience))
+    strategy = proposal_assets.get('strategy', {})
+    capability_assets = proposal_assets.get('capability_assets', {})
+    prompt_context = proposal_assets.get('prompt_context', {})
     prompt = f"""You are a federal business development writer.
 
 Use the opportunity and company profile below to generate concise INTERNAL-FIRST draft artifacts.
 
 {COMPANY_PROFILE}
+
+Prompt route: {prompt_context.get('route', '')}
+Prompt instruction: {prompt_context.get('instruction', '')}
+Package type: {strategy.get('package_type', '')}
+Target artifacts: {strategy.get('artifacts', [])}
 
 Opportunity:
 Title: {opportunity.get('title','')}
@@ -107,17 +125,27 @@ Description: {opportunity.get('description','')[:12000]}
 
 AI score:
 Recommendation: {ai_score.get('recommendation','')}
-Win Probability: {ai_score.get('win_probability','')}
+Win Probability: {ai_score.get('win_probability','')} ({ai_score.get('win_probability_value', '')})
 Reason: {ai_score.get('reason','')}
 Risks: {ai_score.get('risks', [])}
 Missing Capabilities: {ai_score.get('missing_capabilities', [])}
 Suggested Next Step: {ai_score.get('suggested_next_step', '')}
+Classification: {json.dumps(ai_score.get('classification', {}), ensure_ascii=False)}
 
 Indexed internal staff fit (use this for realistic staffing language, but do not invent unavailable certifications/clearances):
 {staff_fit}
 
 Combined company context (TechFocus + acquired Paragon capability base):
 {json.dumps(company_context, ensure_ascii=False)}
+
+Selected capability assets:
+{json.dumps(capability_assets.get('company_facts', {}), ensure_ascii=False)}
+
+Boilerplate library snippets:
+{json.dumps(capability_assets.get('boilerplate', {}), ensure_ascii=False)[:5000]}
+
+Submission templates:
+{json.dumps(capability_assets.get('submission_templates', {}), ensure_ascii=False)[:4000]}
 
 Financial/context signals (use cautiously for internal credibility framing, not fabricated proposal claims):
 {json.dumps(financial_context, ensure_ascii=False)[:5000]}
@@ -140,7 +168,12 @@ Return EXACTLY valid JSON with keys:
   "staffing_plan": "...",
   "past_performance": "...",
   "technical_response": "...",
-  "compliance_bullets": "..."
+  "compliance_bullets": "...",
+  "pricing_assumptions": "...",
+  "relevant_experience": "...",
+  "capability_statement_email": "...",
+  "interest_notice": "...",
+  "submission_email": "..."
 }}
 """
     model = genai.GenerativeModel('gemini-2.5-pro')

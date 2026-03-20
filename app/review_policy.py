@@ -26,6 +26,12 @@ def determine_review_policy(classification: Dict, package_type: str = '') -> Dic
             'required_sections': ['capability_summary', 'technical_response', 'submission_email'],
             'review_depth': 'medium',
         }
+    if package_type == 'opportunity_light' or tier == 'OPPORTUNITY':
+        return {
+            'policy': 'light_review',
+            'required_sections': ['capability_statement_email', 'interest_notice'],
+            'review_depth': 'low',
+        }
     if go_type == 'GO_INTEL':
         return {
             'policy': 'light_review',
