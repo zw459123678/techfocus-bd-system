@@ -16,6 +16,7 @@ from datetime import datetime
 from app.ai_scoring import score_opportunity
 from app.emailing import send_go_package, send_summary_email
 from app.rule_engine import evaluate_record, classify_opportunity
+from app.opportunity_scoring import score_opportunity_dimensions
 from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.sam_fetcher import fetch_query_matrix_results
 from app.digest_builder import append_ranked_items, build_summary_lines
@@ -279,9 +280,10 @@ def process_single_opportunity(r):
         result = None
         submission_package = None
         if score:
+            score = {**score, **score_opportunity_dimensions(r, rule_eval, score)}
             recommendation = score.get('recommendation', 'NO-GO')
             classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''))
-            win_probability_value = normalize_win_probability_value(score.get('win_probability', ''))
+            win_probability_value = score.get('win_probability_value') or normalize_win_probability_value(score.get('win_probability', ''))
             rule_reason = '; '.join(rule_eval.get('reasons', []))
             ai_reason = score.get('reason', '')
             combined_reason = f"Rules: {rule_reason}\nAI: {ai_reason}" if rule_reason else ai_reason

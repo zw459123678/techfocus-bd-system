@@ -4,6 +4,8 @@ def fetch_opportunity_rows(cur):
             o.title, o.agency, o.notice_type, o.go_type, o.tier, o.workflow_status,
             o.naics_code, o.set_aside, o.deadline, o.url, o.status,
             s.total_score, s.rule_score, s.recommendation, s.win_probability,
+            s.fit_score, s.access_score, s.agency_fit_score, s.competition_score,
+            s.timing_score, s.contract_type_score, s.strategic_score,
             s.reason, s.risks, s.missing_capabilities, s.suggested_next_step
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id

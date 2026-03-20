@@ -1,0 +1,151 @@
+from typing import Any, Dict
+
+
+CAPABILITY_KEYWORDS = {
+    'ai': ['ai', 'machine learning', 'ml', 'artificial intelligence'],
+    'cyber': ['cyber', 'cybersecurity', 'zero trust', 'grc', 'compliance', 'vulnerability'],
+    'data': ['data analytics', 'data engineering', 'data platform', 'data management', 'etl'],
+    'cloud': ['cloud', 'aws', 'azure', 'hosting'],
+    'systems_integration': ['systems integration', 'integration', 'enterprise it', 'platform engineering', 'devsecops'],
+    'mission_software': ['software development', 'application development', 'mission software', 'digital modernization'],
+}
+
+SERVICES_TERMS = ['service', 'services', 'support', 'engineering', 'operations', 'management', 'integration', 'analytics', 'development', 'idiq', 'task order']
+NEGATIVE_CONTRACT_TERMS = ['brand name', 'cots', 'license', 'licensing', 'subscription', 'renewal', 'hardware', 'equipment', 'supply']
+HIGH_COMPETITION_TERMS = ['full and open', 'unrestricted', 'multiple award contract', 'mac', 'seaport', 'gwac', 'stratus', 'enterprise']
+LOWER_COMPETITION_TERMS = ['8(a)', 'wosb', 'edwosb', 'small business', 'set-aside', 'sources sought', 'rfi', 'industry day']
+AGENCY_FAMILIARITY = {
+    'navy': 15,
+    'marine corps': 14,
+    'dod': 13,
+    'air force': 11,
+    'army': 10,
+    'va': 9,
+    'dhs': 9,
+    'cisa': 9,
+    'federal civilian': 8,
+    'justice': 8,
+    'cdc': 7,
+    'hhs': 7,
+    'nasa': 6,
+}
+
+
+def _lower(value: Any) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, list):
+        return ' '.join(_lower(v) for v in value)
+    if isinstance(value, dict):
+        return ' '.join(_lower(v) for v in value.values())
+    return str(value).lower().strip()
+
+
+def _contains_any(text: str, terms) -> bool:
+    return any(term in text for term in terms)
+
+
+def _count_capability_hits(text: str) -> int:
+    hits = 0
+    for terms in CAPABILITY_KEYWORDS.values():
+        if _contains_any(text, terms):
+            hits += 1
+    return hits
+
+
+def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None) -> Dict[str, Any]:
+    ai_score = ai_score or {}
+    title = _lower(record.get('title'))
+    desc = _lower(record.get('description')) or _lower((record.get('descriptions') or [{}])[0].get('content'))
+    agency = _lower(rule_eval.get('agency') or record.get('department'))
+    set_aside = _lower(rule_eval.get('set_aside') or record.get('setAside') or record.get('typeOfSetAside'))
+    contract_type = _lower(record.get('type') or record.get('noticeType'))
+    text = ' '.join([title, desc, agency, set_aside, contract_type])
+    notice_type = rule_eval.get('notice_type', 'other')
+    matched_keywords = rule_eval.get('matched_keywords', []) or []
+    excluded_keywords = rule_eval.get('excluded_keywords', []) or []
+
+    capability_hits = max(_count_capability_hits(text), min(6, len(matched_keywords)))
+    capability_fit = min(25, capability_hits * 4 + (1 if 'software' in text or 'it' in text else 0))
+
+    accessibility = 6
+    if _contains_any(set_aside, ['8(a)', 'wosb', 'edwosb']):
+        accessibility = 20
+    elif _contains_any(set_aside, ['small business', 'set-aside']):
+        accessibility = 17
+    elif notice_type == 'sources_sought':
+        accessibility = 14
+    elif _contains_any(text, ['restricted pool', 'restricted', 'bpa holder']):
+        accessibility = 10
+    elif _contains_any(text, ['full and open', 'unrestricted']):
+        accessibility = 4
+
+    agency_fit = 5
+    for term, points in AGENCY_FAMILIARITY.items():
+        if term in agency or term in text:
+            agency_fit = max(agency_fit, points)
+
+    competition_risk = 8
+    if _contains_any(text, HIGH_COMPETITION_TERMS):
+        competition_risk = 3
+    elif _contains_any(text, LOWER_COMPETITION_TERMS):
+        competition_risk = 8
+    if excluded_keywords:
+        competition_risk = max(0, competition_risk - 2)
+
+    timing_actionability = 7
+    if rule_eval.get('is_past_due'):
+        if notice_type == 'solicitation':
+            timing_actionability = 0
+        elif notice_type == 'sources_sought':
+            timing_actionability = 3
+        else:
+            timing_actionability = 2
+    elif rule_eval.get('deadline_date'):
+        timing_actionability = 9
+
+    contract_type_fit = 5
+    if _contains_any(text, SERVICES_TERMS):
+        contract_type_fit = 9
+    if _contains_any(text, NEGATIVE_CONTRACT_TERMS):
+        contract_type_fit = min(contract_type_fit, 3)
+    if 'idiq' in text or 'task order' in text:
+        contract_type_fit = 10
+
+    strategic_value = 5
+    if notice_type == 'sources_sought':
+        strategic_value += 2
+    if agency_fit <= 8:
+        strategic_value += 2
+    if _contains_any(text, ['idiq', 'vehicle', 'enterprise', 'account', 'platform']):
+        strategic_value += 2
+    strategic_value = min(10, strategic_value)
+
+    total_score = capability_fit + accessibility + agency_fit + competition_risk + timing_actionability + contract_type_fit + strategic_value
+
+    if rule_eval.get('is_past_due') and notice_type == 'solicitation':
+        total_score = min(total_score, 39)
+
+    if total_score >= 85:
+        win_probability = 'High'
+        win_probability_value = 0.75
+    elif total_score >= 65:
+        win_probability = 'Medium'
+        win_probability_value = 0.5
+    else:
+        win_probability = 'Low'
+        win_probability_value = 0.25
+
+    return {
+        'capability_fit': capability_fit,
+        'accessibility': accessibility,
+        'agency_fit': agency_fit,
+        'competition_risk': competition_risk,
+        'timing_actionability': timing_actionability,
+        'contract_type_fit': contract_type_fit,
+        'strategic_value': strategic_value,
+        'total_score': total_score,
+        'win_probability': ai_score.get('win_probability') or win_probability,
+        'win_probability_value': win_probability_value,
+        'model_version': 'bd_100_v1',
+    }

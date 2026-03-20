@@ -58,8 +58,15 @@ def main():
                 f.write(f'- **Rule Score:** {r[12] if r[12] is not None else ""}\n')
                 f.write(f'- **Recommendation:** {r[13] or "Pending"}\n')
                 f.write(f'- **Win Probability:** {r[14] or ""}\n')
-                f.write(f'- **Reasoning:** {r[15] or ""}\n')
-                f.write(f'- **Next Step:** {r[18] or ""}\n\n')
+                f.write(f'- **Capability Fit:** {r[15] if r[15] is not None else ""}/25\n')
+                f.write(f'- **Accessibility:** {r[16] if r[16] is not None else ""}/20\n')
+                f.write(f'- **Agency Fit:** {r[17] if r[17] is not None else ""}/15\n')
+                f.write(f'- **Competition Risk:** {r[18] if r[18] is not None else ""}/10\n')
+                f.write(f'- **Timing / Actionability:** {r[19] if r[19] is not None else ""}/10\n')
+                f.write(f'- **Contract Type Fit:** {r[20] if r[20] is not None else ""}/10\n')
+                f.write(f'- **Strategic Value:** {r[21] if r[21] is not None else ""}/10\n')
+                f.write(f'- **Reasoning:** {r[22] or ""}\n')
+                f.write(f'- **Next Step:** {r[25] or ""}\n\n')
 
         write_section('🎯 GO Opportunities', goes)
         write_section('👀 AI WATCH Opportunities', watches)
@@ -68,17 +75,18 @@ def main():
 
         f.write(f'## ❌ NO-GO Opportunities ({len(no_goes)})\n\n')
         for r in no_goes:
-            f.write(f'- [{r[0]}]({r[9]}) - Score: {r[11] if r[11] is not None else ""} - {r[15] or ""}\n')
+            f.write(f'- [{r[0]}]({r[9]}) - Score: {r[11] if r[11] is not None else ""} - {r[22] or ""}\n')
 
     headers = [
         'Title', 'Agency', 'Notice Type', 'GO Type', 'Tier', 'Workflow Status', 'NAICS', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Total Score', 'Rule Score',
-        'Recommendation', 'Win Probability', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
+        'Recommendation', 'Win Probability', 'Capability Fit', 'Accessibility', 'Agency Fit', 'Competition Risk', 'Timing / Actionability', 'Contract Type Fit', 'Strategic Value', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
     ]
     data_rows = []
     for r in rows:
         data_rows.append([
             r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13] or 'Pending', r[14] or '',
-            r[15] or '', parse_jsonish(r[16]), parse_jsonish(r[17]), r[18] or ''
+            r[15] or '', r[16] or '', r[17] or '', r[18] or '', r[19] or '', r[20] or '', r[21] or '',
+            r[22] or '', parse_jsonish(r[23]), parse_jsonish(r[24]), r[25] or ''
         ])
 
     workbook = Workbook()
