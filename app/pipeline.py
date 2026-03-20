@@ -513,17 +513,20 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
-    summary_lines = build_summary_lines(RUN_ID, RUN_STATS, rule_watches, query_stats)
-
+    classification_counts = {}
     try:
         conn = get_db_conn()
         cur = conn.cursor()
+        cur.execute("SELECT go_type, COUNT(*) FROM opportunities WHERE last_run_id = %s GROUP BY go_type", (RUN_ID,))
+        classification_counts = {k: v for k, v in cur.fetchall() if k}
         top_go_rows = fetch_top_go_rows(cur)
         cur.close()
         conn.close()
     except Exception as e:
         print(f"Failed to load GO opportunities for summary email: {e}")
         top_go_rows = []
+
+    summary_lines = build_summary_lines(RUN_ID, RUN_STATS, rule_watches, query_stats, classification_counts=classification_counts, model_version='bd_100_v1', policy_version='classification_policy_v1')
 
     append_ranked_items(summary_lines, "Top GO candidates this run (sorted by score):", top_go_rows)
 
@@ -569,7 +572,7 @@ def process_daily():
     ]
 
     send_summary_email(
-        f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | Emails Sent: {RUN_STATS['go_emails_sent']}",
+        f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | GO-INTEL: {classification_counts.get('GO_INTEL', 0)}",
         "\n".join(summary_lines),
         summary_attachments,
     )
