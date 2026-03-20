@@ -413,7 +413,13 @@ def process_daily():
     print("--- Starting Daily SAM.gov Capture & AI Scoring (Optimized & Saving PDFs) ---")
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
 
-    raw_results, results, query_stats = fetch_query_matrix_results()
+    raw_results, results, query_stats = fetch_query_matrix_results(
+        HEADERS,
+        TARGET_NAICS,
+        QUERY_BUNDLES,
+        SET_ASIDE_VARIANTS,
+        RESULTS_PER_QUERY,
+    )
     ensure_run_record(len(raw_results), len(results))
     print(f"Run ID: {RUN_ID}")
     print(f"Fetched {len(raw_results)} raw opportunities across query matrix.")
