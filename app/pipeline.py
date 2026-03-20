@@ -1,6 +1,7 @@
 import os
 import requests
 import json
+import traceback
 import fitz
 import psycopg2
 from dotenv import load_dotenv
@@ -407,6 +408,7 @@ def process_single_opportunity(r):
         return result
     except Exception as e:
         print(f"Error processing {title}: {e}")
+        traceback.print_exc()
         return None
 
 def process_daily():
