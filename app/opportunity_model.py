@@ -191,6 +191,7 @@ def build_snapshot_from_model(opportunity: Dict[str, Any]) -> Dict[str, Any]:
         'poc_email': normalize_scalar(opportunity.get('contacts', {}).get('primary_email')),
         'url': normalize_scalar(opportunity.get('links', {}).get('sam')),
         'status': opportunity.get('pipeline_status', 'rule_passed').replace('_', '-').title(),
+        'canonical': opportunity,
     }
 
 

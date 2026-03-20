@@ -390,6 +390,43 @@ def process_single_opportunity(r):
                 existing_workflow_status,
             )
             opportunity = update_model_workflow(opportunity, {**derived_state, 'workflow_status': workflow_status})
+            cur.execute(
+                '''
+                UPDATE opportunities
+                SET attachments_json = %s,
+                    links_json = %s,
+                    parsed_requirements_json = %s,
+                    workflow_json = %s,
+                    canonical_json = %s,
+                    source_status = %s,
+                    pipeline_status = %s,
+                    assigned_to = %s,
+                    raw_description = %s,
+                    normalized_description = %s,
+                    solicitation_number = %s,
+                    source_record_id = %s,
+                    opportunity_id = %s,
+                    psc_code = %s
+                WHERE notice_id = %s
+                ''',
+                (
+                    json.dumps(opportunity.get('attachments', [])),
+                    json.dumps(opportunity.get('links', {})),
+                    json.dumps(opportunity.get('parsed_requirements', {})),
+                    json.dumps(opportunity.get('workflow', {})),
+                    json.dumps(opportunity),
+                    opportunity.get('source_status'),
+                    opportunity.get('pipeline_status'),
+                    opportunity.get('workflow', {}).get('assigned_to'),
+                    opportunity.get('raw_description'),
+                    opportunity.get('normalized_description'),
+                    opportunity.get('solicitation_number'),
+                    opportunity.get('source_record_id'),
+                    opportunity.get('opportunity_id'),
+                    ', '.join(opportunity.get('psc', [])),
+                    notice_id,
+                )
+            )
             write_canonical_opportunity_json(os.path.join(target_dir, 'opportunity.json'), opportunity)
             conn.commit()
 

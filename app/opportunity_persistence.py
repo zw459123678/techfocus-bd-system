@@ -1,28 +1,44 @@
+import json
 from typing import Dict
 
 
 def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_id: str):
+    canonical = snapshot.get('canonical', {})
     cur.execute(
         '''
         INSERT INTO opportunities 
-        (notice_id, source, title, agency, subagency, office, notice_type, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
+        (notice_id, opportunity_id, source, source_record_id, solicitation_number, title, agency, subagency, office, notice_type, naics_code, psc_code, set_aside, posted_date, updated_date, deadline, description, raw_description, normalized_description, contract_type, place_of_performance, poc_name, poc_email, attachments_json, links_json, parsed_requirements_json, workflow_json, canonical_json, source_status, pipeline_status, assigned_to, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
         ON CONFLICT (notice_id) DO UPDATE SET
+            opportunity_id = EXCLUDED.opportunity_id,
             source = EXCLUDED.source,
+            source_record_id = EXCLUDED.source_record_id,
+            solicitation_number = EXCLUDED.solicitation_number,
             agency = EXCLUDED.agency,
             subagency = EXCLUDED.subagency,
             office = EXCLUDED.office,
             notice_type = EXCLUDED.notice_type,
             naics_code = EXCLUDED.naics_code,
+            psc_code = EXCLUDED.psc_code,
             set_aside = EXCLUDED.set_aside,
             posted_date = EXCLUDED.posted_date,
             updated_date = EXCLUDED.updated_date,
             deadline = EXCLUDED.deadline,
             description = EXCLUDED.description,
+            raw_description = EXCLUDED.raw_description,
+            normalized_description = EXCLUDED.normalized_description,
             contract_type = EXCLUDED.contract_type,
             place_of_performance = EXCLUDED.place_of_performance,
             poc_name = EXCLUDED.poc_name,
             poc_email = EXCLUDED.poc_email,
+            attachments_json = EXCLUDED.attachments_json,
+            links_json = EXCLUDED.links_json,
+            parsed_requirements_json = EXCLUDED.parsed_requirements_json,
+            workflow_json = EXCLUDED.workflow_json,
+            canonical_json = EXCLUDED.canonical_json,
+            source_status = EXCLUDED.source_status,
+            pipeline_status = EXCLUDED.pipeline_status,
+            assigned_to = EXCLUDED.assigned_to,
             url = EXCLUDED.url,
             status = EXCLUDED.status,
             go_type = EXCLUDED.go_type,
@@ -34,30 +50,44 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
         ''',
         (
             snapshot['notice_id'],
+            canonical.get('opportunity_id'),
             snapshot['source'],
+            canonical.get('source_record_id'),
+            canonical.get('solicitation_number'),
             snapshot['title'],
             snapshot['agency'],
             snapshot['subagency'],
             snapshot['office'],
             snapshot['notice_type'],
             snapshot['naics_code'],
+            ', '.join(canonical.get('psc', [])),
             snapshot['set_aside'],
             snapshot['posted_date'],
             snapshot['updated_date'],
             snapshot['deadline'],
             snapshot['description'],
+            canonical.get('raw_description'),
+            canonical.get('normalized_description'),
             snapshot['contract_type'],
             snapshot['place_of_performance'],
             snapshot['poc_name'],
             snapshot['poc_email'],
+            json.dumps(canonical.get('attachments', [])),
+            json.dumps(canonical.get('links', {})),
+            json.dumps(canonical.get('parsed_requirements', {})),
+            json.dumps(canonical.get('workflow', {})),
+            json.dumps(canonical),
+            canonical.get('source_status'),
+            canonical.get('pipeline_status'),
+            canonical.get('workflow', {}).get('assigned_to'),
             snapshot['url'],
             snapshot['status'],
             initial_classification.get('go_type', 'WATCH'),
             initial_classification.get('tier', 'OPPORTUNITY'),
             initial_classification.get('effort_level', 'low'),
             initial_classification.get('workflow_status', 'DISCOVERED'),
-            'not_started',
-            'not_submitted',
+            canonical.get('workflow', {}).get('proposal_status', 'not_started'),
+            canonical.get('workflow', {}).get('submission_status', 'not_submitted'),
             run_id,
         )
     )
