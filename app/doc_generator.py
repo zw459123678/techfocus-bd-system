@@ -18,6 +18,11 @@ from app.proposal_generators.technical_approach_generator import generate_techni
 from app.proposal_generators.experience_generator import generate_relevant_experience
 from app.proposal_generators.outreach_generator import generate_outreach_artifacts
 from app.proposal_generators.submission_email_generator import generate_submission_email
+from app.proposal_generators.management_approach_generator import generate_management_approach
+from app.proposal_generators.staffing_plan_generator import generate_staffing_plan
+from app.proposal_generators.compliance_bullets_generator import generate_compliance_bullets
+from app.proposal_generators.pricing_assumptions_generator import generate_pricing_assumptions
+from app.proposal_generators.capability_summary_generator import generate_capability_summary
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -103,21 +108,19 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     outreach_docs = generate_outreach_artifacts(proposal_assets)
     docs.update(outreach_docs)
     docs['relevant_experience'] = generate_relevant_experience(proposal_assets)
+    docs['capability_summary'] = generate_capability_summary(proposal_assets)
 
     if strategy.get('package_type') in {'full_proposal', 'fast_bid', 'capture_response'}:
         docs['technical_approach'] = generate_technical_approach(proposal_assets, concise=False)
         docs['technical_response'] = generate_technical_approach(proposal_assets, concise=True)
+        docs['compliance_bullets'] = generate_compliance_bullets(proposal_assets)
 
     if strategy.get('package_type') == 'full_proposal':
         docs['executive_summary'] = generate_executive_summary(proposal_assets)
-        docs['management_approach'] = proposal_assets['capability_assets']['boilerplate'].get('management_narrative', '')
-        docs['staffing_plan'] = summarize_staff_fit(load_staff_index(), opportunity)
+        docs['management_approach'] = generate_management_approach(proposal_assets)
+        docs['staffing_plan'] = generate_staffing_plan(proposal_assets)
         docs['past_performance'] = proposal_assets.get('relevant_experience_summary', '')
-        docs['pricing_assumptions'] = 'Pricing assumptions should be tailored after scope, labor mix, and contract structure validation.'
-
-    if strategy.get('package_type') in {'fast_bid', 'capture_response'}:
-        docs['capability_summary'] = docs.get('capability_summary') or proposal_assets['capability_assets']['company_facts'].get('positioning_guidance', '')
-        docs['compliance_bullets'] = docs.get('compliance_bullets') or '\n'.join(f"- {line}" for line in requirements.get('requirement_lines', [])[:8])
+        docs['pricing_assumptions'] = generate_pricing_assumptions(proposal_assets)
 
     if strategy.get('package_type') in {'intel_only', 'opportunity_light'}:
         docs['internal_capture_summary'] = docs.get('internal_capture_summary') or ai_score.get('reason', '')

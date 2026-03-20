@@ -156,7 +156,9 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
             ('01_executive_summary.md', docs.get('executive_summary') or docs.get('capability_summary', '')),
             ('02_technical_response.md', docs.get('technical_approach', '')),
             ('03_management_approach.md', docs.get('management_approach', '')),
-            ('04_past_performance.md', docs.get('past_performance', '')),
+            ('04_staffing_plan.md', docs.get('staffing_plan', '')),
+            ('05_past_performance.md', docs.get('past_performance', '')),
+            ('06_pricing_assumptions.md', docs.get('pricing_assumptions', '')),
             ('07_submission_email.txt', docs.get('submission_email', '')),
         ]
     elif package_meta['package_type'] == 'fast_bid':
