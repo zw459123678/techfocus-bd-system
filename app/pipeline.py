@@ -690,9 +690,6 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
-    top_new_goes = [item for item in new_goes[:5]]
-    top_watch_items = [item for item in rule_watches[:10]]
-
     summary_lines = [
         f"SAM.gov Daily BD Digest",
         f"Run ID: {RUN_ID}",
@@ -716,15 +713,42 @@ def process_daily():
         summary_lines.append("- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.")
     summary_lines.append("")
 
-    if top_new_goes:
-        summary_lines.append("Top GO candidates this run:")
-        for title, reason, url in top_new_goes:
+    try:
+        conn = get_db_conn()
+        cur = conn.cursor()
+        cur.execute('''
+            SELECT
+                o.title,
+                o.url,
+                COALESCE(s.reason, ''),
+                COALESCE(s.rule_score, 0),
+                COALESCE(s.win_probability, ''),
+                COALESCE(o.deadline::text, '')
+            FROM opportunities o
+            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+            WHERE s.recommendation = 'GO'
+            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+            LIMIT 10
+        ''')
+        top_go_rows = cur.fetchall()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"Failed to load GO opportunities for summary email: {e}")
+        top_go_rows = []
+
+    if top_go_rows:
+        summary_lines.append("Top GO candidates this run (sorted by score):")
+        for title, url, reason, rule_score, win_probability, deadline in top_go_rows:
             summary_lines.append(f"- {title}")
+            summary_lines.append(f"  Score: {rule_score}")
+            summary_lines.append(f"  Win Probability: {win_probability or 'N/A'}")
+            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
             summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Why it matters: {reason}")
+            summary_lines.append(f"  Why it matters: {reason or 'No explanation available.'}")
             summary_lines.append("")
     else:
-        summary_lines.append("Top GO candidates this run:")
+        summary_lines.append("Top GO candidates this run (sorted by score):")
         summary_lines.append("- None")
         summary_lines.append("")
 
@@ -735,15 +759,69 @@ def process_daily():
     summary_lines.append(f"- Total GO emails sent: {RUN_STATS['go_emails_sent']}")
     summary_lines.append("")
 
-    if top_watch_items:
-        summary_lines.append("Top WATCH items to monitor:")
-        for title, reason, url in top_watch_items:
+    try:
+        conn = get_db_conn()
+        cur = conn.cursor()
+        cur.execute('''
+            SELECT
+                o.title,
+                o.url,
+                COALESCE(s.reason, ''),
+                COALESCE(s.rule_score, 0),
+                COALESCE(s.win_probability, ''),
+                COALESCE(o.deadline::text, '')
+            FROM opportunities o
+            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+            WHERE s.recommendation = 'WATCH'
+            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+            LIMIT 10
+        ''')
+        top_watch_rows = cur.fetchall()
+        cur.execute('''
+            SELECT
+                o.title,
+                o.url,
+                COALESCE(o.deadline::text, ''),
+                o.notice_id
+            FROM opportunities o
+            WHERE o.status = 'Rule-Watch'
+            ORDER BY o.deadline ASC NULLS LAST, o.id DESC
+            LIMIT 10
+        ''')
+        top_rule_watch_rows = cur.fetchall()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"Failed to load WATCH opportunities for summary email: {e}")
+        top_watch_rows = []
+        top_rule_watch_rows = []
+
+    if top_watch_rows:
+        summary_lines.append("Top AI WATCH items to monitor (sorted by score):")
+        for title, url, reason, rule_score, win_probability, deadline in top_watch_rows:
             summary_lines.append(f"- {title}")
+            summary_lines.append(f"  Score: {rule_score}")
+            summary_lines.append(f"  Win Probability: {win_probability or 'N/A'}")
+            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
             summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Watch reason: {reason}")
+            summary_lines.append(f"  Watch reason: {reason or 'No explanation available.'}")
             summary_lines.append("")
     else:
-        summary_lines.append("Top WATCH items to monitor:")
+        summary_lines.append("Top AI WATCH items to monitor (sorted by score):")
+        summary_lines.append("- None")
+        summary_lines.append("")
+
+    if top_rule_watch_rows:
+        summary_lines.append("Top Rule-WATCH items to monitor:")
+        for title, url, deadline, notice_id in top_rule_watch_rows:
+            summary_lines.append(f"- {title}")
+            summary_lines.append("  Score: rule-only watch (no AI score)")
+            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
+            summary_lines.append(f"  URL: {url}")
+            summary_lines.append(f"  Notice ID: {notice_id}")
+            summary_lines.append("")
+    else:
+        summary_lines.append("Top Rule-WATCH items to monitor:")
         summary_lines.append("- None")
         summary_lines.append("")
 
@@ -757,11 +835,11 @@ def process_daily():
         conn = get_db_conn()
         cur = conn.cursor()
         cur.execute('''
-            SELECT o.title, o.url, COALESCE(s.reason, '')
+            SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.rule_score, 0), COALESCE(o.deadline::text, '')
             FROM opportunities o
             LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
             WHERE s.recommendation = 'NO-GO'
-            ORDER BY o.id DESC
+            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
             LIMIT 25
         ''')
         no_go_rows = cur.fetchall()
@@ -773,8 +851,10 @@ def process_daily():
 
     summary_lines.append("Notable NO-GO items:")
     if no_go_rows:
-        for title, url, reason in no_go_rows[:10]:
+        for title, url, reason, rule_score, deadline in no_go_rows[:10]:
             summary_lines.append(f"- {title}")
+            summary_lines.append(f"  Score: {rule_score}")
+            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
             summary_lines.append(f"  URL: {url}")
             summary_lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
             summary_lines.append("")
