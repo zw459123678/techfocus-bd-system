@@ -73,7 +73,6 @@ def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[s
         return [
             ('Capability Statement Email', docs.get('capability_statement_email', '')),
             ('Interest Notice', docs.get('interest_notice', '')),
-            ('Intro / Teaming Outreach Draft', docs.get('teaming_outreach', '')),
         ]
     if package_type == 'intel_only':
         return [
@@ -91,8 +90,14 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
 
+    title_prefix = 'Proposal Draft'
+    if package_type == 'opportunity_light':
+        title_prefix = 'Outreach Draft'
+    elif package_type == 'capture_response':
+        title_prefix = 'Capture Response Draft'
+
     paragraphs = [
-        f"Proposal Draft - {opportunity.get('title', '')}",
+        f"{title_prefix} - {opportunity.get('title', '')}",
         f"SAM.gov URL: {opportunity.get('url', '')}",
         f"Agency: {opportunity.get('agency', '') or 'N/A'}",
         f"Set-Aside: {opportunity.get('set_aside', '') or 'N/A'}",
