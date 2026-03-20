@@ -8,7 +8,7 @@ def fetch_opportunity_rows(cur):
             o.contract_type, o.place_of_performance,
             o.raw_description, o.normalized_description,
             o.parsed_requirements_json,
-            s.total_score, s.rule_score, s.recommendation, s.win_probability,
+            s.total_score, s.rule_score, s.recommendation, s.win_probability, s.win_probability_value,
             s.fit_score, s.access_score, s.agency_fit_score, s.competition_score,
             s.timing_score, s.contract_type_score, s.strategic_score,
             s.reason, s.risks, s.missing_capabilities, s.suggested_next_step

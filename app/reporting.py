@@ -47,6 +47,15 @@ def parse_requirements(value):
     }
 
 
+def format_win_probability(label, value):
+    if value is None or value == '':
+        return label or ''
+    try:
+        return f"{float(value):.2f} ({label or 'N/A'})"
+    except Exception:
+        return str(label or value or '')
+
+
 def main():
     conn = psycopg2.connect(dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432')
     cur = conn.cursor()
@@ -106,16 +115,16 @@ def main():
                 f.write(f'- **Total Score:** {r[26] if r[26] is not None else ""}\n')
                 f.write(f'- **Rule Score:** {r[27] if r[27] is not None else ""}\n')
                 f.write(f'- **Recommendation:** {r[28] or "Pending"}\n')
-                f.write(f'- **Win Probability:** {r[29] or ""}\n')
-                f.write(f'- **Capability Fit:** {r[30] if r[30] is not None else ""}/25\n')
-                f.write(f'- **Accessibility:** {r[31] if r[31] is not None else ""}/20\n')
-                f.write(f'- **Agency Fit:** {r[32] if r[32] is not None else ""}/15\n')
-                f.write(f'- **Competition Risk:** {r[33] if r[33] is not None else ""}/10\n')
-                f.write(f'- **Timing / Actionability:** {r[34] if r[34] is not None else ""}/10\n')
-                f.write(f'- **Contract Type Fit:** {r[35] if r[35] is not None else ""}/10\n')
-                f.write(f'- **Strategic Value:** {r[36] if r[36] is not None else ""}/10\n')
-                f.write(f'- **Reasoning:** {r[37] or ""}\n')
-                f.write(f'- **Next Step:** {r[40] or ""}\n\n')
+                f.write(f'- **Win Probability:** {format_win_probability(r[29], r[30])}\n')
+                f.write(f'- **Capability Fit:** {r[31] if r[31] is not None else ""}/25\n')
+                f.write(f'- **Accessibility:** {r[32] if r[32] is not None else ""}/20\n')
+                f.write(f'- **Agency Fit:** {r[33] if r[33] is not None else ""}/15\n')
+                f.write(f'- **Competition Risk:** {r[34] if r[34] is not None else ""}/10\n')
+                f.write(f'- **Timing / Actionability:** {r[35] if r[35] is not None else ""}/10\n')
+                f.write(f'- **Contract Type Fit:** {r[36] if r[36] is not None else ""}/10\n')
+                f.write(f'- **Strategic Value:** {r[37] if r[37] is not None else ""}/10\n')
+                f.write(f'- **Reasoning:** {r[38] or ""}\n')
+                f.write(f'- **Next Step:** {r[41] or ""}\n\n')
 
         write_section('🎯 GO Opportunities', goes)
         write_section('👀 AI WATCH Opportunities', watches)
@@ -124,13 +133,13 @@ def main():
 
         f.write(f'## ❌ NO-GO Opportunities ({len(no_goes)})\n\n')
         for r in no_goes:
-            f.write(f'- [{r[3]}]({r[15]}) - Score: {r[26] if r[26] is not None else ""} - {r[37] or ""}\n')
+            f.write(f'- [{r[3]}]({r[15]}) - Score: {r[26] if r[26] is not None else ""} - {r[38] or ""}\n')
 
     headers = [
         'Opportunity ID', 'Notice ID', 'Solicitation Number', 'Title', 'Agency', 'Sub-Agency', 'Office', 'Notice Type', 'GO Type', 'Tier', 'Workflow Status',
         'NAICS', 'PSC', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Source Status', 'Pipeline Status', 'Source Record ID', 'Assigned To',
         'Contract Type', 'Place of Performance', 'Raw Description', 'Normalized Description', 'Parsed Requirements',
-        'Total Score', 'Rule Score', 'Recommendation', 'Win Probability', 'Capability Fit', 'Accessibility', 'Agency Fit', 'Competition Risk', 'Timing / Actionability', 'Contract Type Fit', 'Strategic Value', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
+        'Total Score', 'Rule Score', 'Recommendation', 'Win Probability Band', 'Win Probability Value', 'Capability Fit', 'Accessibility', 'Agency Fit', 'Competition Risk', 'Timing / Actionability', 'Contract Type Fit', 'Strategic Value', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
     ]
     data_rows = []
     for r in rows:
@@ -138,8 +147,8 @@ def main():
             r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], display_go_type(r[8]), display_tier(r[9]), r[10],
             r[11], r[12], r[13], r[14], r[15], r[16], r[17], r[18], r[19], r[20],
             r[21], r[22], r[23], r[24], parse_jsonish(r[25]),
-            r[26], r[27], r[28] or 'Pending', r[29] or '', r[30] or '', r[31] or '', r[32] or '', r[33] or '', r[34] or '', r[35] or '', r[36] or '',
-            r[37] or '', parse_jsonish(r[38]), parse_jsonish(r[39]), r[40] or ''
+            r[26], r[27], r[28] or 'Pending', r[29] or '', r[30] or '', r[31] or '', r[32] or '', r[33] or '', r[34] or '', r[35] or '', r[36] or '', r[37] or '',
+            r[38] or '', parse_jsonish(r[39]), parse_jsonish(r[40]), r[41] or ''
         ])
 
     workbook = Workbook()
