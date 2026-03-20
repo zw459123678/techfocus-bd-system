@@ -1,5 +1,7 @@
 from typing import Any, Dict
 
+from app.rule_engine import load_rules
+
 
 CAPABILITY_KEYWORDS = {
     'ai': ['ai', 'machine learning', 'ml', 'artificial intelligence'],
@@ -55,6 +57,16 @@ def _count_capability_hits(text: str) -> int:
 
 def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None) -> Dict[str, Any]:
     ai_score = ai_score or {}
+    rules = load_rules()
+    weights = rules.get('dimension_weights', {})
+    win_policy = rules.get('win_probability_policy', {})
+    capability_max = int(weights.get('capability_fit', 25))
+    accessibility_max = int(weights.get('accessibility', 20))
+    agency_fit_max = int(weights.get('agency_fit', 15))
+    competition_max = int(weights.get('competition_risk', 10))
+    timing_max = int(weights.get('timing_actionability', 10))
+    contract_type_max = int(weights.get('contract_type_fit', 10))
+    strategic_max = int(weights.get('strategic_value', 10))
     title = _lower(record.get('title'))
     desc = _lower(record.get('description')) or _lower((record.get('descriptions') or [{}])[0].get('content'))
     agency = _lower(rule_eval.get('agency') or record.get('department'))
@@ -66,75 +78,76 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     excluded_keywords = rule_eval.get('excluded_keywords', []) or []
 
     capability_hits = max(_count_capability_hits(text), min(6, len(matched_keywords)))
-    capability_fit = min(25, capability_hits * 4 + (1 if 'software' in text or 'it' in text else 0))
+    capability_fit = min(capability_max, capability_hits * max(1, capability_max // 6) + (1 if 'software' in text or 'it' in text else 0))
 
-    accessibility = 6
+    accessibility = max(1, accessibility_max // 3)
     if _contains_any(set_aside, ['8(a)', 'wosb', 'edwosb']):
-        accessibility = 20
+        accessibility = accessibility_max
     elif _contains_any(set_aside, ['small business', 'set-aside']):
-        accessibility = 17
+        accessibility = max(1, accessibility_max - 3)
     elif notice_type == 'sources_sought':
-        accessibility = 14
+        accessibility = max(1, accessibility_max - 6)
     elif _contains_any(text, ['restricted pool', 'restricted', 'bpa holder']):
-        accessibility = 10
+        accessibility = max(1, accessibility_max // 2)
     elif _contains_any(text, ['full and open', 'unrestricted']):
-        accessibility = 4
+        accessibility = max(1, accessibility_max // 5)
 
-    agency_fit = 5
+    agency_fit = max(1, agency_fit_max // 3)
     for term, points in AGENCY_FAMILIARITY.items():
+        scaled_points = max(1, round((points / 15) * agency_fit_max))
         if term in agency or term in text:
-            agency_fit = max(agency_fit, points)
+            agency_fit = max(agency_fit, scaled_points)
 
-    competition_risk = 8
+    competition_risk = max(1, competition_max - 2)
     if _contains_any(text, HIGH_COMPETITION_TERMS):
-        competition_risk = 3
+        competition_risk = max(0, competition_max - 7)
     elif _contains_any(text, LOWER_COMPETITION_TERMS):
-        competition_risk = 8
+        competition_risk = max(1, competition_max - 2)
     if excluded_keywords:
         competition_risk = max(0, competition_risk - 2)
 
-    timing_actionability = 7
+    timing_actionability = max(1, timing_max - 3)
     if rule_eval.get('is_past_due'):
         if notice_type == 'solicitation':
             timing_actionability = 0
         elif notice_type == 'sources_sought':
-            timing_actionability = 3
+            timing_actionability = max(1, timing_max // 3)
         else:
-            timing_actionability = 2
+            timing_actionability = max(1, timing_max // 4)
     elif rule_eval.get('deadline_date'):
-        timing_actionability = 9
+        timing_actionability = max(1, timing_max - 1)
 
-    contract_type_fit = 5
+    contract_type_fit = max(1, contract_type_max // 2)
     if _contains_any(text, SERVICES_TERMS):
-        contract_type_fit = 9
+        contract_type_fit = max(1, contract_type_max - 1)
     if _contains_any(text, NEGATIVE_CONTRACT_TERMS):
-        contract_type_fit = min(contract_type_fit, 3)
+        contract_type_fit = min(contract_type_fit, max(1, contract_type_max // 3))
     if 'idiq' in text or 'task order' in text:
-        contract_type_fit = 10
+        contract_type_fit = contract_type_max
 
-    strategic_value = 5
+    strategic_value = max(1, strategic_max // 2)
     if notice_type == 'sources_sought':
-        strategic_value += 2
-    if agency_fit <= 8:
-        strategic_value += 2
+        strategic_value += max(1, strategic_max // 5)
+    if agency_fit <= max(1, agency_fit_max // 2):
+        strategic_value += max(1, strategic_max // 5)
     if _contains_any(text, ['idiq', 'vehicle', 'enterprise', 'account', 'platform']):
-        strategic_value += 2
-    strategic_value = min(10, strategic_value)
+        strategic_value += max(1, strategic_max // 5)
+    strategic_value = min(strategic_max, strategic_value)
 
     total_score = capability_fit + accessibility + agency_fit + competition_risk + timing_actionability + contract_type_fit + strategic_value
 
     if rule_eval.get('is_past_due') and notice_type == 'solicitation':
         total_score = min(total_score, 39)
 
-    if total_score >= 85:
+    if total_score >= int(win_policy.get('high_min_total_score', 85)):
         win_probability = 'High'
-        win_probability_value = 0.75
-    elif total_score >= 65:
+        win_probability_value = float(win_policy.get('high_value', 0.75))
+    elif total_score >= int(win_policy.get('medium_min_total_score', 65)):
         win_probability = 'Medium'
-        win_probability_value = 0.5
+        win_probability_value = float(win_policy.get('medium_value', 0.5))
     else:
         win_probability = 'Low'
-        win_probability_value = 0.25
+        win_probability_value = float(win_policy.get('low_value', 0.25))
 
     return {
         'capability_fit': capability_fit,

@@ -64,6 +64,22 @@ _DEFAULT_RULES = {
         'strategic_capture_min': 72,
         'strategic_capture_min_value': 8,
     },
+    'dimension_weights': {
+        'capability_fit': 25,
+        'accessibility': 20,
+        'agency_fit': 15,
+        'competition_risk': 10,
+        'timing_actionability': 10,
+        'contract_type_fit': 10,
+        'strategic_value': 10,
+    },
+    'win_probability_policy': {
+        'high_min_total_score': 85,
+        'medium_min_total_score': 65,
+        'high_value': 0.75,
+        'medium_value': 0.5,
+        'low_value': 0.25,
+    },
 }
 
 
