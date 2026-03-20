@@ -27,10 +27,13 @@ def _parse_requirements(value):
     }
 
 
-def build_summary_lines(run_id, run_stats, rule_watches, query_stats):
+def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classification_counts=None, model_version='bd_100_v1', policy_version='classification_policy_v1'):
+    classification_counts = classification_counts or {}
     lines = [
         'SAM.gov Daily BD Digest',
         f'Run ID: {run_id}',
+        f'Model Version: {model_version}',
+        f'Policy Version: {policy_version}',
         '',
         'Executive Summary:',
         f"- GO candidates this run: {run_stats['go_candidates']}",
@@ -40,6 +43,7 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats):
         f'- Rule-WATCH: {len(rule_watches)}',
         f"- NO-GO: {run_stats['no_gos']}",
         f"- GO emails sent: {run_stats['go_emails_sent']}",
+        f"- GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | GO-INTEL: {classification_counts.get('GO_INTEL', 0)} | WATCH: {classification_counts.get('WATCH', 0)} | NO-GO: {classification_counts.get('NO_GO', 0)}",
         '',
         'Recommended action:',
     ]
