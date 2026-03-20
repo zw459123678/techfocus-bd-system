@@ -1,0 +1,49 @@
+import os
+from datetime import datetime
+
+from app.rule_engine import get_core_naics
+
+
+HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+    'Accept': 'application/hal+json'
+}
+TARGET_NAICS = get_core_naics()
+QUERY_BUNDLES = [
+    ['artificial intelligence', 'data analytics', 'data engineering'],
+    ['cloud', 'software development', 'systems integration'],
+    ['cybersecurity', 'zero trust', 'vulnerability assessment'],
+    ['digital modernization', 'platform engineering', 'devsecops'],
+    ['systems engineering', 'mission support', 'mission software'],
+]
+SET_ASIDE_VARIANTS = [
+    ('all', None),
+    ('wosb', 'WOSB'),
+    ('8a', '8(a)'),
+    ('small-business', 'small business'),
+]
+RESULTS_PER_QUERY = 50
+
+
+def build_runtime_paths(repo_root: str):
+    run_id = datetime.now().strftime('%Y-%m-%d_%H%M%S')
+    downloads_dir = os.path.join(repo_root, 'downloads')
+    return {
+        'run_id': run_id,
+        'downloads_dir': downloads_dir,
+        'run_downloads_dir': os.path.join(downloads_dir, 'runs', run_id),
+        'run_reports_dir': os.path.join(repo_root, 'outputs', 'reports', 'runs', run_id),
+    }
+
+
+def build_run_stats():
+    return {
+        'go_emails_sent': 0,
+        'go_emails_skipped': 0,
+        'go_candidates': 0,
+        'new_goes': 0,
+        'updated_goes': 0,
+        'unchanged_goes': 0,
+        'watches': 0,
+        'no_gos': 0,
+    }

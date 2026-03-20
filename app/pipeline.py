@@ -13,10 +13,11 @@ import subprocess
 import sys
 import hashlib
 from datetime import datetime
-from urllib.parse import quote_plus
-
 from app.emailing import send_go_package, send_summary_email
-from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
+from app.rule_engine import evaluate_record, classify_opportunity
+from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
+from app.sam_fetcher import fetch_query_matrix_results
+from app.digest_builder import append_ranked_items, build_summary_lines
 from app.email_policy import decide_go_email_action
 from app.workflow_persistence import derive_workflow_state, persist_rule_filtered_result, persist_workflow_state
 from app.pipeline_helpers import (
@@ -41,41 +42,13 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 genai.configure(api_key=GEMINI_API_KEY)
 
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    'Accept': 'application/hal+json'
-}
-TARGET_NAICS = get_core_naics()
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
-
-QUERY_BUNDLES = [
-    ["artificial intelligence", "data analytics", "data engineering"],
-    ["cloud", "software development", "systems integration"],
-    ["cybersecurity", "zero trust", "vulnerability assessment"],
-    ["digital modernization", "platform engineering", "devsecops"],
-    ["systems engineering", "mission support", "mission software"],
-]
-RUN_ID = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-RUN_DOWNLOADS_DIR = os.path.join(DOWNLOADS_DIR, "runs", RUN_ID)
-RUN_REPORTS_DIR = os.path.join(REPO_ROOT, "outputs", "reports", "runs", RUN_ID)
-RUN_STATS = {
-    "go_emails_sent": 0,
-    "go_emails_skipped": 0,
-    "go_candidates": 0,
-    "new_goes": 0,
-    "updated_goes": 0,
-    "unchanged_goes": 0,
-    "watches": 0,
-    "no_gos": 0,
-}
-SET_ASIDE_VARIANTS = [
-    ("all", None),
-    ("wosb", "WOSB"),
-    ("8a", "8(a)"),
-    ("small-business", "small business"),
-]
-RESULTS_PER_QUERY = 50
+RUNTIME_PATHS = build_runtime_paths(REPO_ROOT)
+RUN_ID = RUNTIME_PATHS['run_id']
+DOWNLOADS_DIR = RUNTIME_PATHS['downloads_dir']
+RUN_DOWNLOADS_DIR = RUNTIME_PATHS['run_downloads_dir']
+RUN_REPORTS_DIR = RUNTIME_PATHS['run_reports_dir']
+RUN_STATS = build_run_stats()
 
 def get_db_conn():
     return psycopg2.connect(
@@ -509,62 +482,6 @@ def process_single_opportunity(r):
         print(f"Error processing {title}: {e}")
         return None
 
-def fetch_query_matrix_results():
-    naics_query = ','.join(TARGET_NAICS)
-    raw_results = []
-    unique_results = {}
-    query_stats = []
-
-    for bundle in QUERY_BUNDLES:
-        bundle_name = ' | '.join(bundle)
-        for variant_label, set_aside_value in SET_ASIDE_VARIANTS:
-            keyword_query = ' OR '.join(f'"{kw}"' if ' ' in kw else kw for kw in bundle)
-            url = (
-                f"https://sam.gov/api/prod/sgs/v1/search/?index=opp&page=0&sort=-modifiedDate"
-                f"&size={RESULTS_PER_QUERY}&mode=search&is_active=true&naics={quote_plus(naics_query)}"
-                f"&q={quote_plus(keyword_query)}"
-            )
-            if set_aside_value:
-                url += f"&set_aside={quote_plus(set_aside_value)}"
-
-            print(f"Querying bundle [{bundle_name}] variant [{variant_label}] ...")
-            try:
-                res = requests.get(url, headers=HEADERS, verify=False, timeout=60)
-            except Exception as e:
-                print(f"Query failed for bundle [{bundle_name}] variant [{variant_label}]: {e}")
-                query_stats.append((bundle_name, variant_label, 0, 0))
-                continue
-
-            if res.status_code != 200:
-                print(f"SAM API returned {res.status_code} for bundle [{bundle_name}] variant [{variant_label}]")
-                query_stats.append((bundle_name, variant_label, 0, 0))
-                continue
-
-            batch = res.json().get('_embedded', {}).get('results', [])
-            raw_results.extend(batch)
-            new_unique = 0
-            for record in batch:
-                opp_id = record.get('_id') or record.get('solicitationNumber')
-                if not opp_id:
-                    continue
-                existing = unique_results.get(opp_id)
-                if not existing:
-                    record['_query_bundle'] = [bundle_name]
-                    record['_query_set_aside_variant'] = [variant_label]
-                    unique_results[opp_id] = record
-                    new_unique += 1
-                else:
-                    existing.setdefault('_query_bundle', [])
-                    existing.setdefault('_query_set_aside_variant', [])
-                    if bundle_name not in existing['_query_bundle']:
-                        existing['_query_bundle'].append(bundle_name)
-                    if variant_label not in existing['_query_set_aside_variant']:
-                        existing['_query_set_aside_variant'].append(variant_label)
-            query_stats.append((bundle_name, variant_label, len(batch), new_unique))
-
-    return raw_results, list(unique_results.values()), query_stats
-
-
 def process_daily():
     print("--- Starting Daily SAM.gov Capture & AI Scoring (Optimized & Saving PDFs) ---")
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
@@ -617,28 +534,7 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
-    summary_lines = [
-        f"SAM.gov Daily BD Digest",
-        f"Run ID: {RUN_ID}",
-        "",
-        "Executive Summary:",
-        f"- GO candidates this run: {RUN_STATS['go_candidates']}",
-        f"- New or upgraded GO: {RUN_STATS['new_goes']}",
-        f"- Materially updated GO: {RUN_STATS['updated_goes']}",
-        f"- Unchanged GO skipped: {RUN_STATS['unchanged_goes']}",
-        f"- Rule-WATCH: {len(rule_watches)}",
-        f"- NO-GO: {RUN_STATS['no_gos']}",
-        f"- GO emails sent: {RUN_STATS['go_emails_sent']}",
-        "",
-        "Recommended action:",
-    ]
-    if RUN_STATS['new_goes'] > 0 or RUN_STATS['updated_goes'] > 0:
-        summary_lines.append("- Review newly actionable GO items first; at least one item warranted outbound notification.")
-    elif RUN_STATS['go_candidates'] > 0:
-        summary_lines.append("- No newly actionable GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.")
-    else:
-        summary_lines.append("- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.")
-    summary_lines.append("")
+    summary_lines = build_summary_lines(RUN_ID, RUN_STATS, rule_watches, query_stats)
 
     try:
         conn = get_db_conn()
@@ -664,27 +560,7 @@ def process_daily():
         print(f"Failed to load GO opportunities for summary email: {e}")
         top_go_rows = []
 
-    if top_go_rows:
-        summary_lines.append("Top GO candidates this run (sorted by score):")
-        for title, url, reason, rule_score, win_probability, deadline in top_go_rows:
-            summary_lines.append(f"- {title}")
-            summary_lines.append(f"  Score: {rule_score}")
-            summary_lines.append(f"  Win Probability: {win_probability or 'N/A'}")
-            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Why it matters: {reason or 'No explanation available.'}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("Top GO candidates this run (sorted by score):")
-        summary_lines.append("- None")
-        summary_lines.append("")
-
-    summary_lines.append("GO pipeline actions:")
-    summary_lines.append(f"- New/upgraded GO emailed: {RUN_STATS['new_goes']}")
-    summary_lines.append(f"- Materially updated GO emailed: {RUN_STATS['updated_goes']}")
-    summary_lines.append(f"- Unchanged GO skipped: {RUN_STATS['unchanged_goes']}")
-    summary_lines.append(f"- Total GO emails sent: {RUN_STATS['go_emails_sent']}")
-    summary_lines.append("")
+    append_ranked_items(summary_lines, "Top GO candidates this run (sorted by score):", top_go_rows)
 
     try:
         conn = get_db_conn()
@@ -723,40 +599,8 @@ def process_daily():
         top_watch_rows = []
         top_rule_watch_rows = []
 
-    if top_watch_rows:
-        summary_lines.append("Top AI WATCH items to monitor (sorted by score):")
-        for title, url, reason, rule_score, win_probability, deadline in top_watch_rows:
-            summary_lines.append(f"- {title}")
-            summary_lines.append(f"  Score: {rule_score}")
-            summary_lines.append(f"  Win Probability: {win_probability or 'N/A'}")
-            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Watch reason: {reason or 'No explanation available.'}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("Top AI WATCH items to monitor (sorted by score):")
-        summary_lines.append("- None")
-        summary_lines.append("")
-
-    if top_rule_watch_rows:
-        summary_lines.append("Top Rule-WATCH items to monitor:")
-        for title, url, deadline, notice_id in top_rule_watch_rows:
-            summary_lines.append(f"- {title}")
-            summary_lines.append("  Score: rule-only watch (no AI score)")
-            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Notice ID: {notice_id}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("Top Rule-WATCH items to monitor:")
-        summary_lines.append("- None")
-        summary_lines.append("")
-
-    summary_lines.append("Fetch diagnostics:")
-    for bundle_name, variant_label, raw_count, unique_count in query_stats:
-        summary_lines.append(f"- {variant_label} | {bundle_name}")
-        summary_lines.append(f"  Raw hits: {raw_count}; New unique: {unique_count}")
-    summary_lines.append("")
+    append_ranked_items(summary_lines, "Top AI WATCH items to monitor (sorted by score):", top_watch_rows)
+    append_ranked_items(summary_lines, "Top Rule-WATCH items to monitor:", top_rule_watch_rows, row_type='rule_watch')
 
     try:
         conn = get_db_conn()
@@ -776,18 +620,7 @@ def process_daily():
         print(f"Failed to load NO-GO opportunities for summary email: {e}")
         no_go_rows = []
 
-    summary_lines.append("Notable NO-GO items:")
-    if no_go_rows:
-        for title, url, reason, rule_score, deadline in no_go_rows[:10]:
-            summary_lines.append(f"- {title}")
-            summary_lines.append(f"  Score: {rule_score}")
-            summary_lines.append(f"  Deadline: {deadline or 'N/A'}")
-            summary_lines.append(f"  URL: {url}")
-            summary_lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
-            summary_lines.append("")
-    else:
-        summary_lines.append("- None")
-        summary_lines.append("")
+    append_ranked_items(summary_lines, "Notable NO-GO items:", no_go_rows[:10], row_type='no_go')
 
     summary_lines.append("Artifact locations:")
     summary_lines.append(f"- Reports: {RUN_REPORTS_DIR}")

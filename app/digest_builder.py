@@ -1,0 +1,67 @@
+def build_summary_lines(run_id, run_stats, rule_watches, query_stats):
+    lines = [
+        'SAM.gov Daily BD Digest',
+        f'Run ID: {run_id}',
+        '',
+        'Executive Summary:',
+        f"- GO candidates this run: {run_stats['go_candidates']}",
+        f"- New or upgraded GO: {run_stats['new_goes']}",
+        f"- Materially updated GO: {run_stats['updated_goes']}",
+        f"- Unchanged GO skipped: {run_stats['unchanged_goes']}",
+        f'- Rule-WATCH: {len(rule_watches)}',
+        f"- NO-GO: {run_stats['no_gos']}",
+        f"- GO emails sent: {run_stats['go_emails_sent']}",
+        '',
+        'Recommended action:',
+    ]
+    if run_stats['new_goes'] > 0 or run_stats['updated_goes'] > 0:
+        lines.append('- Review newly actionable GO items first; at least one item warranted outbound notification.')
+    elif run_stats['go_candidates'] > 0:
+        lines.append('- No newly actionable GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.')
+    else:
+        lines.append('- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.')
+    lines.append('')
+    lines.append('GO pipeline actions:')
+    lines.append(f"- New/upgraded GO emailed: {run_stats['new_goes']}")
+    lines.append(f"- Materially updated GO emailed: {run_stats['updated_goes']}")
+    lines.append(f"- Unchanged GO skipped: {run_stats['unchanged_goes']}")
+    lines.append(f"- Total GO emails sent: {run_stats['go_emails_sent']}")
+    lines.append('')
+    lines.append('Fetch diagnostics:')
+    for bundle_name, variant_label, raw_count, unique_count in query_stats:
+        lines.append(f'- {variant_label} | {bundle_name}')
+        lines.append(f'  Raw hits: {raw_count}; New unique: {unique_count}')
+    lines.append('')
+    return lines
+
+
+def append_ranked_items(lines, title, rows, row_type='scored'):
+    lines.append(title)
+    if not rows:
+        lines.append('- None')
+        lines.append('')
+        return
+    for row in rows:
+        if row_type == 'rule_watch':
+            item_title, url, deadline, notice_id = row
+            lines.append(f'- {item_title}')
+            lines.append('  Score: rule-only watch (no AI score)')
+            lines.append(f"  Deadline: {deadline or 'N/A'}")
+            lines.append(f'  URL: {url}')
+            lines.append(f'  Notice ID: {notice_id}')
+        elif row_type == 'no_go':
+            item_title, url, reason, rule_score, deadline = row
+            lines.append(f'- {item_title}')
+            lines.append(f'  Score: {rule_score}')
+            lines.append(f"  Deadline: {deadline or 'N/A'}")
+            lines.append(f'  URL: {url}')
+            lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
+        else:
+            item_title, url, reason, rule_score, win_probability, deadline = row
+            lines.append(f'- {item_title}')
+            lines.append(f'  Score: {rule_score}')
+            lines.append(f"  Win Probability: {win_probability or 'N/A'}")
+            lines.append(f"  Deadline: {deadline or 'N/A'}")
+            lines.append(f'  URL: {url}')
+            lines.append(f"  Why it matters: {reason or 'No explanation available.'}")
+        lines.append('')
