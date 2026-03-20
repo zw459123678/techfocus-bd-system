@@ -23,6 +23,8 @@ from app.proposal_generators.staffing_plan_generator import generate_staffing_pl
 from app.proposal_generators.compliance_bullets_generator import generate_compliance_bullets
 from app.proposal_generators.pricing_assumptions_generator import generate_pricing_assumptions
 from app.proposal_generators.capability_summary_generator import generate_capability_summary
+from app.proposal_generators.past_performance_generator import generate_past_performance_section
+from app.proposal_generators.interest_notice_generator import generate_interest_notice
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -91,9 +93,9 @@ def _safe_json(text: str) -> Dict:
     return json.loads(text)
 
 
-def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
+def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
     requirements = ai_score.get('requirements', {}) or {}
-    proposal_assets = build_proposal_assets(
+    return build_proposal_assets(
         {
             **opportunity,
             'notice_type': (ai_score.get('classification') or {}).get('notice_type', opportunity.get('notice_type', '')),
@@ -102,30 +104,45 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
         requirements,
         ai_score,
     )
-    strategy = proposal_assets.get('strategy', {})
-    docs: Dict[str, str] = {}
 
-    outreach_docs = generate_outreach_artifacts(proposal_assets)
-    docs.update(outreach_docs)
+
+def _generate_common_docs(proposal_assets: Dict, ai_score: Dict) -> Dict[str, str]:
+    docs = generate_outreach_artifacts(proposal_assets)
+    docs['interest_notice'] = generate_interest_notice(proposal_assets)
     docs['relevant_experience'] = generate_relevant_experience(proposal_assets)
     docs['capability_summary'] = generate_capability_summary(proposal_assets)
-
-    if strategy.get('package_type') in {'full_proposal', 'fast_bid', 'capture_response'}:
-        docs['technical_approach'] = generate_technical_approach(proposal_assets, concise=False)
-        docs['technical_response'] = generate_technical_approach(proposal_assets, concise=True)
-        docs['compliance_bullets'] = generate_compliance_bullets(proposal_assets)
-
-    if strategy.get('package_type') == 'full_proposal':
-        docs['executive_summary'] = generate_executive_summary(proposal_assets)
-        docs['management_approach'] = generate_management_approach(proposal_assets)
-        docs['staffing_plan'] = generate_staffing_plan(proposal_assets)
-        docs['past_performance'] = proposal_assets.get('relevant_experience_summary', '')
-        docs['pricing_assumptions'] = generate_pricing_assumptions(proposal_assets)
-
-    if strategy.get('package_type') in {'intel_only', 'opportunity_light'}:
+    docs['submission_email'] = generate_submission_email(proposal_assets, proposal_assets.get('strategy', {}).get('artifacts', []))
+    if proposal_assets.get('strategy', {}).get('package_type') in {'intel_only', 'opportunity_light'}:
         docs['internal_capture_summary'] = docs.get('internal_capture_summary') or ai_score.get('reason', '')
+    return docs
 
-    docs['submission_email'] = generate_submission_email(proposal_assets, strategy.get('artifacts', []))
+
+def _generate_bid_docs(proposal_assets: Dict, package_type: str) -> Dict[str, str]:
+    docs = {
+        'technical_approach': generate_technical_approach(proposal_assets, concise=False),
+        'technical_response': generate_technical_approach(proposal_assets, concise=True),
+        'compliance_bullets': generate_compliance_bullets(proposal_assets),
+        'past_performance': generate_past_performance_section(proposal_assets),
+    }
+    if package_type == 'full_proposal':
+        docs.update({
+            'executive_summary': generate_executive_summary(proposal_assets),
+            'management_approach': generate_management_approach(proposal_assets),
+            'staffing_plan': generate_staffing_plan(proposal_assets),
+            'pricing_assumptions': generate_pricing_assumptions(proposal_assets),
+        })
+    return docs
+
+
+def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
+    proposal_assets = _build_proposal_assets(opportunity, ai_score)
+    strategy = proposal_assets.get('strategy', {})
+    package_type = strategy.get('package_type')
+    docs = _generate_common_docs(proposal_assets, ai_score)
+
+    if package_type in {'full_proposal', 'fast_bid', 'capture_response'}:
+        docs.update(_generate_bid_docs(proposal_assets, package_type))
+
     return docs
 
 
