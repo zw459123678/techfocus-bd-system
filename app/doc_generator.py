@@ -148,14 +148,25 @@ Return EXACTLY valid JSON with keys:
     return _safe_json(response.text)
 
 
+def _normalize_doc_value(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return "\n".join(str(item).strip() for item in value if item is not None).strip()
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False, indent=2).strip()
+    return str(value).strip()
+
+
 def write_generated_docs(base_dir: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
     os.makedirs(base_dir, exist_ok=True)
     written = []
     for key, value in docs.items():
         filename = f"{key}.md"
         path = os.path.join(base_dir, filename)
+        normalized_value = _normalize_doc_value(value)
         with open(path, 'w', encoding='utf-8') as f:
-            f.write(value.strip() + "\n")
+            f.write(normalized_value + "\n")
         written.append((key, path))
     stamp = os.path.join(base_dir, 'generated_at.txt')
     with open(stamp, 'w', encoding='utf-8') as f:
