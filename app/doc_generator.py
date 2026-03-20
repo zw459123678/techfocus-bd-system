@@ -13,6 +13,11 @@ from dotenv import load_dotenv
 
 from app.past_performance_router import render_experience_summary, select_relevant_experience
 from app.proposal_assets import build_proposal_assets
+from app.proposal_generators.executive_summary_generator import generate_executive_summary
+from app.proposal_generators.technical_approach_generator import generate_technical_approach
+from app.proposal_generators.experience_generator import generate_relevant_experience
+from app.proposal_generators.outreach_generator import generate_outreach_artifacts
+from app.proposal_generators.submission_email_generator import generate_submission_email
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -82,10 +87,6 @@ def _safe_json(text: str) -> Dict:
 
 
 def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
-    staff_index = load_staff_index()
-    staff_fit = summarize_staff_fit(staff_index, opportunity)
-    company_context = load_company_context()
-    financial_context = load_financial_context()
     requirements = ai_score.get('requirements', {}) or {}
     proposal_assets = build_proposal_assets(
         {
@@ -96,89 +97,33 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
         requirements,
         ai_score,
     )
-    relevant_experience = proposal_assets.get('relevant_experience', [])
-    relevant_experience_summary = proposal_assets.get('relevant_experience_summary', render_experience_summary(relevant_experience))
     strategy = proposal_assets.get('strategy', {})
-    capability_assets = proposal_assets.get('capability_assets', {})
-    prompt_context = proposal_assets.get('prompt_context', {})
-    prompt = f"""You are a federal business development writer.
+    docs: Dict[str, str] = {}
 
-Use the opportunity and company profile below to generate concise INTERNAL-FIRST draft artifacts.
+    outreach_docs = generate_outreach_artifacts(proposal_assets)
+    docs.update(outreach_docs)
+    docs['relevant_experience'] = generate_relevant_experience(proposal_assets)
 
-{COMPANY_PROFILE}
+    if strategy.get('package_type') in {'full_proposal', 'fast_bid', 'capture_response'}:
+        docs['technical_approach'] = generate_technical_approach(proposal_assets, concise=False)
+        docs['technical_response'] = generate_technical_approach(proposal_assets, concise=True)
 
-Prompt route: {prompt_context.get('route', '')}
-Prompt instruction: {prompt_context.get('instruction', '')}
-Package type: {strategy.get('package_type', '')}
-Target artifacts: {strategy.get('artifacts', [])}
+    if strategy.get('package_type') == 'full_proposal':
+        docs['executive_summary'] = generate_executive_summary(proposal_assets)
+        docs['management_approach'] = proposal_assets['capability_assets']['boilerplate'].get('management_narrative', '')
+        docs['staffing_plan'] = summarize_staff_fit(load_staff_index(), opportunity)
+        docs['past_performance'] = proposal_assets.get('relevant_experience_summary', '')
+        docs['pricing_assumptions'] = 'Pricing assumptions should be tailored after scope, labor mix, and contract structure validation.'
 
-Opportunity:
-Title: {opportunity.get('title','')}
-Agency: {opportunity.get('agency','')}
-Subagency: {opportunity.get('subagency','')}
-Office: {opportunity.get('office','')}
-NAICS: {opportunity.get('naics_code','')}
-Set-Aside: {opportunity.get('set_aside','')}
-Deadline: {opportunity.get('deadline','')}
-URL: {opportunity.get('url','')}
-Description: {opportunity.get('description','')[:12000]}
+    if strategy.get('package_type') in {'fast_bid', 'capture_response'}:
+        docs['capability_summary'] = docs.get('capability_summary') or proposal_assets['capability_assets']['company_facts'].get('positioning_guidance', '')
+        docs['compliance_bullets'] = docs.get('compliance_bullets') or '\n'.join(f"- {line}" for line in requirements.get('requirement_lines', [])[:8])
 
-AI score:
-Recommendation: {ai_score.get('recommendation','')}
-Win Probability: {ai_score.get('win_probability','')} ({ai_score.get('win_probability_value', '')})
-Reason: {ai_score.get('reason','')}
-Risks: {ai_score.get('risks', [])}
-Missing Capabilities: {ai_score.get('missing_capabilities', [])}
-Suggested Next Step: {ai_score.get('suggested_next_step', '')}
-Classification: {json.dumps(ai_score.get('classification', {}), ensure_ascii=False)}
+    if strategy.get('package_type') in {'intel_only', 'opportunity_light'}:
+        docs['internal_capture_summary'] = docs.get('internal_capture_summary') or ai_score.get('reason', '')
 
-Indexed internal staff fit (use this for realistic staffing language, but do not invent unavailable certifications/clearances):
-{staff_fit}
-
-Combined company context (TechFocus + acquired Paragon capability base):
-{json.dumps(company_context, ensure_ascii=False)}
-
-Selected capability assets:
-{json.dumps(capability_assets.get('company_facts', {}), ensure_ascii=False)}
-
-Boilerplate library snippets:
-{json.dumps(capability_assets.get('boilerplate', {}), ensure_ascii=False)[:5000]}
-
-Submission templates:
-{json.dumps(capability_assets.get('submission_templates', {}), ensure_ascii=False)[:4000]}
-
-Financial/context signals (use cautiously for internal credibility framing, not fabricated proposal claims):
-{json.dumps(financial_context, ensure_ascii=False)[:5000]}
-
-Parsed requirements / extracted signals:
-{json.dumps(requirements, ensure_ascii=False)[:5000]}
-
-Relevant experience candidates:
-{relevant_experience_summary}
-
-Return EXACTLY valid JSON with keys:
-{{
-  "sources_sought_draft": "...",
-  "capability_summary": "...",
-  "teaming_outreach": "...",
-  "internal_capture_summary": "...",
-  "executive_summary": "...",
-  "technical_approach": "...",
-  "management_approach": "...",
-  "staffing_plan": "...",
-  "past_performance": "...",
-  "technical_response": "...",
-  "compliance_bullets": "...",
-  "pricing_assumptions": "...",
-  "relevant_experience": "...",
-  "capability_statement_email": "...",
-  "interest_notice": "...",
-  "submission_email": "..."
-}}
-"""
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    response = model.generate_content(prompt)
-    return _safe_json(response.text)
+    docs['submission_email'] = generate_submission_email(proposal_assets, strategy.get('artifacts', []))
+    return docs
 
 
 def _normalize_doc_value(value) -> str:
