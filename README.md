@@ -19,6 +19,7 @@ app/
   persistence.py        # DB persistence helpers for generated artifacts
   email_policy.py       # outbound GO email decision policy
   workflow_persistence.py # workflow state derivation + persistence
+  score_persistence.py # AI/rule score persistence
   pipeline_helpers.py   # small pipeline step helpers to keep orchestration lean
   db/
     init_db.py          # schema initialization
@@ -30,6 +31,9 @@ scripts/
   upgrade_db.py         # entrypoint to upgrade DB
   send_test_email.py    # send one sample GO email
   log_outcome.py        # log win/loss/outcome feedback into the system
+  mark_reviewed.py      # operator marks item reviewed
+  mark_ready_to_send.py # operator marks item ready to send
+  mark_submitted.py     # operator marks item submitted
   ...                   # legacy helper scripts moved here
 tests/                  # test / debug scripts
 docs/                   # architecture notes
