@@ -38,7 +38,9 @@ def select_relevant_experience(opportunity: Dict, requirements: Dict, top_n: int
             ' '.join(profile.get('certifications', [])),
         ])
         score = _score_text_against_keywords(profile_text, keywords)
-        if opportunity.get('agency', '').lower() in ' '.join(profile.get('agencies', [])).lower():
+        agency_text = (opportunity.get('agency') or '').lower()
+        profile_agencies = ' '.join(str(x) for x in profile.get('agencies', []) if x).lower()
+        if agency_text and agency_text in profile_agencies:
             score += 2
         if score > 0:
             ranked.append({
