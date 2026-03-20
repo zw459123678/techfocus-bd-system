@@ -12,10 +12,12 @@ def upgrade_db():
         CREATE TABLE IF NOT EXISTS opportunities (
             id SERIAL PRIMARY KEY,
             notice_id VARCHAR(255) UNIQUE,
+            source VARCHAR(100) DEFAULT 'sam.gov',
             title TEXT,
             agency TEXT,
             subagency TEXT,
             office TEXT,
+            notice_type VARCHAR(50),
             naics_code VARCHAR(50),
             set_aside VARCHAR(255),
             posted_date DATE,
@@ -29,16 +31,30 @@ def upgrade_db():
             attachment_url TEXT,
             url TEXT,
             status VARCHAR(50) DEFAULT 'New',
+            go_type VARCHAR(50),
+            tier VARCHAR(50),
+            effort_level VARCHAR(50),
+            workflow_status VARCHAR(50) DEFAULT 'DISCOVERED',
+            proposal_status VARCHAR(50) DEFAULT 'not_started',
+            submission_status VARCHAR(50) DEFAULT 'not_submitted',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
 
     for statement in [
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS source VARCHAR(100) DEFAULT 'sam.gov'",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS contract_type TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS place_of_performance TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS poc_name TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS poc_email TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS attachment_url TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS notice_type VARCHAR(50)",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS go_type VARCHAR(50)",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS tier VARCHAR(50)",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS effort_level VARCHAR(50)",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS workflow_status VARCHAR(50) DEFAULT 'DISCOVERED'",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS proposal_status VARCHAR(50) DEFAULT 'not_started'",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS submission_status VARCHAR(50) DEFAULT 'not_submitted'",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS first_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_processed_at TIMESTAMP",
@@ -55,10 +71,17 @@ def upgrade_db():
         CREATE TABLE IF NOT EXISTS opportunity_scores (
             id SERIAL PRIMARY KEY,
             notice_id VARCHAR(255) UNIQUE,
+            fit_score INTEGER DEFAULT 0,
+            access_score INTEGER DEFAULT 0,
+            timing_score INTEGER DEFAULT 0,
+            competition_score INTEGER DEFAULT 0,
+            strategic_score INTEGER DEFAULT 0,
+            total_score INTEGER DEFAULT 0,
             rule_score INTEGER DEFAULT 0,
-            ai_score VARCHAR(50),
+            ai_score TEXT,
             recommendation VARCHAR(50),
             win_probability VARCHAR(50),
+            win_probability_value NUMERIC(5,4),
             reason TEXT,
             risks TEXT,
             missing_capabilities TEXT,
@@ -68,8 +91,15 @@ def upgrade_db():
     ''')
 
     for statement in [
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS fit_score INTEGER DEFAULT 0",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS access_score INTEGER DEFAULT 0",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS timing_score INTEGER DEFAULT 0",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS competition_score INTEGER DEFAULT 0",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS strategic_score INTEGER DEFAULT 0",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS total_score INTEGER DEFAULT 0",
         "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS rule_score INTEGER DEFAULT 0",
-        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS ai_score VARCHAR(50)",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS ai_score TEXT",
+        "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS win_probability_value NUMERIC(5,4)",
         "ALTER TABLE opportunity_scores ADD COLUMN IF NOT EXISTS suggested_next_step TEXT",
     ]:
         cur.execute(statement)

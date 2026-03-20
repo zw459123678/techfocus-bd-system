@@ -18,7 +18,7 @@ from urllib.parse import quote_plus
 from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package, send_summary_email
 from app.proposal_docx import build_proposal_docx
-from app.rule_engine import evaluate_record, get_core_naics
+from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -124,6 +124,26 @@ def extract_contact(record):
 def compute_content_hash(payload):
     normalized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+
+
+def normalize_win_probability_value(win_probability):
+    mapping = {
+        'high': 0.75,
+        'medium': 0.5,
+        'low': 0.25,
+    }
+    if win_probability is None:
+        return None
+    text = str(win_probability).strip().lower()
+    if text in mapping:
+        return mapping[text]
+    try:
+        value = float(text)
+        if value > 1:
+            value = value / 100.0
+        return max(0.0, min(1.0, value))
+    except Exception:
+        return None
 
 
 def ensure_run_record(raw_hits=0, unique_hits=0):
@@ -255,14 +275,18 @@ def process_single_opportunity(r):
         def _val(x):
             return str(x) if isinstance(x, dict) else x
 
+        initial_classification = classify_opportunity(rule_eval)
+
         cur.execute('''
             INSERT INTO opportunities 
-            (notice_id, title, agency, subagency, office, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status, first_seen_at, last_seen_at, last_run_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
+            (notice_id, source, title, agency, subagency, office, notice_type, naics_code, set_aside, posted_date, updated_date, deadline, description, contract_type, place_of_performance, poc_name, poc_email, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
             ON CONFLICT (notice_id) DO UPDATE SET
+                source = EXCLUDED.source,
                 agency = EXCLUDED.agency,
                 subagency = EXCLUDED.subagency,
                 office = EXCLUDED.office,
+                notice_type = EXCLUDED.notice_type,
                 naics_code = EXCLUDED.naics_code,
                 set_aside = EXCLUDED.set_aside,
                 posted_date = EXCLUDED.posted_date,
@@ -275,14 +299,20 @@ def process_single_opportunity(r):
                 poc_email = EXCLUDED.poc_email,
                 url = EXCLUDED.url,
                 status = EXCLUDED.status,
+                go_type = EXCLUDED.go_type,
+                tier = EXCLUDED.tier,
+                effort_level = EXCLUDED.effort_level,
+                workflow_status = EXCLUDED.workflow_status,
                 last_seen_at = CURRENT_TIMESTAMP,
                 last_run_id = EXCLUDED.last_run_id
         ''', (
             _val(notice_id),
+            'sam.gov',
             _val(title),
             _val(agency),
             _val(r.get('subTier')),
             _val(office),
+            _val(rule_eval.get('notice_type', 'other')),
             _val(rule_eval.get('naics_code', '')),
             _val(rule_eval.get('set_aside', '')),
             _val(posted_date),
@@ -295,6 +325,12 @@ def process_single_opportunity(r):
             _val(poc_email),
             f"https://sam.gov/opp/{opp_id}/view",
             'Rule-Passed' if rule_eval.get('passes') else ('Rule-Watch' if rule_eval.get('rule_disposition') == 'watch' else 'Rule-Rejected'),
+            initial_classification.get('go_type', 'WATCH'),
+            initial_classification.get('tier', 'OPPORTUNITY'),
+            initial_classification.get('effort_level', 'low'),
+            initial_classification.get('workflow_status', 'DISCOVERED'),
+            'not_started',
+            'not_submitted',
             RUN_ID,
         ))
         conn.commit()
@@ -379,29 +415,49 @@ def process_single_opportunity(r):
         result = None
         if score:
             recommendation = score.get('recommendation', 'NO-GO')
+            classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''))
+            win_probability_value = normalize_win_probability_value(score.get('win_probability', ''))
             rule_reason = '; '.join(rule_eval.get('reasons', []))
             ai_reason = score.get('reason', '')
             combined_reason = f"Rules: {rule_reason}\nAI: {ai_reason}" if rule_reason else ai_reason
             suggested_next_step = score.get('suggested_next_step', '')
             cur.execute('''
                 INSERT INTO opportunity_scores 
-                (notice_id, rule_score, ai_score, recommendation, win_probability, reason, risks, missing_capabilities, suggested_next_step)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                (notice_id, fit_score, access_score, timing_score, competition_score, strategic_score, total_score, rule_score, ai_score, recommendation, win_probability, win_probability_value, reason, risks, missing_capabilities, suggested_next_step)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (notice_id) DO UPDATE SET
+                    fit_score = EXCLUDED.fit_score,
+                    access_score = EXCLUDED.access_score,
+                    timing_score = EXCLUDED.timing_score,
+                    competition_score = EXCLUDED.competition_score,
+                    strategic_score = EXCLUDED.strategic_score,
+                    total_score = EXCLUDED.total_score,
                     rule_score = EXCLUDED.rule_score,
                     ai_score = EXCLUDED.ai_score,
                     recommendation = EXCLUDED.recommendation,
                     win_probability = EXCLUDED.win_probability,
+                    win_probability_value = EXCLUDED.win_probability_value,
                     reason = EXCLUDED.reason,
                     risks = EXCLUDED.risks,
                     missing_capabilities = EXCLUDED.missing_capabilities,
                     suggested_next_step = EXCLUDED.suggested_next_step
             ''', (
                 notice_id,
+                rule_eval.get('score_breakdown', {}).get('include_keywords', 0),
+                (rule_eval.get('score_breakdown', {}).get('preferred_set_aside', 0) + rule_eval.get('score_breakdown', {}).get('preferred_agency', 0)),
+                max(0, 10 + int(rule_eval.get('score_breakdown', {}).get('time_filter', 0))),
+                max(0, 10 - abs(int(rule_eval.get('score_breakdown', {}).get('exclude_penalty', 0)))),
+                max(0, int(rule_eval.get('score_breakdown', {}).get('notice_type_adjustment', 0)) + int(rule_eval.get('score_breakdown', {}).get('preferred_agency', 0))),
                 rule_eval.get('rule_score', 0),
-                recommendation,
+                rule_eval.get('rule_score', 0),
+                json.dumps({
+                    'recommendation': recommendation,
+                    'classification': classification,
+                    'score_breakdown': rule_eval.get('score_breakdown', {}),
+                }),
                 recommendation,
                 score.get('win_probability', ''),
+                win_probability_value,
                 combined_reason,
                 json.dumps(score.get('risks', [])), 
                 json.dumps(score.get('missing_capabilities', [])),
@@ -547,16 +603,46 @@ def process_single_opportunity(r):
                     (RUN_ID, notice_id, recommendation, content_hash, 'no-go-or-watch')
                 )
 
+            proposal_status = 'not_started'
+            if recommendation in {'GO', 'WATCH'}:
+                proposal_status = 'draft_generated'
+
+            submission_status = 'ready_for_review' if classification.get('go_type') in {'GO_BID', 'GO_CAPTURE'} else 'not_submitted'
+            workflow_status = 'READY_TO_SUBMIT' if classification.get('go_type') == 'GO_BID' and recommendation == 'GO' else 'UNDER_REVIEW'
+            if classification.get('go_type') == 'GO_INTEL':
+                workflow_status = 'ARCHIVED'
+                submission_status = 'intel_only'
+            elif classification.get('go_type') == 'NO_GO':
+                workflow_status = 'ARCHIVED'
+                submission_status = 'not_submitted'
+
             cur.execute(
                 '''
                 UPDATE opportunities
                 SET last_processed_at = CURRENT_TIMESTAMP,
                     last_content_hash = %s,
                     last_recommendation = %s,
-                    last_run_id = %s
+                    last_run_id = %s,
+                    go_type = %s,
+                    tier = %s,
+                    effort_level = %s,
+                    workflow_status = %s,
+                    proposal_status = %s,
+                    submission_status = %s
                 WHERE notice_id = %s
                 ''',
-                (content_hash, recommendation, RUN_ID, notice_id)
+                (
+                    content_hash,
+                    recommendation,
+                    RUN_ID,
+                    classification.get('go_type', 'WATCH'),
+                    classification.get('tier', 'OPPORTUNITY'),
+                    classification.get('effort_level', 'low'),
+                    workflow_status,
+                    proposal_status,
+                    submission_status,
+                    notice_id,
+                )
             )
             conn.commit()
 

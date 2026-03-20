@@ -194,6 +194,74 @@ def _extract_deadline(record: Dict[str, Any]) -> Optional[date]:
     return None
 
 
+def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None) -> Dict[str, Any]:
+    notice_type = rule_eval.get('notice_type', 'other')
+    is_past_due = bool(rule_eval.get('is_past_due'))
+    rule_score = int(rule_eval.get('rule_score', 0) or 0)
+    recommendation = (ai_recommendation or '').upper().strip()
+    win_probability = (ai_win_probability or '').strip().lower()
+    disposition = rule_eval.get('rule_disposition', 'reject')
+
+    if disposition == 'watch' or recommendation == 'WATCH':
+        go_type = 'WATCH'
+    elif not rule_eval.get('passes') and not is_past_due:
+        go_type = 'NO_GO'
+    elif is_past_due:
+        if notice_type in {'sources_sought', 'solicitation', 'other'} and rule_score >= 2:
+            go_type = 'GO_INTEL'
+        else:
+            go_type = 'NO_GO'
+    elif notice_type == 'sources_sought':
+        go_type = 'GO_CAPTURE'
+    elif notice_type == 'solicitation' and recommendation in {'GO', 'WATCH', ''}:
+        go_type = 'GO_BID' if recommendation != 'WATCH' else 'WATCH'
+    elif recommendation == 'GO':
+        go_type = 'GO_CAPTURE'
+    elif recommendation == 'WATCH':
+        go_type = 'WATCH'
+    else:
+        go_type = 'NO_GO'
+
+    if go_type == 'GO_BID':
+        if rule_score >= 8 and win_probability == 'high':
+            tier = 'MUST_BID'
+            effort_level = 'high'
+        else:
+            tier = 'FAST_BID'
+            effort_level = 'medium'
+    elif go_type == 'GO_CAPTURE':
+        if rule_score >= 8:
+            tier = 'FAST_BID'
+            effort_level = 'medium'
+        else:
+            tier = 'OPPORTUNITY'
+            effort_level = 'low'
+    elif go_type == 'GO_INTEL':
+        tier = 'OPPORTUNITY'
+        effort_level = 'low'
+    elif go_type == 'WATCH':
+        tier = 'OPPORTUNITY'
+        effort_level = 'low'
+    else:
+        tier = 'ARCHIVE'
+        effort_level = 'low'
+
+    workflow_status = 'DISCOVERED'
+    if go_type in {'GO_BID', 'GO_CAPTURE', 'GO_INTEL'}:
+        workflow_status = 'QUALIFIED'
+    elif go_type == 'WATCH':
+        workflow_status = 'QUALIFIED'
+    elif go_type == 'NO_GO':
+        workflow_status = 'ARCHIVED'
+
+    return {
+        'go_type': go_type,
+        'tier': tier,
+        'effort_level': effort_level,
+        'workflow_status': workflow_status,
+    }
+
+
 def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     rules = load_rules()
     text = _collect_text(record)
