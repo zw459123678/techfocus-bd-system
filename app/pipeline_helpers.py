@@ -7,6 +7,7 @@ import requests
 
 from app.doc_generator import generate_go_docs, write_generated_docs
 from app.proposal_docx import build_proposal_docx
+from app.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
 from app.requirement_extractor import extract_requirements
 from app.workflow import assemble_submission_package
 
@@ -88,7 +89,7 @@ def generate_docs_and_package(
     requirements: Dict,
     folder_name: str,
 ):
-    opportunity_payload = {
+    opportunity_payload = enrich_opportunity_header_fields({
         'title': title,
         'agency': agency,
         'subagency': subagency,
@@ -98,8 +99,8 @@ def generate_docs_and_package(
         'deadline': deadline,
         'url': url,
         'description': description,
-    }
-    docs = generate_go_docs(opportunity_payload, {
+    }, requirements)
+    docs = clean_generated_docs(generate_go_docs(opportunity_payload, {
         'recommendation': recommendation,
         'win_probability': score.get('win_probability', ''),
         'reason': ai_reason,
@@ -108,20 +109,20 @@ def generate_docs_and_package(
         'suggested_next_step': suggested_next_step,
         'classification': classification,
         'requirements': requirements,
-    })
+    }), opportunity_payload)
     written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
     submission_package = assemble_submission_package(
         repo_root,
         {
             'notice_id': notice_id,
-            'title': title,
-            'agency': agency,
-            'subagency': subagency,
-            'office': office,
-            'set_aside': set_aside,
-            'naics_code': naics_code,
-            'deadline': deadline,
-            'url': url,
+            'title': opportunity_payload.get('title', title),
+            'agency': opportunity_payload.get('agency', agency),
+            'subagency': opportunity_payload.get('subagency', subagency),
+            'office': opportunity_payload.get('office', office),
+            'set_aside': opportunity_payload.get('set_aside', set_aside),
+            'naics_code': opportunity_payload.get('naics_code', naics_code),
+            'deadline': opportunity_payload.get('deadline', deadline),
+            'url': opportunity_payload.get('url', url),
         },
         classification,
         docs,
@@ -133,11 +134,12 @@ def generate_docs_and_package(
             repo_root,
             {
                 'notice_id': notice_id,
-                'title': title,
-                'agency': agency,
-                'set_aside': set_aside,
-                'naics_code': naics_code,
-                'url': url,
+                'title': opportunity_payload.get('title', title),
+                'agency': opportunity_payload.get('agency', agency),
+                'set_aside': opportunity_payload.get('set_aside', set_aside),
+                'naics_code': opportunity_payload.get('naics_code', naics_code),
+                'url': opportunity_payload.get('url', url),
+                'office': opportunity_payload.get('office', office),
             },
             docs,
             folder_name,
