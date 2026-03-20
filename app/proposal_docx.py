@@ -10,6 +10,38 @@ def _esc(text: str) -> str:
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
+def _clean_inline_markdown(text: str) -> str:
+    text = (text or '').replace('**', '').replace('__', '')
+    if text.startswith('* '):
+        text = '• ' + text[2:]
+    return text.replace('\t', ' ').strip()
+
+
+def _expand_text_blocks(text: str) -> List[str]:
+    raw = (text or '').replace('\r\n', '\n').replace('\r', '\n')
+    blocks: List[str] = []
+    for chunk in raw.split('\n'):
+        line = _clean_inline_markdown(chunk)
+        if not line:
+            if blocks and blocks[-1] != '':
+                blocks.append('')
+            continue
+        if line.startswith('#'):
+            line = line.lstrip('#').strip()
+        if '* ' in line and not line.startswith('• '):
+            parts = [p.strip() for p in line.split('* ') if p.strip()]
+            if len(parts) > 1:
+                for part in parts:
+                    blocks.append('• ' + part)
+                continue
+        if line.startswith('- '):
+            line = '• ' + line[2:]
+        blocks.append(line)
+    while blocks and blocks[-1] == '':
+        blocks.pop()
+    return blocks
+
+
 def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
     if package_type == 'full_proposal':
         return [
@@ -62,16 +94,18 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     paragraphs = [
         f"Proposal Draft - {opportunity.get('title', '')}",
         f"SAM.gov URL: {opportunity.get('url', '')}",
-        f"Agency: {opportunity.get('agency', '')}",
-        f"Set-Aside: {opportunity.get('set_aside', '')}",
-        f"NAICS: {opportunity.get('naics_code', '')}",
+        f"Agency: {opportunity.get('agency', '') or 'N/A'}",
+        f"Set-Aside: {opportunity.get('set_aside', '') or 'N/A'}",
+        f"NAICS: {opportunity.get('naics_code', '') or 'N/A'}",
         f"Package Type: {package_type}",
         '',
     ]
     for heading, body in _build_section_plan(package_type, docs):
         if not body:
             continue
-        paragraphs.extend([heading, body, ''])
+        paragraphs.append(heading)
+        paragraphs.extend(_expand_text_blocks(body))
+        paragraphs.append('')
 
     body_xml = ''.join(
         f'<w:p><w:r><w:t xml:space="preserve">{_esc(p)}</w:t></w:r></w:p>' if p else '<w:p/>'
