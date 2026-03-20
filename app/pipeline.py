@@ -3,7 +3,6 @@ import requests
 import json
 import fitz
 import psycopg2
-import google.generativeai as genai
 from dotenv import load_dotenv
 import concurrent.futures
 import html
@@ -13,11 +12,13 @@ import subprocess
 import sys
 import hashlib
 from datetime import datetime
+from app.ai_scoring import score_opportunity
 from app.emailing import send_go_package, send_summary_email
 from app.rule_engine import evaluate_record, classify_opportunity
 from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.sam_fetcher import fetch_query_matrix_results
 from app.digest_builder import append_ranked_items, build_summary_lines
+from app.digest_queries import fetch_notable_no_go_rows, fetch_top_go_rows, fetch_top_rule_watch_rows, fetch_top_watch_rows
 from app.email_policy import decide_go_email_action
 from app.workflow_persistence import derive_workflow_state, persist_rule_filtered_result, persist_workflow_state
 from app.pipeline_helpers import (
@@ -40,7 +41,6 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 # Config & Auth
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-genai.configure(api_key=GEMINI_API_KEY)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RUNTIME_PATHS = build_runtime_paths(REPO_ROOT)
@@ -180,50 +180,6 @@ def finalize_run_record(raw_hits, unique_hits):
     cur.close()
     conn.close()
 
-
-def score_opportunity(title, description, pdf_text, rule_context=None):
-    rule_context = rule_context or {}
-    prompt = f"""You are a senior Business Development Manager for an IT Gov Con firm.
-Specialties: Custom Software Development, AI, Data Analytics, Cyber, Cloud, Systems Engineering.
-
-Analyze this Gov Opportunity (Title, Summary, SOW). Give a GO, WATCH, or NO-GO recommendation based on whether it matches our combined TechFocus + Paragon capability base.
-
-Available combined strengths include custom software development, AI/ML, data analytics, cloud, cybersecurity, systems engineering, mission support, information technology, workforce development, compliance/GRC, vCISO-style security support, vulnerability assessments, remediation planning, and security program implementation.
-
-Important strategic judgment rule: full-and-open Space Force / space R&D / space test-and-range opportunities under NAICS 541715, especially around Colorado Springs / Schriever / Peterson and dominated by major incumbents like Leidos, Northrop, Raytheon, or Boeing, should generally be treated as NO-GO unless there is a very specific and credible narrow subcontract wedge. If the opportunity appears to require deep space systems engineering, real space test & range experience, or likely TS/SCI + SAP access beyond current TechFocus positioning, do not mark it GO.
-
-Time filter policy:
-- Past-due solicitations must not be rated GO.
-- Past-due sources sought / RFIs may still be relevant for capture awareness, but should usually be WATCH rather than GO unless there is a compelling reason.
-- If rule context marks the record as past due, respect that heavily.
-
-Use WATCH when the opportunity is relevant enough to monitor or review manually, but not yet strong enough for a confident GO.
-
-TITLE: {title}
-SUMMARY: {description}
-RULE CONTEXT: {json.dumps(rule_context, ensure_ascii=False)}
-SOW / REQUIREMENTS (from attached PDF): {pdf_text[:15000]}
-
-Provide EXACTLY this JSON format (no extra text):
-{{
-  "recommendation": "GO" or "WATCH" or "NO-GO",
-  "win_probability": "High" or "Medium" or "Low",
-  "reason": "Short 2 sentence explanation",
-  "risks": ["Risk 1"],
-  "missing_capabilities": ["Missing 1"],
-  "suggested_next_step": "One concrete next action"
-}}
-"""
-    try:
-        model = genai.GenerativeModel('gemini-2.5-pro')
-        response = model.generate_content(prompt)
-        raw_text = response.text.strip()
-        if raw_text.startswith("```json"): raw_text = raw_text[7:-3].strip()
-        elif raw_text.startswith("```"): raw_text = raw_text[3:-3].strip()
-        return json.loads(raw_text)
-    except Exception as e:
-        print(f"Error calling Gemini: {e}")
-        return None
 
 def process_single_opportunity(r):
     title = r.get('title')
@@ -539,21 +495,7 @@ def process_daily():
     try:
         conn = get_db_conn()
         cur = conn.cursor()
-        cur.execute('''
-            SELECT
-                o.title,
-                o.url,
-                COALESCE(s.reason, ''),
-                COALESCE(s.rule_score, 0),
-                COALESCE(s.win_probability, ''),
-                COALESCE(o.deadline::text, '')
-            FROM opportunities o
-            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-            WHERE s.recommendation = 'GO'
-            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
-            LIMIT 10
-        ''')
-        top_go_rows = cur.fetchall()
+        top_go_rows = fetch_top_go_rows(cur)
         cur.close()
         conn.close()
     except Exception as e:
@@ -565,33 +507,8 @@ def process_daily():
     try:
         conn = get_db_conn()
         cur = conn.cursor()
-        cur.execute('''
-            SELECT
-                o.title,
-                o.url,
-                COALESCE(s.reason, ''),
-                COALESCE(s.rule_score, 0),
-                COALESCE(s.win_probability, ''),
-                COALESCE(o.deadline::text, '')
-            FROM opportunities o
-            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-            WHERE s.recommendation = 'WATCH'
-            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
-            LIMIT 10
-        ''')
-        top_watch_rows = cur.fetchall()
-        cur.execute('''
-            SELECT
-                o.title,
-                o.url,
-                COALESCE(o.deadline::text, ''),
-                o.notice_id
-            FROM opportunities o
-            WHERE o.status = 'Rule-Watch'
-            ORDER BY o.deadline ASC NULLS LAST, o.id DESC
-            LIMIT 10
-        ''')
-        top_rule_watch_rows = cur.fetchall()
+        top_watch_rows = fetch_top_watch_rows(cur)
+        top_rule_watch_rows = fetch_top_rule_watch_rows(cur)
         cur.close()
         conn.close()
     except Exception as e:
@@ -605,15 +522,7 @@ def process_daily():
     try:
         conn = get_db_conn()
         cur = conn.cursor()
-        cur.execute('''
-            SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.rule_score, 0), COALESCE(o.deadline::text, '')
-            FROM opportunities o
-            LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-            WHERE s.recommendation = 'NO-GO'
-            ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
-            LIMIT 25
-        ''')
-        no_go_rows = cur.fetchall()
+        no_go_rows = fetch_notable_no_go_rows(cur)
         cur.close()
         conn.close()
     except Exception as e:

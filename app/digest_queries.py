@@ -1,0 +1,45 @@
+def fetch_top_go_rows(cur):
+    cur.execute('''
+        SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.rule_score, 0), COALESCE(s.win_probability, ''), COALESCE(o.deadline::text, '')
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE s.recommendation = 'GO'
+        ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+        LIMIT 10
+    ''')
+    return cur.fetchall()
+
+
+def fetch_top_watch_rows(cur):
+    cur.execute('''
+        SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.rule_score, 0), COALESCE(s.win_probability, ''), COALESCE(o.deadline::text, '')
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE s.recommendation = 'WATCH'
+        ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+        LIMIT 10
+    ''')
+    return cur.fetchall()
+
+
+def fetch_top_rule_watch_rows(cur):
+    cur.execute('''
+        SELECT o.title, o.url, COALESCE(o.deadline::text, ''), o.notice_id
+        FROM opportunities o
+        WHERE o.status = 'Rule-Watch'
+        ORDER BY o.deadline ASC NULLS LAST, o.id DESC
+        LIMIT 10
+    ''')
+    return cur.fetchall()
+
+
+def fetch_notable_no_go_rows(cur):
+    cur.execute('''
+        SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.rule_score, 0), COALESCE(o.deadline::text, '')
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE s.recommendation = 'NO-GO'
+        ORDER BY COALESCE(s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+        LIMIT 25
+    ''')
+    return cur.fetchall()
