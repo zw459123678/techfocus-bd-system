@@ -8,6 +8,20 @@ from openpyxl.styles import Font
 from app.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
 
 
+def display_go_type(value):
+    mapping = {
+        'GO_BID': 'GO-BID',
+        'GO_CAPTURE': 'GO-CAPTURE',
+        'GO_INTEL': 'GO-INTEL',
+        'NO_GO': 'NO-GO',
+    }
+    return mapping.get(value, value or '')
+
+
+def display_tier(value):
+    return value or ''
+
+
 def parse_jsonish(value):
     try:
         loaded = json.loads(value) if isinstance(value, str) else value
@@ -72,9 +86,9 @@ def main():
                 f.write(f'- **Sub-Agency:** {r[5] or ""}\n')
                 f.write(f'- **Office:** {r[6] or ""}\n')
                 f.write(f'- **Notice Type:** {r[7] or ""}\n')
-                f.write(f'- **Classification:** {(r[8] or "") + " | " + (r[9] or "")}\n')
-                f.write(f'- **GO Type:** {r[8] or ""}\n')
-                f.write(f'- **Tier:** {r[9] or ""}\n')
+                f.write(f'- **Classification:** {display_go_type(r[8])} | {display_tier(r[9])}\n')
+                f.write(f'- **GO Type:** {display_go_type(r[8])}\n')
+                f.write(f'- **Tier:** {display_tier(r[9])}\n')
                 f.write(f'- **Workflow Status:** {r[10] or ""}\n')
                 f.write(f'- **Source Status:** {r[17] or ""}\n')
                 f.write(f'- **Pipeline Status:** {r[18] or ""}\n')
@@ -121,7 +135,7 @@ def main():
     data_rows = []
     for r in rows:
         data_rows.append([
-            r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10],
+            r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], display_go_type(r[8]), display_tier(r[9]), r[10],
             r[11], r[12], r[13], r[14], r[15], r[16], r[17], r[18], r[19], r[20],
             r[21], r[22], r[23], r[24], parse_jsonish(r[25]),
             r[26], r[27], r[28] or 'Pending', r[29] or '', r[30] or '', r[31] or '', r[32] or '', r[33] or '', r[34] or '', r[35] or '', r[36] or '',
@@ -212,7 +226,7 @@ def main():
     for r in rows:
         req = parse_requirements(r[25])
         canonical.append([
-            r[0], r[3], r[4], r[2], r[8], r[9], r[12], r[17], r[18], r[20], req['clearance_required'], req['response_type'], req['incumbent_risk'], req['capability_keywords'], r[26], r[28], r[15]
+            r[0], r[3], r[4], r[2], display_go_type(r[8]), display_tier(r[9]), r[12], r[17], r[18], r[20], req['clearance_required'], req['response_type'], req['incumbent_risk'], req['capability_keywords'], r[26], r[28], r[15]
         ])
 
     workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))
