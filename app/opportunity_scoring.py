@@ -1,6 +1,7 @@
 from typing import Any, Dict
 
 from app.rule_engine import load_rules
+from app.past_performance_router import select_relevant_experience
 
 
 CAPABILITY_KEYWORDS = {
@@ -55,8 +56,9 @@ def _count_capability_hits(text: str) -> int:
     return hits
 
 
-def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None) -> Dict[str, Any]:
+def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None, requirements: Dict[str, Any] = None) -> Dict[str, Any]:
     ai_score = ai_score or {}
+    requirements = requirements or {}
     rules = load_rules()
     weights = rules.get('dimension_weights', {})
     win_policy = rules.get('win_probability_policy', {})
@@ -134,6 +136,23 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         strategic_value += max(1, strategic_max // 5)
     strategic_value = min(strategic_max, strategic_value)
 
+    experience_items = select_relevant_experience({
+        'title': record.get('title', ''),
+        'description': desc,
+        'agency': rule_eval.get('agency') or record.get('department') or '',
+    }, requirements, top_n=3)
+    best_experience_score = max([item.get('score', 0) for item in experience_items] or [0])
+    past_performance_match = min(1.0, best_experience_score / 6.0)
+
+    compliance_feasibility = 0.8
+    clearance_required = str(requirements.get('clearance_required', '') or '').lower()
+    if any(token in clearance_required for token in ['top secret', 'ts/sci', 'sap']):
+        compliance_feasibility = 0.2
+    elif 'secret' in clearance_required:
+        compliance_feasibility = 0.45
+    elif 'public trust' in clearance_required:
+        compliance_feasibility = 0.75
+
     total_score = capability_fit + accessibility + agency_fit + competition_risk + timing_actionability + contract_type_fit + strategic_value
 
     if rule_eval.get('is_past_due') and notice_type == 'solicitation':
@@ -157,6 +176,8 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         'timing_actionability': timing_actionability,
         'contract_type_fit': contract_type_fit,
         'strategic_value': strategic_value,
+        'compliance_feasibility': compliance_feasibility,
+        'past_performance_match': past_performance_match,
         'total_score': total_score,
         'win_probability': ai_score.get('win_probability') or win_probability,
         'win_probability_value': win_probability_value,

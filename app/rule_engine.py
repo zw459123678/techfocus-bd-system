@@ -203,7 +203,25 @@ def _extract_notice_type(record: Dict[str, Any]) -> str:
     ]
     text = ' '.join(_norm(v) for v in fields if _norm(v)).lower()
 
-    if any(token in text for token in ['source sought', 'sources sought', 'rfi', 'request for information']):
+    if any(token in text for token in ['proposers day', 'proposer day']):
+        return 'proposers_day'
+    if any(token in text for token in ['industry day']):
+        return 'industry_day'
+    if any(token in text for token in ['draft rfp', 'draft request for proposal']):
+        return 'draft_rfp'
+    if any(token in text for token in ['open call']):
+        return 'open_call'
+    if any(token in text for token in ['cso', 'commercial solutions opening']):
+        return 'cso'
+    if any(token in text for token in ['ota', 'other transaction', 'other transaction authority']):
+        return 'ota'
+    if any(token in text for token in ['market research']):
+        return 'market_research'
+    if any(token in text for token in ['award notice', 'award', 'intent to award']):
+        return 'award_notice'
+    if any(token in text for token in ['rfi', 'request for information']):
+        return 'rfi'
+    if any(token in text for token in ['source sought', 'sources sought']):
         return 'sources_sought'
     if any(token in text for token in ['solicitation', 'rfp', 'request for proposal', 'rfq', 'request for quote', 'ifb', 'invitation for bid']):
         return 'solicitation'

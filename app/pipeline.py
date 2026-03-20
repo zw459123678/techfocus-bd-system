@@ -15,8 +15,11 @@ import hashlib
 from datetime import datetime
 from app.ai_scoring import score_opportunity
 from app.emailing import send_go_package, send_summary_email
-from app.rule_engine import evaluate_record, classify_opportunity
+from app.rule_engine import evaluate_record, classify_opportunity, load_rules
 from app.opportunity_scoring import score_opportunity_dimensions
+from app.hard_rule_engine import evaluate_hard_rules
+from app.win_probability import compute_win_probability
+from app.classification_policy import classify_with_policy
 from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.sam_fetcher import fetch_query_matrix_results
 from app.digest_builder import append_ranked_items, build_summary_lines
@@ -259,6 +262,8 @@ def process_single_opportunity(r):
         requirements = generate_requirements(title, desc, pdf_text)
         opportunity = update_model_requirements(opportunity, requirements)
 
+        hard_eval = evaluate_hard_rules(r, rule_eval)
+
         # Step 4: Score with AI
         score = score_opportunity(title, desc, pdf_text, {
             'rule_score': rule_eval.get('rule_score', 0),
@@ -267,16 +272,19 @@ def process_single_opportunity(r):
             'deadline_date': rule_eval.get('deadline_date'),
             'is_past_due': rule_eval.get('is_past_due', False),
             'rule_reasons': rule_eval.get('reasons', []),
+            'hard_disposition': hard_eval.get('hard_disposition'),
+            'hard_reasons': hard_eval.get('hard_reasons', []),
             'requirements': requirements,
         })
         
         result = None
         submission_package = None
         if score:
-            score = {**score, **score_opportunity_dimensions(r, rule_eval, score)}
+            score = {**score, **score_opportunity_dimensions(r, rule_eval, score, requirements)}
+            score = {**score, **compute_win_probability(score, load_rules().get('dimension_weights', {}))}
             opportunity = update_model_scoring(opportunity, score)
             recommendation = score.get('recommendation', 'NO-GO')
-            classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''), score)
+            classification = classify_with_policy(rule_eval, hard_eval, score, recommendation)
             opportunity = update_model_classification(opportunity, classification)
             win_probability_value = score.get('win_probability_value') or normalize_win_probability_value(score.get('win_probability', ''))
             rule_reason = '; '.join(rule_eval.get('reasons', []))
