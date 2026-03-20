@@ -1,0 +1,33 @@
+from typing import Dict
+
+
+def build_processing_context(record: Dict, clean_html_text, extract_contact, first_nonempty, normalize_date, evaluate_record):
+    opp_id = record.get('_id')
+    notice_id = record.get('solicitationNumber') or opp_id
+    agency = record.get('department')
+    office = record.get('office')
+    rule_eval = evaluate_record(record)
+    raw_desc = record.get('descriptions', [{}])[0].get('content', '') if record.get('descriptions') else ''
+    desc = clean_html_text(raw_desc)
+    poc_name, poc_email = extract_contact(record)
+    deadline = normalize_date(first_nonempty(record.get('responseDeadLine'), record.get('responseDeadline'), record.get('archiveDate')))
+    posted_date = normalize_date(first_nonempty(record.get('postedDate'), record.get('publishDate')))
+    updated_date = normalize_date(first_nonempty(record.get('modifiedDate'), record.get('lastModifiedDate')))
+    contract_type = first_nonempty(record.get('type'), record.get('noticeType'))
+    place_of_performance = first_nonempty(record.get('placeOfPerformanceText'), record.get('placeOfPerformance'))
+    return {
+        'title': record.get('title'),
+        'opp_id': opp_id,
+        'notice_id': notice_id,
+        'agency': agency,
+        'office': office,
+        'rule_eval': rule_eval,
+        'desc': desc,
+        'poc_name': poc_name,
+        'poc_email': poc_email,
+        'deadline': deadline,
+        'posted_date': posted_date,
+        'updated_date': updated_date,
+        'contract_type': contract_type,
+        'place_of_performance': place_of_performance,
+    }

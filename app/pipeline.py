@@ -34,6 +34,10 @@ from app.score_persistence import persist_score
 from app.opportunity_snapshot import build_opportunity_snapshot
 from app.opportunity_persistence import persist_opportunity
 from app.run_history import persist_run_history
+from app.opportunity_context import build_processing_context
+from app.rule_filter_handler import handle_rule_filtered
+from app.go_email_handler import handle_go_email
+from app.opportunity_result import update_run_stats_for_recommendation
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -182,22 +186,30 @@ def finalize_run_record(raw_hits, unique_hits):
 
 
 def process_single_opportunity(r):
-    title = r.get('title')
     try:
-        opp_id = r.get('_id')
-        notice_id = r.get('solicitationNumber') or opp_id
-        agency = r.get('department')
-        office = r.get('office')
-        rule_eval = evaluate_record(r)
-        raw_desc = r.get('descriptions', [{}])[0].get('content', '') if r.get('descriptions') else ''
-        desc = clean_html_text(raw_desc)
-        poc_name, poc_email = extract_contact(r)
-        deadline = normalize_date(first_nonempty(r.get('responseDeadLine'), r.get('responseDeadline'), r.get('archiveDate')))
-        posted_date = normalize_date(first_nonempty(r.get('postedDate'), r.get('publishDate')))
-        updated_date = normalize_date(first_nonempty(r.get('modifiedDate'), r.get('lastModifiedDate')))
-        contract_type = first_nonempty(r.get('type'), r.get('noticeType'))
-        place_of_performance = first_nonempty(r.get('placeOfPerformanceText'), r.get('placeOfPerformance'))
-        
+        context = build_processing_context(
+            r,
+            clean_html_text,
+            extract_contact,
+            first_nonempty,
+            normalize_date,
+            evaluate_record,
+        )
+        title = context['title']
+        opp_id = context['opp_id']
+        notice_id = context['notice_id']
+        agency = context['agency']
+        office = context['office']
+        rule_eval = context['rule_eval']
+        desc = context['desc']
+        poc_name = context['poc_name']
+        poc_email = context['poc_email']
+        deadline = context['deadline']
+        posted_date = context['posted_date']
+        updated_date = context['updated_date']
+        contract_type = context['contract_type']
+        place_of_performance = context['place_of_performance']
+
         # Open individual connection per thread
         conn = get_db_conn()
         cur = conn.cursor()
@@ -232,37 +244,19 @@ def process_single_opportunity(r):
         conn.commit()
         
         if not rule_eval.get('passes'):
-            disposition = rule_eval.get('rule_disposition')
-            content_hash = compute_content_hash({
-                'title': title,
-                'notice_id': notice_id,
-                'description': desc,
-                'updated_date': posted_date,
-                'deadline': deadline,
-                'set_aside': rule_eval.get('set_aside', ''),
-                'rule_reasons': rule_eval.get('reasons', []),
-                'query_bundle': r.get('_query_bundle', []),
-                'query_set_aside_variant': r.get('_query_set_aside_variant', []),
-            })
-            persist_rule_filtered_result(
+            result = handle_rule_filtered(
                 cur,
-                notice_id,
-                content_hash,
-                'WATCH' if disposition == 'watch' else 'NO-GO',
+                context,
+                r,
                 RUN_ID,
+                RUN_STATS,
+                compute_content_hash,
+                persist_rule_filtered_result,
             )
             conn.commit()
-            if disposition == 'watch':
-                RUN_STATS['watches'] += 1
-                print(f"Rule-watch: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
-                cur.close()
-                conn.close()
-                return ('RULE_WATCH', title, '; '.join(rule_eval.get('reasons', [])), f"https://sam.gov/opp/{opp_id}/view")
-            RUN_STATS['no_gos'] += 1
-            print(f"Rule-rejected: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
             cur.close()
             conn.close()
-            return None
+            return result
 
         # Step 2: Fetch Attachments
         pdf_text, downloaded_files = fetch_attachment_text(opp_id, HEADERS, DOWNLOADS_DIR, extract_pdf_text)
@@ -364,41 +358,24 @@ def process_single_opportunity(r):
                 conn.commit()
 
                 if recommendation == "GO":
-                    should_email, email_reason, is_new_or_upgraded_go, is_material_go_update = decide_go_email_action(
+                    is_new_or_upgraded_go, is_material_go_update = handle_go_email(
+                        cur,
+                        title,
+                        opp_id,
+                        target_dir,
+                        proposal_docx_path,
+                        docs,
+                        ai_reason,
+                        notice_id,
+                        content_hash,
                         existing_recommendation,
                         existing_email_hash,
-                        content_hash,
+                        RUN_ID,
+                        RUN_STATS,
+                        decide_go_email_action,
+                        send_go_package,
+                        persist_run_history,
                     )
-
-                    emailed = False
-                    if should_email:
-                        emailed = send_go_package(
-                            {
-                                'title': title,
-                                'url': f"https://sam.gov/opp/{opp_id}/view",
-                            },
-                            target_dir,
-                            proposal_docx_path,
-                            docs.get('capability_summary', ai_reason),
-                        )
-                        if emailed:
-                            RUN_STATS['go_emails_sent'] += 1
-                            cur.execute(
-                                '''
-                                UPDATE opportunities
-                                SET last_email_sent_at = CURRENT_TIMESTAMP,
-                                    last_email_hash = %s,
-                                    last_email_type = %s
-                                WHERE notice_id = %s
-                                ''',
-                                (content_hash, email_reason, notice_id)
-                            )
-                        else:
-                            RUN_STATS['go_emails_skipped'] += 1
-                    else:
-                        RUN_STATS['go_emails_skipped'] += 1
-
-                    persist_run_history(cur, RUN_ID, notice_id, recommendation, content_hash, emailed, email_reason)
             
             if recommendation != "GO":
                 persist_run_history(cur, RUN_ID, notice_id, recommendation, content_hash, False, 'no-go-or-watch')
@@ -416,19 +393,13 @@ def process_single_opportunity(r):
             )
             conn.commit()
 
-            if recommendation == "GO":
-                RUN_STATS['go_candidates'] += 1
-                if is_new_or_upgraded_go:
-                    RUN_STATS['new_goes'] += 1
-                elif is_material_go_update:
-                    RUN_STATS['updated_goes'] += 1
-                else:
-                    RUN_STATS['unchanged_goes'] += 1
-                result = (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view")
-            elif recommendation == "WATCH":
-                RUN_STATS['watches'] += 1
-            else:
-                RUN_STATS['no_gos'] += 1
+            result = update_run_stats_for_recommendation(
+                RUN_STATS,
+                recommendation,
+                (title, score.get("reason"), f"https://sam.gov/opp/{opp_id}/view"),
+                is_new_or_upgraded_go if recommendation == 'GO' else False,
+                is_material_go_update if recommendation == 'GO' else False,
+            )
 
 
         cur.close()
