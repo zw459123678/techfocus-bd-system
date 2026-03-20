@@ -1,0 +1,223 @@
+import json
+import os
+from datetime import datetime
+from typing import Dict, List, Tuple
+
+from openpyxl import Workbook
+
+
+SUBMISSION_ROOT = os.path.join('outputs', 'submissions')
+
+
+COMPANY_FACTS = {
+    'company_name': 'TechFocus LLC',
+    'president': 'Lijuan Wang',
+    'email': 'maidong1024@gmail.com',
+    'certifications': ['8(a)', 'WOSB'],
+}
+
+
+def select_output_mode(classification: Dict[str, str]) -> Dict[str, str]:
+    go_type = classification.get('go_type')
+    tier = classification.get('tier')
+    if go_type == 'GO_BID':
+        return {
+            'package_type': 'full_proposal' if tier == 'MUST_BID' else 'fast_bid',
+            'review_policy': 'full_review' if tier == 'MUST_BID' else 'partial_review',
+        }
+    if go_type == 'GO_CAPTURE':
+        return {
+            'package_type': 'capture_response',
+            'review_policy': 'partial_review',
+        }
+    if go_type == 'GO_INTEL':
+        return {
+            'package_type': 'intel_only',
+            'review_policy': 'light_review',
+        }
+    return {
+        'package_type': 'archive_only',
+        'review_policy': 'none',
+    }
+
+
+def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Tuple[str, str]:
+    solicitation_number = opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'Unknown'
+    title = opportunity.get('title', '')
+    go_type = classification.get('go_type', '')
+    if go_type == 'GO_CAPTURE':
+        subject = f"Capability Response to {solicitation_number} – TechFocus LLC"
+    else:
+        subject = f"Response to {solicitation_number} – TechFocus LLC"
+
+    lines = [
+        'Hello,',
+        '',
+        f"Attached please find TechFocus LLC's response to {title}.",
+        f"TechFocus LLC is an SBA 8(a) and WOSB federal contractor with capabilities in AI, cybersecurity, data engineering, cloud modernization, and systems engineering.",
+        '',
+        'Included:',
+    ]
+
+    for key in sorted(docs.keys()):
+        lines.append(f"- {key}")
+
+    lines.extend([
+        '',
+        'Please let us know if any additional information is needed.',
+        '',
+        f"Best regards,",
+        COMPANY_FACTS['president'],
+        'President, TechFocus LLC',
+        COMPANY_FACTS['email'],
+    ])
+    return subject, '\n'.join(lines)
+
+
+def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Dict:
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    if not opportunity.get('deadline') and classification.get('go_type') == 'GO_BID':
+        warnings.append('Missing due date for GO_BID opportunity.')
+    if not opportunity.get('agency'):
+        warnings.append('Agency missing.')
+    if not opportunity.get('title'):
+        errors.append('Opportunity title missing.')
+    if not opportunity.get('url'):
+        warnings.append('Opportunity URL missing.')
+    if not opportunity.get('notice_id'):
+        warnings.append('Solicitation / notice identifier missing.')
+
+    required_docs = []
+    package_type = select_output_mode(classification)['package_type']
+    if package_type == 'full_proposal':
+        required_docs = [
+            'executive_summary', 'technical_approach', 'management_approach',
+            'staffing_plan', 'past_performance', 'compliance_matrix', 'submission_email'
+        ]
+    elif package_type == 'fast_bid':
+        required_docs = ['capability_summary', 'technical_response', 'compliance_bullets', 'submission_email']
+    elif package_type == 'capture_response':
+        required_docs = ['sources_sought_draft', 'capability_summary', 'submission_email']
+    elif package_type == 'intel_only':
+        required_docs = ['internal_capture_summary']
+
+    for doc_name in required_docs:
+        if not docs.get(doc_name):
+            warnings.append(f'Missing expected artifact: {doc_name}')
+
+    ok = len(errors) == 0
+    return {
+        'ok': ok,
+        'errors': errors,
+        'warnings': warnings,
+        'review_policy': select_output_mode(classification)['review_policy'],
+        'validated_at': datetime.utcnow().isoformat() + 'Z',
+    }
+
+
+def _write_text(path: str, text: str):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write((text or '').strip() + '\n')
+
+
+def _write_json(path: str, payload: Dict):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+def _write_compliance_matrix_xlsx(path: str, opportunity: Dict, docs: Dict[str, str], classification: Dict):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Compliance Matrix'
+    ws.append(['Requirement ID', 'Category', 'Mandatory', 'Response Status', 'Response Location', 'Notes'])
+    rows = [
+        ['REQ-001', 'general', 'yes', 'covered', 'submission_email', 'Auto-generated baseline entry'],
+        ['REQ-002', 'technical', 'yes', 'covered' if docs.get('technical_approach') or docs.get('technical_response') else 'pending', 'technical_approach', opportunity.get('title', '')],
+        ['REQ-003', 'management', 'no', 'covered' if docs.get('management_approach') else 'pending', 'management_approach', classification.get('go_type', '')],
+    ]
+    for row in rows:
+        ws.append(row)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    wb.save(path)
+
+
+def assemble_submission_package(repo_root: str, opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Dict:
+    notice_id = opportunity.get('notice_id') or 'unknown_notice'
+    base_dir = os.path.join(repo_root, SUBMISSION_ROOT, notice_id)
+    os.makedirs(base_dir, exist_ok=True)
+
+    package_meta = select_output_mode(classification)
+    subject, email_body = build_submission_email(opportunity, classification, docs)
+    docs = dict(docs)
+    docs['submission_email'] = f"Subject: {subject}\n\n{email_body}"
+
+    written_files = []
+    order_map = []
+
+    if package_meta['package_type'] == 'full_proposal':
+        order_map = [
+            ('01_executive_summary.md', docs.get('executive_summary') or docs.get('capability_summary', '')),
+            ('02_technical_response.md', docs.get('technical_approach', '')),
+            ('03_management_approach.md', docs.get('management_approach', '')),
+            ('04_past_performance.md', docs.get('past_performance', '')),
+            ('07_submission_email.txt', docs.get('submission_email', '')),
+        ]
+    elif package_meta['package_type'] == 'fast_bid':
+        order_map = [
+            ('01_capability_summary.md', docs.get('capability_summary', '')),
+            ('02_technical_response.md', docs.get('technical_response', docs.get('sources_sought_draft', ''))),
+            ('03_compliance_bullets.md', docs.get('compliance_bullets', '')),
+            ('07_submission_email.txt', docs.get('submission_email', '')),
+        ]
+    elif package_meta['package_type'] == 'capture_response':
+        order_map = [
+            ('01_sources_sought_response.md', docs.get('sources_sought_draft', '')),
+            ('02_capability_summary.md', docs.get('capability_summary', '')),
+            ('03_teaming_outreach.md', docs.get('teaming_outreach', '')),
+            ('07_submission_email.txt', docs.get('submission_email', '')),
+        ]
+    elif package_meta['package_type'] == 'intel_only':
+        order_map = [
+            ('01_internal_capture_summary.md', docs.get('internal_capture_summary', '')),
+            ('07_submission_email.txt', docs.get('submission_email', '')),
+        ]
+
+    for filename, content in order_map:
+        if content:
+            path = os.path.join(base_dir, filename)
+            _write_text(path, content)
+            written_files.append(path)
+
+    compliance_path = os.path.join(base_dir, '05_compliance_matrix.xlsx')
+    _write_compliance_matrix_xlsx(compliance_path, opportunity, docs, classification)
+    written_files.append(compliance_path)
+
+    validation = run_validation_checks(opportunity, classification, docs)
+    checklist_path = os.path.join(base_dir, 'submission_checklist.json')
+    metadata_path = os.path.join(base_dir, 'metadata.json')
+    _write_json(checklist_path, validation)
+    _write_json(metadata_path, {
+        'opportunity_id': notice_id,
+        'package_type': package_meta['package_type'],
+        'classification': classification,
+        'written_files': written_files,
+        'email_subject': subject,
+        'created_at': datetime.utcnow().isoformat() + 'Z',
+    })
+
+    return {
+        'base_dir': base_dir,
+        'package_type': package_meta['package_type'],
+        'review_policy': package_meta['review_policy'],
+        'email_subject': subject,
+        'email_body': email_body,
+        'validation': validation,
+        'written_files': written_files,
+        'metadata_path': metadata_path,
+        'checklist_path': checklist_path,
+        'compliance_matrix_path': compliance_path,
+    }

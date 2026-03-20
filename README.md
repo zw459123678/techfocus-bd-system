@@ -9,6 +9,7 @@ app/
   emailing.py           # Resend email sending + cleanup
   doc_generator.py      # generated draft documents for GO/WATCH items
   rule_engine.py        # hard filters / rule scoring
+  workflow.py           # proposal routing, packaging, validation, review helpers
   db/
     init_db.py          # schema initialization
     upgrade_db.py       # schema upgrades

@@ -122,7 +122,14 @@ Return EXACTLY valid JSON with keys:
   "sources_sought_draft": "...",
   "capability_summary": "...",
   "teaming_outreach": "...",
-  "internal_capture_summary": "..."
+  "internal_capture_summary": "...",
+  "executive_summary": "...",
+  "technical_approach": "...",
+  "management_approach": "...",
+  "staffing_plan": "...",
+  "past_performance": "...",
+  "technical_response": "...",
+  "compliance_bullets": "..."
 }}
 """
     model = genai.GenerativeModel('gemini-2.5-pro')

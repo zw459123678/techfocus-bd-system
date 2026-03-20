@@ -19,6 +19,7 @@ from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package, send_summary_email
 from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
+from app.workflow import assemble_submission_package
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -413,6 +414,7 @@ def process_single_opportunity(r):
         })
         
         result = None
+        submission_package = None
         if score:
             recommendation = score.get('recommendation', 'NO-GO')
             classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''))
@@ -522,6 +524,7 @@ def process_single_opportunity(r):
                     'risks': score.get('risks', []),
                     'missing_capabilities': score.get('missing_capabilities', []),
                     'suggested_next_step': suggested_next_step,
+                    'classification': classification,
                 })
                 written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
                 for doc_type, path in written_docs:
@@ -530,6 +533,31 @@ def process_single_opportunity(r):
                             '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
                             (notice_id, doc_type, df.read())
                         )
+                conn.commit()
+
+                submission_package = assemble_submission_package(
+                    REPO_ROOT,
+                    {
+                        'notice_id': notice_id,
+                        'title': title,
+                        'agency': agency,
+                        'subagency': r.get('subTier'),
+                        'office': office,
+                        'set_aside': rule_eval.get('set_aside', ''),
+                        'naics_code': rule_eval.get('naics_code', ''),
+                        'deadline': deadline,
+                        'url': f"https://sam.gov/opp/{opp_id}/view",
+                    },
+                    classification,
+                    docs,
+                )
+                for artifact_path in [submission_package.get('metadata_path'), submission_package.get('checklist_path')]:
+                    if artifact_path and os.path.exists(artifact_path):
+                        with open(artifact_path, 'r', encoding='utf-8') as df:
+                            cur.execute(
+                                '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
+                                (notice_id, os.path.basename(artifact_path), df.read())
+                            )
                 conn.commit()
 
                 if recommendation == "GO":
@@ -606,9 +634,13 @@ def process_single_opportunity(r):
             proposal_status = 'not_started'
             if recommendation in {'GO', 'WATCH'}:
                 proposal_status = 'draft_generated'
+                if submission_package and submission_package.get('validation', {}).get('ok'):
+                    proposal_status = 'package_ready'
 
             submission_status = 'ready_for_review' if classification.get('go_type') in {'GO_BID', 'GO_CAPTURE'} else 'not_submitted'
             workflow_status = 'READY_TO_SUBMIT' if classification.get('go_type') == 'GO_BID' and recommendation == 'GO' else 'UNDER_REVIEW'
+            if submission_package and submission_package.get('validation', {}).get('warnings'):
+                workflow_status = 'UNDER_REVIEW'
             if classification.get('go_type') == 'GO_INTEL':
                 workflow_status = 'ARCHIVED'
                 submission_status = 'intel_only'
