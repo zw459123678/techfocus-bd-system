@@ -185,6 +185,8 @@ def upgrade_db():
     ''')
 
     for statement in [
+        "ALTER TABLE opportunities ALTER COLUMN naics_code TYPE TEXT",
+        "ALTER TABLE opportunities ALTER COLUMN set_aside TYPE TEXT",
         "ALTER TABLE opportunities ALTER COLUMN notice_type TYPE TEXT",
         "ALTER TABLE opportunities ALTER COLUMN status TYPE TEXT",
         "ALTER TABLE opportunities ALTER COLUMN go_type TYPE TEXT",
@@ -193,8 +195,10 @@ def upgrade_db():
         "ALTER TABLE opportunities ALTER COLUMN workflow_status TYPE TEXT",
         "ALTER TABLE opportunities ALTER COLUMN proposal_status TYPE TEXT",
         "ALTER TABLE opportunities ALTER COLUMN submission_status TYPE TEXT",
+        "ALTER TABLE opportunity_scores ALTER COLUMN ai_score TYPE TEXT",
         "ALTER TABLE opportunity_scores ALTER COLUMN recommendation TYPE TEXT",
         "ALTER TABLE opportunity_scores ALTER COLUMN win_probability TYPE TEXT",
+        "ALTER TABLE opportunity_run_history ALTER COLUMN recommendation TYPE TEXT",
         "ALTER TABLE workflow_transitions ALTER COLUMN from_status TYPE TEXT",
         "ALTER TABLE workflow_transitions ALTER COLUMN to_status TYPE TEXT",
         "ALTER TABLE opportunity_outcomes ALTER COLUMN outcome_status TYPE TEXT",
