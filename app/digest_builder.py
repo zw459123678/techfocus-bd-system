@@ -72,9 +72,10 @@ def append_ranked_items(lines, title, rows, row_type='scored'):
             lines.append(f'  URL: {url}')
             lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
         else:
-            item_title, url, reason, total_score, win_probability, deadline, fit_score, access_score, agency_fit_score, competition_score, timing_score, contract_type_score, strategic_score, solicitation_number, psc_code, parsed_requirements_json, source_status, pipeline_status = row
+            item_title, url, reason, total_score, win_probability, deadline, fit_score, access_score, agency_fit_score, competition_score, timing_score, contract_type_score, strategic_score, solicitation_number, psc_code, parsed_requirements_json, source_status, pipeline_status, go_type, tier = row
             req = _parse_requirements(parsed_requirements_json)
             lines.append(f'- {item_title}')
+            lines.append(f"  Type/Tier: {go_type or 'N/A'} | {tier or 'N/A'}")
             lines.append(f'  Score: {total_score}/100')
             lines.append(f"  Win Probability: {win_probability or 'N/A'}")
             lines.append(f"  Breakdown: Capability Fit {fit_score}/25 | Accessibility {access_score}/20 | Agency Fit {agency_fit_score}/15 | Competition Risk {competition_score}/10 | Timing/Actionability {timing_score}/10 | Contract Type Fit {contract_type_score}/10 | Strategic Value {strategic_score}/10")

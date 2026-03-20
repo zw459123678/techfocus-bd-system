@@ -72,6 +72,7 @@ def main():
                 f.write(f'- **Sub-Agency:** {r[5] or ""}\n')
                 f.write(f'- **Office:** {r[6] or ""}\n')
                 f.write(f'- **Notice Type:** {r[7] or ""}\n')
+                f.write(f'- **Classification:** {(r[8] or "") + " | " + (r[9] or "")}\n')
                 f.write(f'- **GO Type:** {r[8] or ""}\n')
                 f.write(f'- **Tier:** {r[9] or ""}\n')
                 f.write(f'- **Workflow Status:** {r[10] or ""}\n')
@@ -204,14 +205,14 @@ def main():
         transitions.append(list(row))
 
     canonical = workbook.create_sheet('Canonical_View')
-    canonical_headers = ['Opportunity ID', 'Title', 'Agency', 'Solicitation Number', 'PSC', 'Source Status', 'Pipeline Status', 'Assigned To', 'Clearance Required', 'Response Type', 'Incumbent Risk', 'Capability Keywords', 'Total Score', 'Recommendation', 'URL']
+    canonical_headers = ['Opportunity ID', 'Title', 'Agency', 'Solicitation Number', 'GO Type', 'Tier', 'PSC', 'Source Status', 'Pipeline Status', 'Assigned To', 'Clearance Required', 'Response Type', 'Incumbent Risk', 'Capability Keywords', 'Total Score', 'Recommendation', 'URL']
     canonical.append(canonical_headers)
     for cell in canonical[1]:
         cell.font = Font(bold=True)
     for r in rows:
         req = parse_requirements(r[25])
         canonical.append([
-            r[0], r[3], r[4], r[2], r[12], r[17], r[18], r[20], req['clearance_required'], req['response_type'], req['incumbent_risk'], req['capability_keywords'], r[26], r[28], r[15]
+            r[0], r[3], r[4], r[2], r[8], r[9], r[12], r[17], r[18], r[20], req['clearance_required'], req['response_type'], req['incumbent_risk'], req['capability_keywords'], r[26], r[28], r[15]
         ])
 
     workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))

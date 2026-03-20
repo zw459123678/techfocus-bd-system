@@ -4,7 +4,8 @@ def fetch_top_go_rows(cur):
             o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.total_score, 0), COALESCE(s.win_probability, ''), COALESCE(o.deadline::text, ''),
             COALESCE(s.fit_score, 0), COALESCE(s.access_score, 0), COALESCE(s.agency_fit_score, 0), COALESCE(s.competition_score, 0),
             COALESCE(s.timing_score, 0), COALESCE(s.contract_type_score, 0), COALESCE(s.strategic_score, 0),
-            COALESCE(o.solicitation_number, ''), COALESCE(o.psc_code, ''), COALESCE(o.parsed_requirements_json, ''), COALESCE(o.source_status, ''), COALESCE(o.pipeline_status, '')
+            COALESCE(o.solicitation_number, ''), COALESCE(o.psc_code, ''), COALESCE(o.parsed_requirements_json, ''), COALESCE(o.source_status, ''), COALESCE(o.pipeline_status, ''),
+            COALESCE(o.go_type, ''), COALESCE(o.tier, '')
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
         WHERE s.recommendation = 'GO'
@@ -20,7 +21,8 @@ def fetch_top_watch_rows(cur):
             o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.total_score, 0), COALESCE(s.win_probability, ''), COALESCE(o.deadline::text, ''),
             COALESCE(s.fit_score, 0), COALESCE(s.access_score, 0), COALESCE(s.agency_fit_score, 0), COALESCE(s.competition_score, 0),
             COALESCE(s.timing_score, 0), COALESCE(s.contract_type_score, 0), COALESCE(s.strategic_score, 0),
-            COALESCE(o.solicitation_number, ''), COALESCE(o.psc_code, ''), COALESCE(o.parsed_requirements_json, ''), COALESCE(o.source_status, ''), COALESCE(o.pipeline_status, '')
+            COALESCE(o.solicitation_number, ''), COALESCE(o.psc_code, ''), COALESCE(o.parsed_requirements_json, ''), COALESCE(o.source_status, ''), COALESCE(o.pipeline_status, ''),
+            COALESCE(o.go_type, ''), COALESCE(o.tier, '')
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
         WHERE s.recommendation = 'WATCH'
