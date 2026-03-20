@@ -155,6 +155,7 @@ def update_model_classification(opportunity: Dict[str, Any], classification: Dic
         'tier': classification.get('tier', 'OPPORTUNITY'),
         'go_type': classification.get('go_type', 'WATCH'),
         'effort_level': classification.get('effort_level', 'low'),
+        'classification_basis': classification.get('classification_basis', {}),
     }
     return opportunity
 

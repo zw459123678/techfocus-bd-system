@@ -194,43 +194,64 @@ def _extract_deadline(record: Dict[str, Any]) -> Optional[date]:
     return None
 
 
-def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None) -> Dict[str, Any]:
+def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    score = score or {}
     notice_type = rule_eval.get('notice_type', 'other')
     is_past_due = bool(rule_eval.get('is_past_due'))
     rule_score = int(rule_eval.get('rule_score', 0) or 0)
+    total_score = int(score.get('total_score', 0) or 0)
+    competition_risk = int(score.get('competition_risk', 0) or 0)
+    timing_actionability = int(score.get('timing_actionability', 0) or 0)
+    strategic_value = int(score.get('strategic_value', 0) or 0)
     recommendation = (ai_recommendation or '').upper().strip()
     win_probability = (ai_win_probability or '').strip().lower()
     disposition = rule_eval.get('rule_disposition', 'reject')
 
-    if disposition == 'watch' or recommendation == 'WATCH':
+    if disposition == 'watch':
         go_type = 'WATCH'
     elif not rule_eval.get('passes') and not is_past_due:
         go_type = 'NO_GO'
     elif is_past_due:
-        if notice_type in {'sources_sought', 'solicitation', 'other'} and rule_score >= 2:
+        if notice_type == 'sources_sought' and total_score >= 60:
             go_type = 'GO_INTEL'
         else:
             go_type = 'NO_GO'
-    elif notice_type == 'sources_sought':
-        go_type = 'GO_CAPTURE'
-    elif notice_type == 'solicitation' and recommendation in {'GO', 'WATCH', ''}:
-        go_type = 'GO_BID' if recommendation != 'WATCH' else 'WATCH'
-    elif recommendation == 'GO':
-        go_type = 'GO_CAPTURE'
-    elif recommendation == 'WATCH':
-        go_type = 'WATCH'
-    else:
+    elif recommendation == 'NO-GO':
         go_type = 'NO_GO'
+    elif notice_type == 'solicitation':
+        if recommendation == 'GO' and total_score >= 75 and timing_actionability >= 6:
+            go_type = 'GO_BID'
+        elif total_score >= 60:
+            go_type = 'WATCH'
+        else:
+            go_type = 'NO_GO'
+    elif notice_type == 'sources_sought':
+        if recommendation == 'GO' and total_score >= 70:
+            go_type = 'GO_CAPTURE'
+        elif total_score >= 55:
+            go_type = 'GO_INTEL'
+        else:
+            go_type = 'WATCH'
+    else:
+        if recommendation == 'GO' and total_score >= 72:
+            go_type = 'GO_CAPTURE'
+        elif total_score >= 58 or recommendation == 'WATCH':
+            go_type = 'WATCH'
+        else:
+            go_type = 'NO_GO'
 
     if go_type == 'GO_BID':
-        if rule_score >= 8 and win_probability == 'high':
+        if total_score >= 85 and win_probability == 'high' and competition_risk >= 6 and timing_actionability >= 7:
             tier = 'MUST_BID'
             effort_level = 'high'
-        else:
+        elif total_score >= 75:
             tier = 'FAST_BID'
             effort_level = 'medium'
+        else:
+            tier = 'OPPORTUNITY'
+            effort_level = 'medium'
     elif go_type == 'GO_CAPTURE':
-        if rule_score >= 8:
+        if total_score >= 82 or (strategic_value >= 8 and total_score >= 72):
             tier = 'FAST_BID'
             effort_level = 'medium'
         else:
@@ -247,9 +268,7 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
         effort_level = 'low'
 
     workflow_status = 'DISCOVERED'
-    if go_type in {'GO_BID', 'GO_CAPTURE', 'GO_INTEL'}:
-        workflow_status = 'QUALIFIED'
-    elif go_type == 'WATCH':
+    if go_type in {'GO_BID', 'GO_CAPTURE', 'GO_INTEL', 'WATCH'}:
         workflow_status = 'QUALIFIED'
     elif go_type == 'NO_GO':
         workflow_status = 'ARCHIVED'
@@ -259,6 +278,17 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
         'tier': tier,
         'effort_level': effort_level,
         'workflow_status': workflow_status,
+        'classification_basis': {
+            'total_score': total_score,
+            'rule_score': rule_score,
+            'competition_risk': competition_risk,
+            'timing_actionability': timing_actionability,
+            'strategic_value': strategic_value,
+            'notice_type': notice_type,
+            'is_past_due': is_past_due,
+            'recommendation': recommendation,
+            'win_probability': win_probability,
+        },
     }
 
 

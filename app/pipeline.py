@@ -276,7 +276,7 @@ def process_single_opportunity(r):
             score = {**score, **score_opportunity_dimensions(r, rule_eval, score)}
             opportunity = update_model_scoring(opportunity, score)
             recommendation = score.get('recommendation', 'NO-GO')
-            classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''))
+            classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''), score)
             opportunity = update_model_classification(opportunity, classification)
             win_probability_value = score.get('win_probability_value') or normalize_win_probability_value(score.get('win_probability', ''))
             rule_reason = '; '.join(rule_eval.get('reasons', []))

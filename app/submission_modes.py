@@ -15,6 +15,7 @@ def determine_submission_mode(classification: Dict, validation: Dict = None, rec
     validation = validation or {}
     go_type = classification.get('go_type', '')
     tier = classification.get('tier', '')
+    effort_level = classification.get('effort_level', '')
     rec = (recommendation or '').upper().strip()
 
     if go_type == 'GO_INTEL':
@@ -25,12 +26,16 @@ def determine_submission_mode(classification: Dict, validation: Dict = None, rec
         return 'DRAFT_ONLY'
     if validation.get('errors'):
         return 'DRAFT_ONLY'
+    if go_type == 'WATCH':
+        return 'READY_FOR_REVIEW'
+    if tier == 'MUST_BID':
+        return 'READY_FOR_REVIEW'
     if validation.get('warnings'):
         return 'READY_FOR_REVIEW'
-    if go_type in {'GO_BID', 'GO_CAPTURE'}:
-        if tier == 'MUST_BID':
-            return 'READY_FOR_REVIEW'
-        return 'READY_TO_SEND'
+    if go_type == 'GO_BID':
+        return 'READY_TO_SEND' if effort_level in {'medium', 'low'} else 'READY_FOR_REVIEW'
+    if go_type == 'GO_CAPTURE':
+        return 'READY_FOR_REVIEW'
     return 'READY_FOR_REVIEW'
 
 
