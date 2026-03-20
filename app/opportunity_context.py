@@ -1,5 +1,7 @@
 from typing import Dict
 
+from app.opportunity_model import build_opportunity_model, build_snapshot_from_model
+
 
 def build_processing_context(record: Dict, clean_html_text, extract_contact, first_nonempty, normalize_date, evaluate_record):
     opp_id = record.get('_id')
@@ -15,6 +17,19 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
     updated_date = normalize_date(first_nonempty(record.get('modifiedDate'), record.get('lastModifiedDate')))
     contract_type = first_nonempty(record.get('type'), record.get('noticeType'))
     place_of_performance = first_nonempty(record.get('placeOfPerformanceText'), record.get('placeOfPerformance'))
+    opportunity = build_opportunity_model(
+        record,
+        rule_eval,
+        raw_desc,
+        desc,
+        poc_name,
+        poc_email,
+        deadline,
+        posted_date,
+        updated_date,
+        contract_type,
+        place_of_performance,
+    )
     return {
         'title': record.get('title'),
         'opp_id': opp_id,
@@ -22,6 +37,7 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         'agency': agency,
         'office': office,
         'rule_eval': rule_eval,
+        'raw_desc': raw_desc,
         'desc': desc,
         'poc_name': poc_name,
         'poc_email': poc_email,
@@ -30,4 +46,6 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         'updated_date': updated_date,
         'contract_type': contract_type,
         'place_of_performance': place_of_performance,
+        'opportunity': opportunity,
+        'snapshot': build_snapshot_from_model(opportunity),
     }

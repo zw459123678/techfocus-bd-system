@@ -10,23 +10,30 @@ from app.requirement_extractor import extract_requirements
 from app.workflow import assemble_submission_package
 
 
-def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str]]:
+def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str], List[Dict]]:
     res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
     attach_res = requests.get(res_url, headers=headers, verify=False)
     pdf_text = ''
     downloaded_files: List[str] = []
+    attachments: List[Dict] = []
     if attach_res.status_code != 200:
-        return pdf_text, downloaded_files
+        return pdf_text, downloaded_files, attachments
 
     data = attach_res.json()
     lists = data.get('_embedded', {}).get('opportunityAttachmentList', [])
     for lst in lists:
         for att in lst.get('attachments', []):
-            if att.get('mimeType') != '.pdf':
-                continue
             res_id = att.get('resourceId')
             name = att.get('name')
-            down_url = f"https://sam.gov/api/prod/opps/v3/opportunities/resources/files/{res_id}/download"
+            down_url = f"https://sam.gov/api/prod/opps/v3/opportunities/resources/files/{res_id}/download" if res_id else ''
+            attachments.append({
+                'name': name,
+                'url': down_url,
+                'mime_type': att.get('mimeType'),
+                'resource_id': res_id,
+            })
+            if att.get('mimeType') != '.pdf':
+                continue
             pdf_req = requests.get(down_url, headers={'User-Agent': headers['User-Agent'], 'Accept': '*/*'}, verify=False)
             if pdf_req.status_code == 200:
                 path = os.path.join(downloads_dir, f"{opp_id}_{name}")
@@ -34,7 +41,7 @@ def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extrac
                     f.write(pdf_req.content)
                 pdf_text += extract_pdf_text_func(path) + '\n\n'
                 downloaded_files.append(path)
-    return pdf_text, downloaded_files
+    return pdf_text, downloaded_files, attachments
 
 
 def move_downloaded_files(downloaded_files: List[str], target_dir: str):

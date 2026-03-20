@@ -47,6 +47,14 @@ def extract_requirements(title: str, description: str, pdf_text: str) -> Dict:
     clearances = extract_keyword_matches(lower, KEYWORD_BUCKETS['clearance_required'])
     response_types = extract_keyword_matches(lower, KEYWORD_BUCKETS['response_type'])
 
+    incumbent_risk = ''
+    if any(token in lower for token in ['incumbent', 'follow-on', 'bridge', 'existing contractor']):
+        incumbent_risk = 'high'
+    elif any(token in lower for token in ['enterprise', 'multiple award', 'seaport', 'gwac', 'full and open']):
+        incumbent_risk = 'medium'
+    else:
+        incumbent_risk = 'low'
+
     requirement_lines = []
     for sentence in sentences[:120]:
         s = sentence.lower()
@@ -57,6 +65,7 @@ def extract_requirements(title: str, description: str, pdf_text: str) -> Dict:
         'capability_keywords': capability_keywords[:20],
         'clearance_required': clearances[0] if clearances else '',
         'contract_type': contract_types[0] if contract_types else '',
+        'incumbent_risk': incumbent_risk,
         'response_type': response_types[0] if response_types else '',
         'requirement_lines': requirement_lines[:25],
         'requirement_parse_confidence': min(1.0, 0.25 + (len(requirement_lines[:10]) * 0.05)),

@@ -37,6 +37,7 @@ from app.opportunity_snapshot import build_opportunity_snapshot
 from app.opportunity_persistence import persist_opportunity
 from app.run_history import persist_run_history
 from app.opportunity_context import build_processing_context
+from app.opportunity_model import update_model_attachments, update_model_classification, update_model_requirements, update_model_scoring, update_model_workflow, write_canonical_opportunity_json
 from app.rule_filter_handler import handle_rule_filtered
 from app.go_email_handler import handle_go_email
 from app.opportunity_result import update_run_stats_for_recommendation
@@ -204,6 +205,8 @@ def process_single_opportunity(r):
         office = context['office']
         rule_eval = context['rule_eval']
         desc = context['desc']
+        opportunity = context['opportunity']
+        snapshot = context['snapshot']
         poc_name = context['poc_name']
         poc_email = context['poc_email']
         deadline = context['deadline']
@@ -229,19 +232,7 @@ def process_single_opportunity(r):
         print(f"Processing: {title}")
 
         initial_classification = classify_opportunity(rule_eval)
-        snapshot = build_opportunity_snapshot(
-            r,
-            rule_eval,
-            desc,
-            poc_name,
-            poc_email,
-            deadline,
-            posted_date,
-            updated_date,
-            contract_type,
-            place_of_performance,
-            opp_id,
-        )
+        opportunity = update_model_classification(opportunity, initial_classification)
         persist_opportunity(cur, snapshot, initial_classification, RUN_ID)
         conn.commit()
         
@@ -261,10 +252,12 @@ def process_single_opportunity(r):
             return result
 
         # Step 2: Fetch Attachments
-        pdf_text, downloaded_files = fetch_attachment_text(opp_id, HEADERS, DOWNLOADS_DIR, extract_pdf_text)
+        pdf_text, downloaded_files, attachments = fetch_attachment_text(opp_id, HEADERS, DOWNLOADS_DIR, extract_pdf_text)
+        opportunity = update_model_attachments(opportunity, attachments)
 
         # Step 3: Extract requirements
         requirements = generate_requirements(title, desc, pdf_text)
+        opportunity = update_model_requirements(opportunity, requirements)
 
         # Step 4: Score with AI
         score = score_opportunity(title, desc, pdf_text, {
@@ -281,8 +274,10 @@ def process_single_opportunity(r):
         submission_package = None
         if score:
             score = {**score, **score_opportunity_dimensions(r, rule_eval, score)}
+            opportunity = update_model_scoring(opportunity, score)
             recommendation = score.get('recommendation', 'NO-GO')
             classification = classify_opportunity(rule_eval, recommendation, score.get('win_probability', ''))
+            opportunity = update_model_classification(opportunity, classification)
             win_probability_value = score.get('win_probability_value') or normalize_win_probability_value(score.get('win_probability', ''))
             rule_reason = '; '.join(rule_eval.get('reasons', []))
             ai_reason = score.get('reason', '')
@@ -394,6 +389,8 @@ def process_single_opportunity(r):
                 derived_state,
                 existing_workflow_status,
             )
+            opportunity = update_model_workflow(opportunity, {**derived_state, 'workflow_status': workflow_status})
+            write_canonical_opportunity_json(os.path.join(target_dir, 'opportunity.json'), opportunity)
             conn.commit()
 
             result = update_run_stats_for_recommendation(
