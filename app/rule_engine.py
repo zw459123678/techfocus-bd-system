@@ -47,6 +47,23 @@ _DEFAULT_RULES = {
         'past_due_other_penalty': 2,
         'past_due_solicitation_penalty': 100,
     },
+    'classification_policy': {
+        'past_due_sources_sought_go_intel_min': 60,
+        'solicitation_go_bid_min': 75,
+        'solicitation_watch_min': 60,
+        'solicitation_min_timing_for_go_bid': 6,
+        'sources_sought_go_capture_min': 64,
+        'sources_sought_go_intel_min': 52,
+        'other_go_capture_min': 72,
+        'other_watch_min': 58,
+        'must_bid_min_total_score': 85,
+        'must_bid_min_competition_risk': 6,
+        'must_bid_min_timing': 7,
+        'fast_bid_go_bid_min': 75,
+        'fast_bid_go_capture_min': 82,
+        'strategic_capture_min': 72,
+        'strategic_capture_min_value': 8,
+    },
 }
 
 
@@ -196,6 +213,7 @@ def _extract_deadline(record: Dict[str, Any]) -> Optional[date]:
 
 def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     score = score or {}
+    policy = load_rules().get('classification_policy', {})
     notice_type = rule_eval.get('notice_type', 'other')
     is_past_due = bool(rule_eval.get('is_past_due'))
     rule_score = int(rule_eval.get('rule_score', 0) or 0)
@@ -212,46 +230,46 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
     elif not rule_eval.get('passes') and not is_past_due:
         go_type = 'NO_GO'
     elif is_past_due:
-        if notice_type == 'sources_sought' and total_score >= 60:
+        if notice_type == 'sources_sought' and total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)):
             go_type = 'GO_INTEL'
         else:
             go_type = 'NO_GO'
     elif recommendation == 'NO-GO':
         go_type = 'NO_GO'
     elif notice_type == 'solicitation':
-        if recommendation == 'GO' and total_score >= 75 and timing_actionability >= 6:
+        if recommendation == 'GO' and total_score >= int(policy.get('solicitation_go_bid_min', 75)) and timing_actionability >= int(policy.get('solicitation_min_timing_for_go_bid', 6)):
             go_type = 'GO_BID'
-        elif total_score >= 60:
+        elif total_score >= int(policy.get('solicitation_watch_min', 60)):
             go_type = 'WATCH'
         else:
             go_type = 'NO_GO'
     elif notice_type == 'sources_sought':
-        if recommendation == 'GO' and total_score >= 64:
+        if recommendation == 'GO' and total_score >= int(policy.get('sources_sought_go_capture_min', 64)):
             go_type = 'GO_CAPTURE'
-        elif total_score >= 52:
+        elif total_score >= int(policy.get('sources_sought_go_intel_min', 52)):
             go_type = 'GO_INTEL'
         else:
             go_type = 'WATCH'
     else:
-        if recommendation == 'GO' and total_score >= 72:
+        if recommendation == 'GO' and total_score >= int(policy.get('other_go_capture_min', 72)):
             go_type = 'GO_CAPTURE'
-        elif total_score >= 58 or recommendation == 'WATCH':
+        elif total_score >= int(policy.get('other_watch_min', 58)) or recommendation == 'WATCH':
             go_type = 'WATCH'
         else:
             go_type = 'NO_GO'
 
     if go_type == 'GO_BID':
-        if total_score >= 85 and win_probability == 'high' and competition_risk >= 6 and timing_actionability >= 7:
+        if total_score >= int(policy.get('must_bid_min_total_score', 85)) and win_probability == 'high' and competition_risk >= int(policy.get('must_bid_min_competition_risk', 6)) and timing_actionability >= int(policy.get('must_bid_min_timing', 7)):
             tier = 'MUST_BID'
             effort_level = 'high'
-        elif total_score >= 75:
+        elif total_score >= int(policy.get('fast_bid_go_bid_min', 75)):
             tier = 'FAST_BID'
             effort_level = 'medium'
         else:
             tier = 'OPPORTUNITY'
             effort_level = 'medium'
     elif go_type == 'GO_CAPTURE':
-        if total_score >= 82 or (strategic_value >= 8 and total_score >= 72):
+        if total_score >= int(policy.get('fast_bid_go_capture_min', 82)) or (strategic_value >= int(policy.get('strategic_capture_min_value', 8)) and total_score >= int(policy.get('strategic_capture_min', 72))):
             tier = 'FAST_BID'
             effort_level = 'medium'
         else:
