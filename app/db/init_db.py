@@ -140,6 +140,34 @@ def init_db():
         )
     ''')
 
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS workflow_transitions (
+            id SERIAL PRIMARY KEY,
+            notice_id VARCHAR(255),
+            from_status VARCHAR(50),
+            to_status VARCHAR(50),
+            reason TEXT,
+            actor VARCHAR(100) DEFAULT 'system',
+            transitioned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS opportunity_outcomes (
+            id SERIAL PRIMARY KEY,
+            notice_id VARCHAR(255),
+            outcome_status VARCHAR(50),
+            submission_type VARCHAR(100),
+            response_received BOOLEAN DEFAULT FALSE,
+            shortlisted BOOLEAN DEFAULT FALSE,
+            estimated_value TEXT,
+            failure_reason VARCHAR(100),
+            agency_feedback TEXT,
+            notes TEXT,
+            logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
     conn.commit()
     cur.close()
     conn.close()

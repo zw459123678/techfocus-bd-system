@@ -19,6 +19,7 @@ scripts/
   init_db.py            # entrypoint to initialize DB
   upgrade_db.py         # entrypoint to upgrade DB
   send_test_email.py    # send one sample GO email
+  log_outcome.py        # log win/loss/outcome feedback into the system
   ...                   # legacy helper scripts moved here
 tests/                  # test / debug scripts
 docs/                   # architecture notes

@@ -20,6 +20,7 @@ from app.emailing import send_go_package, send_summary_email
 from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
 from app.workflow import assemble_submission_package
+from app.state_machine import can_transition
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -262,13 +263,14 @@ def process_single_opportunity(r):
         cur = conn.cursor()
 
         cur.execute(
-            "SELECT last_content_hash, last_email_hash, last_recommendation FROM opportunities WHERE notice_id = %s",
+            "SELECT last_content_hash, last_email_hash, last_recommendation, workflow_status FROM opportunities WHERE notice_id = %s",
             (notice_id,)
         )
         existing_row = cur.fetchone()
         existing_content_hash = existing_row[0] if existing_row else None
         existing_email_hash = existing_row[1] if existing_row else None
         existing_recommendation = existing_row[2] if existing_row else None
+        existing_workflow_status = existing_row[3] if existing_row else 'DISCOVERED'
 
         print(f"Processing: {title}")
         
@@ -648,6 +650,9 @@ def process_single_opportunity(r):
                 workflow_status = 'ARCHIVED'
                 submission_status = 'not_submitted'
 
+            if not can_transition(existing_workflow_status, workflow_status):
+                workflow_status = existing_workflow_status or workflow_status
+
             cur.execute(
                 '''
                 UPDATE opportunities
@@ -676,6 +681,14 @@ def process_single_opportunity(r):
                     notice_id,
                 )
             )
+            if (existing_workflow_status or 'DISCOVERED') != workflow_status:
+                cur.execute(
+                    '''
+                    INSERT INTO workflow_transitions (notice_id, from_status, to_status, reason, actor)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ''',
+                    (notice_id, existing_workflow_status or 'DISCOVERED', workflow_status, 'pipeline-auto-update', 'system')
+                )
             conn.commit()
 
             if recommendation == "GO":

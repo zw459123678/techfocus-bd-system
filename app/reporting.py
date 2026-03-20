@@ -3,6 +3,7 @@ import os
 
 import psycopg2
 from openpyxl import Workbook
+from openpyxl.styles import Font
 
 
 def parse_jsonish(value):
@@ -109,6 +110,76 @@ def main():
     sheet.append(headers)
     for row in data_rows:
         sheet.append(row)
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+
+    dashboard = workbook.create_sheet('Dashboard')
+    dashboard.append(['Metric', 'Value'])
+    for cell in dashboard[1]:
+        cell.font = Font(bold=True)
+
+    cur.execute("SELECT COUNT(*) FROM opportunities")
+    total_opps = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_BID'")
+    go_bid_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_CAPTURE'")
+    go_capture_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE tier = 'MUST_BID'")
+    must_bid_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE tier = 'FAST_BID'")
+    fast_bid_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE deadline IS NOT NULL AND deadline <= CURRENT_DATE + INTERVAL '7 days'")
+    due_next_7 = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM generated_docs WHERE created_at::date = CURRENT_DATE")
+    docs_today = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'submitted'")
+    submitted_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'WON'")
+    won_count = cur.fetchone()[0]
+    cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'LOST'")
+    lost_count = cur.fetchone()[0]
+
+    dashboard_rows = [
+        ['Total opportunities', total_opps],
+        ['GO_BID count', go_bid_count],
+        ['GO_CAPTURE count', go_capture_count],
+        ['MUST_BID count', must_bid_count],
+        ['FAST_BID count', fast_bid_count],
+        ['Due in next 7 days', due_next_7],
+        ['Proposals generated today', docs_today],
+        ['Submissions tracked', submitted_count],
+        ['Wins logged', won_count],
+        ['Losses logged', lost_count],
+    ]
+    for row in dashboard_rows:
+        dashboard.append(row)
+
+    outcomes = workbook.create_sheet('Outcomes')
+    outcomes_headers = ['Notice ID', 'Outcome Status', 'Submission Type', 'Response Received', 'Shortlisted', 'Estimated Value', 'Failure Reason', 'Agency Feedback', 'Notes', 'Logged At']
+    outcomes.append(outcomes_headers)
+    for cell in outcomes[1]:
+        cell.font = Font(bold=True)
+    cur.execute('''
+        SELECT notice_id, outcome_status, submission_type, response_received, shortlisted, estimated_value, failure_reason, agency_feedback, notes, logged_at
+        FROM opportunity_outcomes
+        ORDER BY logged_at DESC
+    ''')
+    for row in cur.fetchall():
+        outcomes.append(list(row))
+
+    transitions = workbook.create_sheet('Workflow_Transitions')
+    transition_headers = ['Notice ID', 'From Status', 'To Status', 'Reason', 'Actor', 'Transitioned At']
+    transitions.append(transition_headers)
+    for cell in transitions[1]:
+        cell.font = Font(bold=True)
+    cur.execute('''
+        SELECT notice_id, from_status, to_status, reason, actor, transitioned_at
+        FROM workflow_transitions
+        ORDER BY transitioned_at DESC
+    ''')
+    for row in cur.fetchall():
+        transitions.append(list(row))
+
     workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))
 
     cur.close()
