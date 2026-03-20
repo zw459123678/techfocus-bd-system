@@ -151,6 +151,18 @@ def main():
     for cell in sheet[1]:
         cell.font = Font(bold=True)
 
+    review_queue = workbook.create_sheet('Review_Queue')
+    review_headers = ['Title', 'Agency', 'GO Type', 'Tier', 'Workflow Status', 'Submission Status', 'Deadline', 'URL', 'Recommendation', 'Total Score']
+    review_queue.append(review_headers)
+    for cell in review_queue[1]:
+        cell.font = Font(bold=True)
+    review_rows = list(fetch_review_queue(cur))
+    if review_rows:
+        for row in review_rows:
+            review_queue.append(list(row))
+    else:
+        review_queue.append(['No rows currently in ready_for_review state. This queue is for opportunities that should be reviewed by a human before sending or further pursuit.'] + [''] * (len(review_headers) - 1))
+
     dashboard = workbook.create_sheet('Dashboard')
     dashboard.append(['Metric', 'Value'])
     for cell in dashboard[1]:
@@ -191,32 +203,36 @@ def main():
     outcomes.append(outcomes_headers)
     for cell in outcomes[1]:
         cell.font = Font(bold=True)
-    for row in fetch_outcomes(cur):
-        outcomes.append(list(row))
-
-    review_queue = workbook.create_sheet('Review_Queue')
-    review_headers = ['Title', 'Agency', 'GO Type', 'Tier', 'Workflow Status', 'Submission Status', 'Deadline', 'URL', 'Recommendation', 'Total Score']
-    review_queue.append(review_headers)
-    for cell in review_queue[1]:
-        cell.font = Font(bold=True)
-    for row in fetch_review_queue(cur):
-        review_queue.append(list(row))
+    outcome_rows = list(fetch_outcomes(cur))
+    if outcome_rows:
+        for row in outcome_rows:
+            outcomes.append(list(row))
+    else:
+        outcomes.append(['No outcomes logged yet. This sheet will populate when wins/losses or post-submission outcomes are recorded.'] + [''] * (len(outcomes_headers) - 1))
 
     ready_to_send = workbook.create_sheet('Ready_To_Send')
     send_headers = ['Title', 'Agency', 'GO Type', 'Tier', 'Workflow Status', 'Submission Status', 'Deadline', 'URL', 'Recommendation', 'Total Score']
     ready_to_send.append(send_headers)
     for cell in ready_to_send[1]:
         cell.font = Font(bold=True)
-    for row in fetch_ready_to_send(cur):
-        ready_to_send.append(list(row))
+    ready_rows = list(fetch_ready_to_send(cur))
+    if ready_rows:
+        for row in ready_rows:
+            ready_to_send.append(list(row))
+    else:
+        ready_to_send.append(['No rows currently in ready_to_send state. This sheet is for opportunities cleared for outbound submission or send-ready action.'] + [''] * (len(send_headers) - 1))
 
     transitions = workbook.create_sheet('Workflow_Transitions')
     transition_headers = ['Notice ID', 'From Status', 'To Status', 'Reason', 'Actor', 'Transitioned At']
     transitions.append(transition_headers)
     for cell in transitions[1]:
         cell.font = Font(bold=True)
-    for row in fetch_transitions(cur):
-        transitions.append(list(row))
+    transition_rows = list(fetch_transitions(cur))
+    if transition_rows:
+        for row in transition_rows:
+            transitions.append(list(row))
+    else:
+        transitions.append(['No workflow transitions logged yet. This sheet records status changes over time.'] + [''] * (len(transition_headers) - 1))
 
     canonical = workbook.create_sheet('Canonical_View')
     canonical_headers = ['Opportunity ID', 'Title', 'Agency', 'Solicitation Number', 'GO Type', 'Tier', 'PSC', 'Source Status', 'Pipeline Status', 'Assigned To', 'Clearance Required', 'Response Type', 'Incumbent Risk', 'Capability Keywords', 'Total Score', 'Recommendation', 'URL']
