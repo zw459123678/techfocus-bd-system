@@ -1,7 +1,8 @@
 import json
 import os
 import re
-from typing import Any, Dict, List
+from datetime import date, datetime, timezone
+from typing import Any, Dict, List, Optional
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
@@ -41,6 +42,10 @@ _DEFAULT_RULES = {
         'exclude_penalty': 5,
         'minimum_pass_score': 2,
         'watch_score_floor': 1,
+        'sources_sought_bonus': 1,
+        'past_due_sources_sought_penalty': 1,
+        'past_due_other_penalty': 2,
+        'past_due_solicitation_penalty': 100,
     },
 }
 
@@ -128,6 +133,67 @@ def _extract_agency(record: Dict[str, Any]) -> str:
     return ' '.join(filter(None, [_norm(record.get('department')), _norm(record.get('subTier')), _norm(record.get('office'))])).strip()
 
 
+def _parse_date(value: Any) -> Optional[date]:
+    text = _norm(value)
+    if not text:
+        return None
+    text = text.strip()
+    candidates = [text]
+    if len(text) >= 10:
+        candidates.append(text[:10])
+    normalized = text.replace('Z', '+00:00')
+    candidates.append(normalized)
+    if len(normalized) >= 10:
+        candidates.append(normalized[:10])
+
+    for candidate in candidates:
+        candidate = candidate.strip()
+        if not candidate:
+            continue
+        try:
+            if len(candidate) == 10:
+                return datetime.strptime(candidate, '%Y-%m-%d').date()
+            return datetime.fromisoformat(candidate).date()
+        except Exception:
+            continue
+    return None
+
+
+def _extract_notice_type(record: Dict[str, Any]) -> str:
+    fields = [
+        record.get('type'),
+        record.get('noticeType'),
+        record.get('solicitationType'),
+        record.get('solicitation'),
+        record.get('classificationCode'),
+        record.get('title'),
+    ]
+    text = ' '.join(_norm(v) for v in fields if _norm(v)).lower()
+
+    if any(token in text for token in ['source sought', 'sources sought', 'rfi', 'request for information']):
+        return 'sources_sought'
+    if any(token in text for token in ['solicitation', 'rfp', 'request for proposal', 'rfq', 'request for quote', 'ifb', 'invitation for bid']):
+        return 'solicitation'
+    if any(token in text for token in ['presolicitation', 'pre-solicitation', 'combined synopsis/solicitation']):
+        return 'solicitation'
+    return 'other'
+
+
+def _extract_deadline(record: Dict[str, Any]) -> Optional[date]:
+    for key in ['responseDeadLine', 'responseDeadline', 'archiveDate', 'dueDate', 'closeDate']:
+        parsed = _parse_date(record.get(key))
+        if parsed:
+            return parsed
+    solicitation = record.get('solicitation')
+    if isinstance(solicitation, dict):
+        deadlines = solicitation.get('deadlines') or {}
+        for key in ['response', 'offerReceipt', 'archiveDate']:
+            parsed = _parse_date(deadlines.get(key))
+            if parsed:
+                return parsed
+    return None
+
+
 def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     rules = load_rules()
     text = _collect_text(record)
@@ -144,6 +210,10 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     core_naics = rules['naics']['core']
     strict_required = rules['naics'].get('strict_required', False)
     scoring = rules['scoring']
+    notice_type = _extract_notice_type(record)
+    deadline_date = _extract_deadline(record)
+    today = datetime.now(timezone.utc).date()
+    is_past_due = bool(deadline_date and deadline_date < today)
 
     matched_keywords = [kw for kw in include_keywords if _keyword_matches(text, kw)]
     excluded_keywords = [kw for kw in exclude_keywords if _keyword_matches(text, kw)]
@@ -153,30 +223,72 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
 
     rule_score = 0
     reasons: List[str] = []
+    score_breakdown: Dict[str, int] = {
+        'naics_match': 0,
+        'preferred_set_aside': 0,
+        'preferred_agency': 0,
+        'include_keywords': 0,
+        'exclude_penalty': 0,
+        'time_filter': 0,
+        'notice_type_adjustment': 0,
+    }
 
     if naics_match:
+        score_breakdown['naics_match'] = scoring['naics_match']
         rule_score += scoring['naics_match']
         reasons.append(f'NAICS match: {naics or "unknown"}')
     elif strict_required:
         reasons.append('Rejected: NAICS did not match strict allowlist')
 
     if preferred_set_aside:
+        score_breakdown['preferred_set_aside'] = scoring['preferred_set_aside']
         rule_score += scoring['preferred_set_aside']
         reasons.append(f'Preferred set-aside: {set_aside}')
 
     if preferred_agency:
+        score_breakdown['preferred_agency'] = scoring['preferred_agency']
         rule_score += scoring['preferred_agency']
         reasons.append(f'Preferred agency: {agency}')
 
     if matched_keywords:
         keyword_points = min(len(matched_keywords), scoring['include_keyword_cap'])
+        score_breakdown['include_keywords'] = keyword_points
         rule_score += keyword_points
         reasons.append('Keyword match: ' + ', '.join(matched_keywords[:6]))
 
+    if notice_type == 'sources_sought':
+        sources_sought_bonus = int(scoring.get('sources_sought_bonus', 1))
+        score_breakdown['notice_type_adjustment'] = sources_sought_bonus
+        rule_score += sources_sought_bonus
+        reasons.append('Notice type: Sources Sought / RFI (capture signal)')
+    elif notice_type == 'solicitation':
+        reasons.append('Notice type: Solicitation')
+
     hard_reject = bool(excluded_keywords)
     if excluded_keywords:
+        score_breakdown['exclude_penalty'] = -scoring['exclude_penalty']
         rule_score -= scoring['exclude_penalty']
         reasons.append('Excluded by keyword: ' + ', '.join(excluded_keywords[:6]))
+
+    if is_past_due:
+        if notice_type == 'solicitation':
+            penalty = int(scoring.get('past_due_solicitation_penalty', 100))
+            score_breakdown['time_filter'] = -penalty
+            rule_score -= penalty
+            hard_reject = True
+            reasons.append(f'Time filter: solicitation is past due ({deadline_date.isoformat()})')
+        elif notice_type == 'sources_sought':
+            penalty = int(scoring.get('past_due_sources_sought_penalty', 1))
+            score_breakdown['time_filter'] = -penalty
+            rule_score -= penalty
+            reasons.append(f'Time filter: sources sought is past due but still reviewable ({deadline_date.isoformat()})')
+        else:
+            penalty = int(scoring.get('past_due_other_penalty', 2))
+            score_breakdown['time_filter'] = -penalty
+            rule_score -= penalty
+            reasons.append(f'Time filter: notice is past due ({deadline_date.isoformat()})')
+    elif deadline_date:
+        reasons.append(f'Time filter: open through {deadline_date.isoformat()}')
 
     for rule_name, strategic_rule in strategic_rules.items():
         if not strategic_rule.get('enabled', False):
@@ -229,6 +341,7 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     return {
         'passes': passes,
         'rule_score': rule_score,
+        'score_breakdown': score_breakdown,
         'naics_code': naics,
         'set_aside': set_aside,
         'agency': agency,
@@ -240,4 +353,7 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         'reasons': reasons,
         'watch_reasons': watch_reasons,
         'rule_disposition': rule_disposition,
+        'notice_type': notice_type,
+        'deadline_date': deadline_date.isoformat() if deadline_date else None,
+        'is_past_due': is_past_due,
     }

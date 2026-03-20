@@ -175,7 +175,8 @@ def finalize_run_record(raw_hits, unique_hits):
     conn.close()
 
 
-def score_opportunity(title, description, pdf_text):
+def score_opportunity(title, description, pdf_text, rule_context=None):
+    rule_context = rule_context or {}
     prompt = f"""You are a senior Business Development Manager for an IT Gov Con firm.
 Specialties: Custom Software Development, AI, Data Analytics, Cyber, Cloud, Systems Engineering.
 
@@ -185,10 +186,16 @@ Available combined strengths include custom software development, AI/ML, data an
 
 Important strategic judgment rule: full-and-open Space Force / space R&D / space test-and-range opportunities under NAICS 541715, especially around Colorado Springs / Schriever / Peterson and dominated by major incumbents like Leidos, Northrop, Raytheon, or Boeing, should generally be treated as NO-GO unless there is a very specific and credible narrow subcontract wedge. If the opportunity appears to require deep space systems engineering, real space test & range experience, or likely TS/SCI + SAP access beyond current TechFocus positioning, do not mark it GO.
 
+Time filter policy:
+- Past-due solicitations must not be rated GO.
+- Past-due sources sought / RFIs may still be relevant for capture awareness, but should usually be WATCH rather than GO unless there is a compelling reason.
+- If rule context marks the record as past due, respect that heavily.
+
 Use WATCH when the opportunity is relevant enough to monitor or review manually, but not yet strong enough for a confident GO.
 
 TITLE: {title}
 SUMMARY: {description}
+RULE CONTEXT: {json.dumps(rule_context, ensure_ascii=False)}
 SOW / REQUIREMENTS (from attached PDF): {pdf_text[:15000]}
 
 Provide EXACTLY this JSON format (no extra text):
@@ -360,7 +367,14 @@ def process_single_opportunity(r):
                             downloaded_files.append(path)
         
         # Step 3: Score with AI
-        score = score_opportunity(title, desc, pdf_text)
+        score = score_opportunity(title, desc, pdf_text, {
+            'rule_score': rule_eval.get('rule_score', 0),
+            'score_breakdown': rule_eval.get('score_breakdown', {}),
+            'notice_type': rule_eval.get('notice_type'),
+            'deadline_date': rule_eval.get('deadline_date'),
+            'is_past_due': rule_eval.get('is_past_due', False),
+            'rule_reasons': rule_eval.get('reasons', []),
+        })
         
         result = None
         if score:

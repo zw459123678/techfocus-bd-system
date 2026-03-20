@@ -136,6 +136,10 @@
     "include_keyword_cap": 4,
     "exclude_penalty": 5,
     "minimum_pass_score": 2,
-    "watch_score_floor": 2
+    "watch_score_floor": 2,
+    "sources_sought_bonus": 1,
+    "past_due_sources_sought_penalty": 1,
+    "past_due_other_penalty": 2,
+    "past_due_solicitation_penalty": 100
   }
 }
