@@ -71,13 +71,7 @@ def main():
         "UPDATE opportunities SET workflow_status = %s, submission_status = 'submitted' WHERE notice_id = %s",
         (workflow_status, args.notice_id)
     )
-    cur.execute(
-        '''
-        INSERT INTO workflow_transitions (notice_id, from_status, to_status, reason, actor)
-        VALUES (%s, %s, %s, %s, %s)
-        ''',
-        (args.notice_id, 'SUBMITTED', workflow_status, f'outcome:{outcome}', 'operator')
-    )
+    add_transition(cur, args.notice_id, 'SUBMITTED', workflow_status, f'outcome:{outcome}')
 
     conn.commit()
     cur.close()

@@ -1,0 +1,57 @@
+def fetch_opportunity_rows(cur):
+    cur.execute('''
+        SELECT
+            o.title, o.agency, o.notice_type, o.go_type, o.tier, o.workflow_status,
+            o.naics_code, o.set_aside, o.deadline, o.url, o.status,
+            s.total_score, s.rule_score, s.recommendation, s.win_probability,
+            s.reason, s.risks, s.missing_capabilities, s.suggested_next_step
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        ORDER BY COALESCE(s.total_score, s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
+    ''')
+    return cur.fetchall()
+
+
+def count_metric(cur, sql: str):
+    cur.execute(sql)
+    return cur.fetchone()[0]
+
+
+def fetch_outcomes(cur):
+    cur.execute('''
+        SELECT notice_id, outcome_status, submission_type, response_received, shortlisted, estimated_value, failure_reason, agency_feedback, notes, logged_at
+        FROM opportunity_outcomes
+        ORDER BY logged_at DESC
+    ''')
+    return cur.fetchall()
+
+
+def fetch_review_queue(cur):
+    cur.execute('''
+        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE o.submission_status = 'ready_for_review'
+        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
+    ''')
+    return cur.fetchall()
+
+
+def fetch_ready_to_send(cur):
+    cur.execute('''
+        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
+        FROM opportunities o
+        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
+        WHERE o.submission_status = 'ready_to_send'
+        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
+    ''')
+    return cur.fetchall()
+
+
+def fetch_transitions(cur):
+    cur.execute('''
+        SELECT notice_id, from_status, to_status, reason, actor, transitioned_at
+        FROM workflow_transitions
+        ORDER BY transitioned_at DESC
+    ''')
+    return cur.fetchall()

@@ -5,6 +5,8 @@ import psycopg2
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
+from app.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
+
 
 def parse_jsonish(value):
     try:
@@ -16,32 +18,7 @@ def parse_jsonish(value):
 def main():
     conn = psycopg2.connect(dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432')
     cur = conn.cursor()
-    cur.execute('''
-        SELECT
-            o.title,
-            o.agency,
-            o.notice_type,
-            o.go_type,
-            o.tier,
-            o.workflow_status,
-            o.naics_code,
-            o.set_aside,
-            o.deadline,
-            o.url,
-            o.status,
-            s.total_score,
-            s.rule_score,
-            s.recommendation,
-            s.win_probability,
-            s.reason,
-            s.risks,
-            s.missing_capabilities,
-            s.suggested_next_step
-        FROM opportunities o
-        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-        ORDER BY COALESCE(s.total_score, s.rule_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC;
-    ''')
-    rows = cur.fetchall()
+    rows = fetch_opportunity_rows(cur)
 
     repo_root = os.path.dirname(os.path.dirname(__file__))
     reports_dir = os.environ.get('REPORTS_DIR') or os.path.join(repo_root, 'outputs', 'reports')
@@ -118,30 +95,18 @@ def main():
     for cell in dashboard[1]:
         cell.font = Font(bold=True)
 
-    cur.execute("SELECT COUNT(*) FROM opportunities")
-    total_opps = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_BID'")
-    go_bid_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_CAPTURE'")
-    go_capture_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE tier = 'MUST_BID'")
-    must_bid_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE tier = 'FAST_BID'")
-    fast_bid_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE deadline IS NOT NULL AND deadline <= CURRENT_DATE + INTERVAL '7 days'")
-    due_next_7 = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM generated_docs WHERE created_at::date = CURRENT_DATE")
-    docs_today = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'submitted'")
-    submitted_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_for_review'")
-    review_queue_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_to_send'")
-    ready_to_send_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'WON'")
-    won_count = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'LOST'")
-    lost_count = cur.fetchone()[0]
+    total_opps = count_metric(cur, "SELECT COUNT(*) FROM opportunities")
+    go_bid_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_BID'")
+    go_capture_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE go_type = 'GO_CAPTURE'")
+    must_bid_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE tier = 'MUST_BID'")
+    fast_bid_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE tier = 'FAST_BID'")
+    due_next_7 = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE deadline IS NOT NULL AND deadline <= CURRENT_DATE + INTERVAL '7 days'")
+    docs_today = count_metric(cur, "SELECT COUNT(*) FROM generated_docs WHERE created_at::date = CURRENT_DATE")
+    submitted_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE submission_status = 'submitted'")
+    review_queue_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_for_review'")
+    ready_to_send_count = count_metric(cur, "SELECT COUNT(*) FROM opportunities WHERE submission_status = 'ready_to_send'")
+    won_count = count_metric(cur, "SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'WON'")
+    lost_count = count_metric(cur, "SELECT COUNT(*) FROM opportunity_outcomes WHERE outcome_status = 'LOST'")
 
     dashboard_rows = [
         ['Total opportunities', total_opps],
@@ -165,12 +130,7 @@ def main():
     outcomes.append(outcomes_headers)
     for cell in outcomes[1]:
         cell.font = Font(bold=True)
-    cur.execute('''
-        SELECT notice_id, outcome_status, submission_type, response_received, shortlisted, estimated_value, failure_reason, agency_feedback, notes, logged_at
-        FROM opportunity_outcomes
-        ORDER BY logged_at DESC
-    ''')
-    for row in cur.fetchall():
+    for row in fetch_outcomes(cur):
         outcomes.append(list(row))
 
     review_queue = workbook.create_sheet('Review_Queue')
@@ -178,14 +138,7 @@ def main():
     review_queue.append(review_headers)
     for cell in review_queue[1]:
         cell.font = Font(bold=True)
-    cur.execute('''
-        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
-        FROM opportunities o
-        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-        WHERE o.submission_status = 'ready_for_review'
-        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
-    ''')
-    for row in cur.fetchall():
+    for row in fetch_review_queue(cur):
         review_queue.append(list(row))
 
     ready_to_send = workbook.create_sheet('Ready_To_Send')
@@ -193,14 +146,7 @@ def main():
     ready_to_send.append(send_headers)
     for cell in ready_to_send[1]:
         cell.font = Font(bold=True)
-    cur.execute('''
-        SELECT o.title, o.agency, o.go_type, o.tier, o.workflow_status, o.submission_status, o.deadline, o.url, s.recommendation, s.total_score
-        FROM opportunities o
-        LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
-        WHERE o.submission_status = 'ready_to_send'
-        ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST
-    ''')
-    for row in cur.fetchall():
+    for row in fetch_ready_to_send(cur):
         ready_to_send.append(list(row))
 
     transitions = workbook.create_sheet('Workflow_Transitions')
@@ -208,12 +154,7 @@ def main():
     transitions.append(transition_headers)
     for cell in transitions[1]:
         cell.font = Font(bold=True)
-    cur.execute('''
-        SELECT notice_id, from_status, to_status, reason, actor, transitioned_at
-        FROM workflow_transitions
-        ORDER BY transitioned_at DESC
-    ''')
-    for row in cur.fetchall():
+    for row in fetch_transitions(cur):
         transitions.append(list(row))
 
     workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))
