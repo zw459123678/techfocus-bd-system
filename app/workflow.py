@@ -5,7 +5,9 @@ from typing import Dict, List, Tuple
 
 from openpyxl import Workbook
 
+from app.artifact_manifest import build_artifact_manifest, write_manifest
 from app.compliance_mapper import build_compliance_matrix
+from app.review_policy import determine_review_policy, find_missing_review_sections
 
 
 SUBMISSION_ROOT = os.path.join('outputs', 'submissions')
@@ -25,21 +27,17 @@ def select_output_mode(classification: Dict[str, str]) -> Dict[str, str]:
     if go_type == 'GO_BID':
         return {
             'package_type': 'full_proposal' if tier == 'MUST_BID' else 'fast_bid',
-            'review_policy': 'full_review' if tier == 'MUST_BID' else 'partial_review',
         }
     if go_type == 'GO_CAPTURE':
         return {
             'package_type': 'capture_response',
-            'review_policy': 'partial_review',
         }
     if go_type == 'GO_INTEL':
         return {
             'package_type': 'intel_only',
-            'review_policy': 'light_review',
         }
     return {
         'package_type': 'archive_only',
-        'review_policy': 'none',
     }
 
 
@@ -76,7 +74,7 @@ def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[s
     return subject, '\n'.join(lines)
 
 
-def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Dict:
+def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[str, str], review_policy: Dict = None) -> Dict:
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -91,30 +89,24 @@ def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[st
     if not opportunity.get('notice_id'):
         warnings.append('Solicitation / notice identifier missing.')
 
-    required_docs = []
     package_type = select_output_mode(classification)['package_type']
-    if package_type == 'full_proposal':
-        required_docs = [
-            'executive_summary', 'technical_approach', 'management_approach',
-            'staffing_plan', 'past_performance', 'compliance_matrix', 'submission_email'
-        ]
-    elif package_type == 'fast_bid':
-        required_docs = ['capability_summary', 'technical_response', 'compliance_bullets', 'submission_email']
-    elif package_type == 'capture_response':
-        required_docs = ['sources_sought_draft', 'capability_summary', 'submission_email']
-    elif package_type == 'intel_only':
-        required_docs = ['internal_capture_summary']
+    review_policy = review_policy or determine_review_policy(classification, package_type)
 
-    for doc_name in required_docs:
+    for doc_name in review_policy.get('required_sections', []):
         if not docs.get(doc_name):
             warnings.append(f'Missing expected artifact: {doc_name}')
+
+    for section in find_missing_review_sections(review_policy, docs):
+        if f'Missing expected artifact: {section}' not in warnings:
+            warnings.append(f'Missing expected artifact: {section}')
 
     ok = len(errors) == 0
     return {
         'ok': ok,
         'errors': errors,
         'warnings': warnings,
-        'review_policy': select_output_mode(classification)['review_policy'],
+        'review_policy': review_policy.get('policy', 'none'),
+        'review_depth': review_policy.get('review_depth', 'none'),
         'validated_at': datetime.utcnow().isoformat() + 'Z',
     }
 
@@ -156,6 +148,7 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
     os.makedirs(base_dir, exist_ok=True)
 
     package_meta = select_output_mode(classification)
+    review_policy = determine_review_policy(classification, package_meta['package_type'])
     subject, email_body = build_submission_email(opportunity, classification, docs)
     docs = dict(docs)
     docs['submission_email'] = f"Subject: {subject}\n\n{email_body}"
@@ -202,9 +195,10 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
     _write_compliance_matrix_xlsx(compliance_path, compliance_rows)
     written_files.append(compliance_path)
 
-    validation = run_validation_checks(opportunity, classification, docs)
+    validation = run_validation_checks(opportunity, classification, docs, review_policy)
     checklist_path = os.path.join(base_dir, 'submission_checklist.json')
     metadata_path = os.path.join(base_dir, 'metadata.json')
+    manifest_path = os.path.join(base_dir, 'artifact_manifest.json')
     _write_json(checklist_path, validation)
     _write_json(metadata_path, {
         'opportunity_id': notice_id,
@@ -216,16 +210,29 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
         'email_subject': subject,
         'created_at': datetime.utcnow().isoformat() + 'Z',
     })
+    write_manifest(
+        manifest_path,
+        build_artifact_manifest(
+            opportunity,
+            classification,
+            package_meta['package_type'],
+            requirements or {},
+            written_files,
+            subject,
+            review_policy,
+        )
+    )
 
     return {
         'base_dir': base_dir,
         'package_type': package_meta['package_type'],
-        'review_policy': package_meta['review_policy'],
+        'review_policy': review_policy,
         'email_subject': subject,
         'email_body': email_body,
         'validation': validation,
         'written_files': written_files,
         'metadata_path': metadata_path,
         'checklist_path': checklist_path,
+        'manifest_path': manifest_path,
         'compliance_matrix_path': compliance_path,
     }

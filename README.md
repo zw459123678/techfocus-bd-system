@@ -14,6 +14,9 @@ app/
   past_performance_router.py # relevant experience / staffing retrieval
   compliance_mapper.py  # requirement-to-response mapping
   submission_modes.py   # submission mode decision logic
+  review_policy.py      # review intensity / required section policy
+  artifact_manifest.py  # package provenance / manifest generation
+  persistence.py        # DB persistence helpers for generated artifacts
   pipeline_helpers.py   # small pipeline step helpers to keep orchestration lean
   db/
     init_db.py          # schema initialization

@@ -27,6 +27,7 @@ from app.pipeline_helpers import (
     move_downloaded_files,
     write_opportunity_description,
 )
+from app.persistence import persist_artifact_files, persist_generated_docs
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -509,19 +510,12 @@ def process_single_opportunity(r):
                     requirements,
                     folder_name,
                 )
-                for doc_type, path in written_docs:
-                    with open(path, 'r', encoding='utf-8') as df:
-                        cur.execute(
-                            '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
-                            (notice_id, doc_type, df.read())
-                        )
-                for artifact_path in [submission_package.get('metadata_path'), submission_package.get('checklist_path')]:
-                    if artifact_path and os.path.exists(artifact_path):
-                        with open(artifact_path, 'r', encoding='utf-8') as df:
-                            cur.execute(
-                                '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
-                                (notice_id, os.path.basename(artifact_path), df.read())
-                            )
+                persist_generated_docs(cur, notice_id, written_docs)
+                persist_artifact_files(cur, notice_id, [
+                    submission_package.get('metadata_path'),
+                    submission_package.get('checklist_path'),
+                    submission_package.get('manifest_path'),
+                ])
                 conn.commit()
 
                 if recommendation == "GO":
