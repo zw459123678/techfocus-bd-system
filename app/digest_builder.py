@@ -1,3 +1,18 @@
+import json
+
+
+def _parse_requirements(value):
+    try:
+        loaded = json.loads(value) if isinstance(value, str) and value else (value or {})
+    except Exception:
+        loaded = {}
+    return {
+        'clearance_required': loaded.get('clearance_required', ''),
+        'response_type': loaded.get('response_type', ''),
+        'incumbent_risk': loaded.get('incumbent_risk', ''),
+    }
+
+
 def build_summary_lines(run_id, run_stats, rule_watches, query_stats):
     lines = [
         'SAM.gov Daily BD Digest',
@@ -57,11 +72,15 @@ def append_ranked_items(lines, title, rows, row_type='scored'):
             lines.append(f'  URL: {url}')
             lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
         else:
-            item_title, url, reason, total_score, win_probability, deadline, fit_score, access_score, agency_fit_score, competition_score, timing_score, contract_type_score, strategic_score = row
+            item_title, url, reason, total_score, win_probability, deadline, fit_score, access_score, agency_fit_score, competition_score, timing_score, contract_type_score, strategic_score, solicitation_number, psc_code, parsed_requirements_json, source_status, pipeline_status = row
+            req = _parse_requirements(parsed_requirements_json)
             lines.append(f'- {item_title}')
             lines.append(f'  Score: {total_score}/100')
             lines.append(f"  Win Probability: {win_probability or 'N/A'}")
-            lines.append(f"  Breakdown: Fit {fit_score}/25 | Access {access_score}/20 | Agency {agency_fit_score}/15 | Competition {competition_score}/10 | Timing {timing_score}/10 | Contract {contract_type_score}/10 | Strategic {strategic_score}/10")
+            lines.append(f"  Breakdown: Capability Fit {fit_score}/25 | Accessibility {access_score}/20 | Agency Fit {agency_fit_score}/15 | Competition Risk {competition_score}/10 | Timing/Actionability {timing_score}/10 | Contract Type Fit {contract_type_score}/10 | Strategic Value {strategic_score}/10")
+            lines.append(f"  Solicitation: {solicitation_number or 'N/A'} | PSC: {psc_code or 'N/A'}")
+            lines.append(f"  Clearance: {req['clearance_required'] or 'N/A'} | Response Type: {req['response_type'] or 'N/A'} | Incumbent Risk: {req['incumbent_risk'] or 'N/A'}")
+            lines.append(f"  Source/Pipeline Status: {source_status or 'N/A'} / {pipeline_status or 'N/A'}")
             lines.append(f"  Deadline: {deadline or 'N/A'}")
             lines.append(f'  URL: {url}')
             lines.append(f"  Why it matters: {reason or 'No explanation available.'}")
