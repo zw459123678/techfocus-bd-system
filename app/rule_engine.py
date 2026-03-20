@@ -470,8 +470,15 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         if naics_ok and all_ok and any_ok:
             watch_reasons.append(watch_rule.get('reason', f'Strategic watch: {rule_name}'))
 
-    passes = (rule_score >= scoring['minimum_pass_score']) and not hard_reject
-    if strict_required and not naics_match:
+    capture_like_notice = notice_type in {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research', 'award_notice'}
+    has_signal = bool(matched_keywords or preferred_agency or preferred_set_aside or naics_match)
+
+    passes = not hard_reject and (
+        rule_score >= scoring['minimum_pass_score']
+        or (capture_like_notice and has_signal)
+        or (is_past_due and has_signal)
+    )
+    if strict_required and not naics_match and not capture_like_notice:
         passes = False
     if watch_reasons and not hard_reject and rule_score >= scoring.get('watch_score_floor', 1):
         reasons.extend(watch_reasons)
@@ -483,10 +490,10 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     rule_disposition = 'reject'
     if hard_reject:
         rule_disposition = 'reject'
-    elif qualified_watch and not passes:
-        rule_disposition = 'watch'
     elif passes:
         rule_disposition = 'pass'
+    elif qualified_watch:
+        rule_disposition = 'watch'
 
     return {
         'passes': passes,
