@@ -57,10 +57,11 @@ def append_ranked_items(lines, title, rows, row_type='scored'):
             lines.append(f'  URL: {url}')
             lines.append(f"  Why rejected: {reason or 'No explanation available.'}")
         else:
-            item_title, url, reason, rule_score, win_probability, deadline = row
+            item_title, url, reason, total_score, win_probability, deadline, fit_score, access_score, agency_fit_score, competition_score, timing_score, contract_type_score, strategic_score = row
             lines.append(f'- {item_title}')
-            lines.append(f'  Score: {rule_score}')
+            lines.append(f'  Score: {total_score}/100')
             lines.append(f"  Win Probability: {win_probability or 'N/A'}")
+            lines.append(f"  Breakdown: Fit {fit_score}/25 | Access {access_score}/20 | Agency {agency_fit_score}/15 | Competition {competition_score}/10 | Timing {timing_score}/10 | Contract {contract_type_score}/10 | Strategic {strategic_score}/10")
             lines.append(f"  Deadline: {deadline or 'N/A'}")
             lines.append(f'  URL: {url}')
             lines.append(f"  Why it matters: {reason or 'No explanation available.'}")
