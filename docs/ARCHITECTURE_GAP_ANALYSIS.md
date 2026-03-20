@@ -4,7 +4,7 @@
 
 Current flow is roughly:
 
-SAM.gov API -> NAICS-prefiltered fetch -> PostgreSQL insert -> PDF download/extract -> Gemini GO/NO-GO -> markdown/csv report -> optional email send
+SAM.gov API -> NAICS-prefiltered fetch -> PostgreSQL insert -> PDF download/extract -> Gemini GO/NO-GO -> markdown/xlsx report -> optional email send
 
 ## Matches the target
 

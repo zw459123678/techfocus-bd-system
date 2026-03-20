@@ -1,4 +1,3 @@
-import csv
 import json
 import os
 
@@ -93,12 +92,6 @@ def main():
             r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8] or 'Pending', r[9] or '',
             r[10] or '', parse_jsonish(r[11]), parse_jsonish(r[12]), r[13] or ''
         ])
-
-    with open(os.path.join(reports_dir, 'Master_Opportunities_Summary.csv'), 'w', newline='', encoding='utf-8') as csvfile:
-        writer = csv.writer(csvfile)
-        writer.writerow(headers)
-        for row in data_rows:
-            writer.writerow(row)
 
     workbook = Workbook()
     sheet = workbook.active

@@ -788,13 +788,11 @@ def process_daily():
     summary_lines.append("")
     summary_lines.append("Attached files:")
     summary_lines.append("- Master_Opportunities_Summary.xlsx (full structured data)")
-    summary_lines.append("- Master_Opportunities_Summary.csv (backup/tabular export)")
     summary_lines.append("- Daily_SAM_Opportunities_Report.md (full narrative report)")
     summary_lines.append("")
 
     summary_attachments = [
         os.path.join(RUN_REPORTS_DIR, 'Master_Opportunities_Summary.xlsx'),
-        os.path.join(RUN_REPORTS_DIR, 'Master_Opportunities_Summary.csv'),
         os.path.join(RUN_REPORTS_DIR, 'Daily_SAM_Opportunities_Report.md'),
     ]
 

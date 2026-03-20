@@ -5,7 +5,7 @@
 ```text
 app/
   pipeline.py           # main SAM.gov ingestion + scoring pipeline
-  reporting.py          # markdown/csv report generation
+  reporting.py          # markdown/xlsx report generation
   emailing.py           # Resend email sending + cleanup
   doc_generator.py      # generated draft documents for GO/WATCH items
   rule_engine.py        # hard filters / rule scoring
@@ -23,7 +23,7 @@ tests/                  # test / debug scripts
 docs/                   # architecture notes
 knowledges/             # rules, resumes, company knowledge, financial summaries
 downloads/              # fetched opportunity files and generated docs
-outputs/reports/        # daily markdown + csv reports
+outputs/reports/        # daily markdown + xlsx reports
 knowledges/rules_config.json  # editable business rules for hard filtering
 ```
 
