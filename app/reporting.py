@@ -10,9 +10,27 @@ from app.report_queries import count_metric, fetch_opportunity_rows, fetch_outco
 
 def parse_jsonish(value):
     try:
-        return ", ".join(json.loads(value)) if value else ""
+        loaded = json.loads(value) if isinstance(value, str) else value
+        if isinstance(loaded, list):
+            return ", ".join(str(x) for x in loaded)
+        if isinstance(loaded, dict):
+            return json.dumps(loaded, ensure_ascii=False)
+        return str(loaded or "")
     except Exception:
         return str(value or "")
+
+
+def parse_requirements(value):
+    try:
+        loaded = json.loads(value) if isinstance(value, str) else (value or {})
+    except Exception:
+        loaded = {}
+    return {
+        'clearance_required': loaded.get('clearance_required', ''),
+        'response_type': loaded.get('response_type', ''),
+        'incumbent_risk': loaded.get('incumbent_risk', ''),
+        'capability_keywords': ', '.join(loaded.get('capability_keywords', []) or []),
+    }
 
 
 def main():
@@ -29,8 +47,8 @@ def main():
 
         goes, watches, no_goes, rule_watches, pending = [], [], [], [], []
         for r in rows:
-            rec = r[13]
-            status = r[10]
+            rec = r[28]
+            status = r[16]
             if rec == 'GO':
                 goes.append(r)
             elif rec == 'WATCH':
@@ -45,28 +63,44 @@ def main():
         def write_section(title, items):
             f.write(f'## {title} ({len(items)})\n\n')
             for r in items:
-                f.write(f'### [{r[0]}]({r[9]})\n')
-                f.write(f'- **Agency:** {r[1]}\n')
-                f.write(f'- **Notice Type:** {r[2] or ""}\n')
-                f.write(f'- **GO Type:** {r[3] or ""}\n')
-                f.write(f'- **Tier:** {r[4] or ""}\n')
-                f.write(f'- **Workflow Status:** {r[5] or ""}\n')
-                f.write(f'- **NAICS:** {r[6] or ""}\n')
-                f.write(f'- **Set-Aside:** {r[7] or ""}\n')
-                f.write(f'- **Deadline:** {r[8] or ""}\n')
-                f.write(f'- **Total Score:** {r[11] if r[11] is not None else ""}\n')
-                f.write(f'- **Rule Score:** {r[12] if r[12] is not None else ""}\n')
-                f.write(f'- **Recommendation:** {r[13] or "Pending"}\n')
-                f.write(f'- **Win Probability:** {r[14] or ""}\n')
-                f.write(f'- **Capability Fit:** {r[15] if r[15] is not None else ""}/25\n')
-                f.write(f'- **Accessibility:** {r[16] if r[16] is not None else ""}/20\n')
-                f.write(f'- **Agency Fit:** {r[17] if r[17] is not None else ""}/15\n')
-                f.write(f'- **Competition Risk:** {r[18] if r[18] is not None else ""}/10\n')
-                f.write(f'- **Timing / Actionability:** {r[19] if r[19] is not None else ""}/10\n')
-                f.write(f'- **Contract Type Fit:** {r[20] if r[20] is not None else ""}/10\n')
-                f.write(f'- **Strategic Value:** {r[21] if r[21] is not None else ""}/10\n')
-                f.write(f'- **Reasoning:** {r[22] or ""}\n')
-                f.write(f'- **Next Step:** {r[25] or ""}\n\n')
+                req = parse_requirements(r[25])
+                f.write(f'### [{r[3]}]({r[15]})\n')
+                f.write(f'- **Opportunity ID:** {r[0] or ""}\n')
+                f.write(f'- **Notice ID:** {r[1] or ""}\n')
+                f.write(f'- **Solicitation Number:** {r[2] or ""}\n')
+                f.write(f'- **Agency:** {r[4] or ""}\n')
+                f.write(f'- **Sub-Agency:** {r[5] or ""}\n')
+                f.write(f'- **Office:** {r[6] or ""}\n')
+                f.write(f'- **Notice Type:** {r[7] or ""}\n')
+                f.write(f'- **GO Type:** {r[8] or ""}\n')
+                f.write(f'- **Tier:** {r[9] or ""}\n')
+                f.write(f'- **Workflow Status:** {r[10] or ""}\n')
+                f.write(f'- **Source Status:** {r[17] or ""}\n')
+                f.write(f'- **Pipeline Status:** {r[18] or ""}\n')
+                f.write(f'- **NAICS:** {r[11] or ""}\n')
+                f.write(f'- **PSC:** {r[12] or ""}\n')
+                f.write(f'- **Set-Aside:** {r[13] or ""}\n')
+                f.write(f'- **Deadline:** {r[14] or ""}\n')
+                f.write(f'- **Contract Type:** {r[21] or ""}\n')
+                f.write(f'- **Place of Performance:** {r[22] or ""}\n')
+                f.write(f'- **Assigned To:** {r[20] or ""}\n')
+                f.write(f'- **Clearance Required:** {req["clearance_required"]}\n')
+                f.write(f'- **Response Type:** {req["response_type"]}\n')
+                f.write(f'- **Incumbent Risk:** {req["incumbent_risk"]}\n')
+                f.write(f'- **Capability Keywords:** {req["capability_keywords"]}\n')
+                f.write(f'- **Total Score:** {r[26] if r[26] is not None else ""}\n')
+                f.write(f'- **Rule Score:** {r[27] if r[27] is not None else ""}\n')
+                f.write(f'- **Recommendation:** {r[28] or "Pending"}\n')
+                f.write(f'- **Win Probability:** {r[29] or ""}\n')
+                f.write(f'- **Capability Fit:** {r[30] if r[30] is not None else ""}/25\n')
+                f.write(f'- **Accessibility:** {r[31] if r[31] is not None else ""}/20\n')
+                f.write(f'- **Agency Fit:** {r[32] if r[32] is not None else ""}/15\n')
+                f.write(f'- **Competition Risk:** {r[33] if r[33] is not None else ""}/10\n')
+                f.write(f'- **Timing / Actionability:** {r[34] if r[34] is not None else ""}/10\n')
+                f.write(f'- **Contract Type Fit:** {r[35] if r[35] is not None else ""}/10\n')
+                f.write(f'- **Strategic Value:** {r[36] if r[36] is not None else ""}/10\n')
+                f.write(f'- **Reasoning:** {r[37] or ""}\n')
+                f.write(f'- **Next Step:** {r[40] or ""}\n\n')
 
         write_section('🎯 GO Opportunities', goes)
         write_section('👀 AI WATCH Opportunities', watches)
@@ -75,18 +109,22 @@ def main():
 
         f.write(f'## ❌ NO-GO Opportunities ({len(no_goes)})\n\n')
         for r in no_goes:
-            f.write(f'- [{r[0]}]({r[9]}) - Score: {r[11] if r[11] is not None else ""} - {r[22] or ""}\n')
+            f.write(f'- [{r[3]}]({r[15]}) - Score: {r[26] if r[26] is not None else ""} - {r[37] or ""}\n')
 
     headers = [
-        'Title', 'Agency', 'Notice Type', 'GO Type', 'Tier', 'Workflow Status', 'NAICS', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Total Score', 'Rule Score',
-        'Recommendation', 'Win Probability', 'Capability Fit', 'Accessibility', 'Agency Fit', 'Competition Risk', 'Timing / Actionability', 'Contract Type Fit', 'Strategic Value', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
+        'Opportunity ID', 'Notice ID', 'Solicitation Number', 'Title', 'Agency', 'Sub-Agency', 'Office', 'Notice Type', 'GO Type', 'Tier', 'Workflow Status',
+        'NAICS', 'PSC', 'Set-Aside', 'Deadline', 'URL', 'Status', 'Source Status', 'Pipeline Status', 'Source Record ID', 'Assigned To',
+        'Contract Type', 'Place of Performance', 'Raw Description', 'Normalized Description', 'Parsed Requirements',
+        'Total Score', 'Rule Score', 'Recommendation', 'Win Probability', 'Capability Fit', 'Accessibility', 'Agency Fit', 'Competition Risk', 'Timing / Actionability', 'Contract Type Fit', 'Strategic Value', 'Reasoning', 'Risks', 'Missing Capabilities', 'Suggested Next Step'
     ]
     data_rows = []
     for r in rows:
         data_rows.append([
-            r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13] or 'Pending', r[14] or '',
-            r[15] or '', r[16] or '', r[17] or '', r[18] or '', r[19] or '', r[20] or '', r[21] or '',
-            r[22] or '', parse_jsonish(r[23]), parse_jsonish(r[24]), r[25] or ''
+            r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10],
+            r[11], r[12], r[13], r[14], r[15], r[16], r[17], r[18], r[19], r[20],
+            r[21], r[22], r[23], r[24], parse_jsonish(r[25]),
+            r[26], r[27], r[28] or 'Pending', r[29] or '', r[30] or '', r[31] or '', r[32] or '', r[33] or '', r[34] or '', r[35] or '', r[36] or '',
+            r[37] or '', parse_jsonish(r[38]), parse_jsonish(r[39]), r[40] or ''
         ])
 
     workbook = Workbook()
@@ -164,6 +202,17 @@ def main():
         cell.font = Font(bold=True)
     for row in fetch_transitions(cur):
         transitions.append(list(row))
+
+    canonical = workbook.create_sheet('Canonical_View')
+    canonical_headers = ['Opportunity ID', 'Title', 'Agency', 'Solicitation Number', 'PSC', 'Source Status', 'Pipeline Status', 'Assigned To', 'Clearance Required', 'Response Type', 'Incumbent Risk', 'Capability Keywords', 'Total Score', 'Recommendation', 'URL']
+    canonical.append(canonical_headers)
+    for cell in canonical[1]:
+        cell.font = Font(bold=True)
+    for r in rows:
+        req = parse_requirements(r[25])
+        canonical.append([
+            r[0], r[3], r[4], r[2], r[12], r[17], r[18], r[20], req['clearance_required'], req['response_type'], req['incumbent_risk'], req['capability_keywords'], r[26], r[28], r[15]
+        ])
 
     workbook.save(os.path.join(reports_dir, 'Master_Opportunities_Summary.xlsx'))
 

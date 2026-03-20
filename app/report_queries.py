@@ -1,8 +1,13 @@
 def fetch_opportunity_rows(cur):
     cur.execute('''
         SELECT
-            o.title, o.agency, o.notice_type, o.go_type, o.tier, o.workflow_status,
-            o.naics_code, o.set_aside, o.deadline, o.url, o.status,
+            o.opportunity_id, o.notice_id, o.solicitation_number,
+            o.title, o.agency, o.subagency, o.office, o.notice_type, o.go_type, o.tier, o.workflow_status,
+            o.naics_code, o.psc_code, o.set_aside, o.deadline, o.url, o.status, o.source_status, o.pipeline_status,
+            o.source_record_id, o.assigned_to,
+            o.contract_type, o.place_of_performance,
+            o.raw_description, o.normalized_description,
+            o.parsed_requirements_json,
             s.total_score, s.rule_score, s.recommendation, s.win_probability,
             s.fit_score, s.access_score, s.agency_fit_score, s.competition_score,
             s.timing_score, s.contract_type_score, s.strategic_score,
