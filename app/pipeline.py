@@ -15,13 +15,18 @@ import hashlib
 from datetime import datetime
 from urllib.parse import quote_plus
 
-from app.doc_generator import generate_go_docs, write_generated_docs
 from app.emailing import send_go_package, send_summary_email
-from app.proposal_docx import build_proposal_docx
 from app.rule_engine import evaluate_record, classify_opportunity, get_core_naics
-from app.workflow import assemble_submission_package
 from app.state_machine import can_transition
-from app.requirement_extractor import extract_requirements
+from app.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
+from app.pipeline_helpers import (
+    build_target_dir,
+    fetch_attachment_text,
+    generate_docs_and_package,
+    generate_requirements,
+    move_downloaded_files,
+    write_opportunity_description,
+)
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -383,31 +388,10 @@ def process_single_opportunity(r):
             return None
 
         # Step 2: Fetch Attachments
-        res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
-        attach_res = requests.get(res_url, headers=HEADERS, verify=False)
-        pdf_text = ""
-        
-        downloaded_files = []
-        if attach_res.status_code == 200:
-            data = attach_res.json()
-            lists = data.get('_embedded', {}).get('opportunityAttachmentList', [])
-            for lst in lists:
-                for att in lst.get('attachments', []):
-                    if att.get('mimeType') == '.pdf':
-                        res_id = att.get('resourceId')
-                        name = att.get('name')
-                        down_url = f"https://sam.gov/api/prod/opps/v3/opportunities/resources/files/{res_id}/download"
-                        
-                        pdf_req = requests.get(down_url, headers={'User-Agent': HEADERS['User-Agent'], 'Accept': '*/*'}, verify=False)
-                        if pdf_req.status_code == 200:
-                            # Create a specific directory for this opportunity if we decide to keep the files later
-                            path = os.path.join(DOWNLOADS_DIR, f"{opp_id}_{name}")
-                            with open(path, 'wb') as f: f.write(pdf_req.content)
-                            pdf_text += extract_pdf_text(path) + "\n\n"
-                            downloaded_files.append(path)
-        
+        pdf_text, downloaded_files = fetch_attachment_text(opp_id, HEADERS, DOWNLOADS_DIR, extract_pdf_text)
+
         # Step 3: Extract requirements
-        requirements = extract_requirements(title, desc, pdf_text)
+        requirements = generate_requirements(title, desc, pdf_text)
 
         # Step 4: Score with AI
         score = score_opportunity(title, desc, pdf_text, {
@@ -477,13 +461,7 @@ def process_single_opportunity(r):
             
             safe_title = "".join([c for c in title if c.isalpha() or c.isdigit() or c==" "]).rstrip()[:50]
             folder_name = f"{opp_id}_{safe_title}"
-            if recommendation == "GO":
-                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "GO_Opportunities", folder_name)
-            elif recommendation == "WATCH":
-                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "WATCH_Opportunities", folder_name)
-            else:
-                target_dir = os.path.join(RUN_DOWNLOADS_DIR, "NOGO_Opportunities", folder_name)
-            os.makedirs(target_dir, exist_ok=True)
+            target_dir = build_target_dir(RUN_DOWNLOADS_DIR, recommendation, folder_name)
             content_hash = compute_content_hash({
                 'title': title,
                 'notice_id': notice_id,
@@ -496,70 +474,47 @@ def process_single_opportunity(r):
                 'query_set_aside_variant': r.get('_query_set_aside_variant', []),
             })
 
-            with open(os.path.join(target_dir, "opportunity_description.txt"), "w", encoding="utf-8") as f:
-                f.write(
-                    f"Run ID: {RUN_ID}\n"
-                    f"Title: {title}\n"
-                    f"URL: https://sam.gov/opp/{opp_id}/view\n"
-                    f"NAICS: {rule_eval.get('naics_code', '')}\n"
-                    f"Set-Aside: {rule_eval.get('set_aside', '')}\n"
-                    f"Rule Notes: {'; '.join(rule_eval.get('reasons', []))}\n\n"
-                    f"Description:\n{desc}"
-                )
+            write_opportunity_description(
+                target_dir,
+                RUN_ID,
+                title,
+                opp_id,
+                rule_eval.get('naics_code', ''),
+                rule_eval.get('set_aside', ''),
+                rule_eval.get('reasons', []),
+                desc,
+            )
 
-            for f_path in downloaded_files:
-                if os.path.exists(f_path):
-                    new_path = os.path.join(target_dir, os.path.basename(f_path))
-                    os.rename(f_path, new_path)
+            move_downloaded_files(downloaded_files, target_dir)
 
             if recommendation in {"GO", "WATCH"}:
-                opportunity_payload = {
-                    'title': title,
-                    'agency': agency,
-                    'subagency': r.get('subTier'),
-                    'office': office,
-                    'naics_code': rule_eval.get('naics_code', ''),
-                    'set_aside': rule_eval.get('set_aside', ''),
-                    'deadline': deadline,
-                    'url': f"https://sam.gov/opp/{opp_id}/view",
-                    'description': desc,
-                }
-                docs = generate_go_docs(opportunity_payload, {
-                    'recommendation': recommendation,
-                    'win_probability': score.get('win_probability', ''),
-                    'reason': ai_reason,
-                    'risks': score.get('risks', []),
-                    'missing_capabilities': score.get('missing_capabilities', []),
-                    'suggested_next_step': suggested_next_step,
-                    'classification': classification,
-                    'requirements': requirements,
-                })
-                written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
+                docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
+                    REPO_ROOT,
+                    target_dir,
+                    notice_id,
+                    title,
+                    agency,
+                    r.get('subTier'),
+                    office,
+                    rule_eval.get('naics_code', ''),
+                    rule_eval.get('set_aside', ''),
+                    deadline,
+                    f"https://sam.gov/opp/{opp_id}/view",
+                    desc,
+                    classification,
+                    recommendation,
+                    score,
+                    ai_reason,
+                    suggested_next_step,
+                    requirements,
+                    folder_name,
+                )
                 for doc_type, path in written_docs:
                     with open(path, 'r', encoding='utf-8') as df:
                         cur.execute(
                             '''INSERT INTO generated_docs (notice_id, doc_type, content) VALUES (%s, %s, %s)''',
                             (notice_id, doc_type, df.read())
                         )
-                conn.commit()
-
-                submission_package = assemble_submission_package(
-                    REPO_ROOT,
-                    {
-                        'notice_id': notice_id,
-                        'title': title,
-                        'agency': agency,
-                        'subagency': r.get('subTier'),
-                        'office': office,
-                        'set_aside': rule_eval.get('set_aside', ''),
-                        'naics_code': rule_eval.get('naics_code', ''),
-                        'deadline': deadline,
-                        'url': f"https://sam.gov/opp/{opp_id}/view",
-                    },
-                    classification,
-                    docs,
-                    requirements,
-                )
                 for artifact_path in [submission_package.get('metadata_path'), submission_package.get('checklist_path')]:
                     if artifact_path and os.path.exists(artifact_path):
                         with open(artifact_path, 'r', encoding='utf-8') as df:
@@ -570,19 +525,6 @@ def process_single_opportunity(r):
                 conn.commit()
 
                 if recommendation == "GO":
-                    proposal_docx_path = build_proposal_docx(
-                        REPO_ROOT,
-                        {
-                            'notice_id': notice_id,
-                            'title': title,
-                            'agency': agency,
-                            'set_aside': rule_eval.get('set_aside', ''),
-                            'naics_code': rule_eval.get('naics_code', ''),
-                            'url': f"https://sam.gov/opp/{opp_id}/view",
-                        },
-                        docs,
-                        folder_name,
-                    )
                     should_email = False
                     email_reason = 'unchanged-go-skip'
                     is_new_or_upgraded_go = existing_recommendation != 'GO'
@@ -646,16 +588,9 @@ def process_single_opportunity(r):
                 if submission_package and submission_package.get('validation', {}).get('ok'):
                     proposal_status = 'package_ready'
 
-            submission_status = 'ready_for_review' if classification.get('go_type') in {'GO_BID', 'GO_CAPTURE'} else 'not_submitted'
-            workflow_status = 'READY_TO_SUBMIT' if classification.get('go_type') == 'GO_BID' and recommendation == 'GO' else 'UNDER_REVIEW'
-            if submission_package and submission_package.get('validation', {}).get('warnings'):
-                workflow_status = 'UNDER_REVIEW'
-            if classification.get('go_type') == 'GO_INTEL':
-                workflow_status = 'ARCHIVED'
-                submission_status = 'intel_only'
-            elif classification.get('go_type') == 'NO_GO':
-                workflow_status = 'ARCHIVED'
-                submission_status = 'not_submitted'
+            submission_mode = determine_submission_mode(classification, submission_package.get('validation') if submission_package else None, recommendation)
+            submission_status = mode_to_submission_status(submission_mode)
+            workflow_status = mode_to_workflow_status(submission_mode, 'UNDER_REVIEW')
 
             if not can_transition(existing_workflow_status, workflow_status):
                 workflow_status = existing_workflow_status or workflow_status

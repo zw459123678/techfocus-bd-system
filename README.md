@@ -13,6 +13,8 @@ app/
   requirement_extractor.py # requirement and response-signal extraction
   past_performance_router.py # relevant experience / staffing retrieval
   compliance_mapper.py  # requirement-to-response mapping
+  submission_modes.py   # submission mode decision logic
+  pipeline_helpers.py   # small pipeline step helpers to keep orchestration lean
   db/
     init_db.py          # schema initialization
     upgrade_db.py       # schema upgrades

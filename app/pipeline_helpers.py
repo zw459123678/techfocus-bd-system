@@ -1,0 +1,150 @@
+import json
+import os
+from typing import Dict, List, Optional, Tuple
+
+import requests
+
+from app.doc_generator import generate_go_docs, write_generated_docs
+from app.proposal_docx import build_proposal_docx
+from app.requirement_extractor import extract_requirements
+from app.workflow import assemble_submission_package
+
+
+def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str]]:
+    res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
+    attach_res = requests.get(res_url, headers=headers, verify=False)
+    pdf_text = ''
+    downloaded_files: List[str] = []
+    if attach_res.status_code != 200:
+        return pdf_text, downloaded_files
+
+    data = attach_res.json()
+    lists = data.get('_embedded', {}).get('opportunityAttachmentList', [])
+    for lst in lists:
+        for att in lst.get('attachments', []):
+            if att.get('mimeType') != '.pdf':
+                continue
+            res_id = att.get('resourceId')
+            name = att.get('name')
+            down_url = f"https://sam.gov/api/prod/opps/v3/opportunities/resources/files/{res_id}/download"
+            pdf_req = requests.get(down_url, headers={'User-Agent': headers['User-Agent'], 'Accept': '*/*'}, verify=False)
+            if pdf_req.status_code == 200:
+                path = os.path.join(downloads_dir, f"{opp_id}_{name}")
+                with open(path, 'wb') as f:
+                    f.write(pdf_req.content)
+                pdf_text += extract_pdf_text_func(path) + '\n\n'
+                downloaded_files.append(path)
+    return pdf_text, downloaded_files
+
+
+def move_downloaded_files(downloaded_files: List[str], target_dir: str):
+    for f_path in downloaded_files:
+        if os.path.exists(f_path):
+            new_path = os.path.join(target_dir, os.path.basename(f_path))
+            os.rename(f_path, new_path)
+
+
+def build_target_dir(run_downloads_dir: str, recommendation: str, folder_name: str) -> str:
+    if recommendation == 'GO':
+        target_dir = os.path.join(run_downloads_dir, 'GO_Opportunities', folder_name)
+    elif recommendation == 'WATCH':
+        target_dir = os.path.join(run_downloads_dir, 'WATCH_Opportunities', folder_name)
+    else:
+        target_dir = os.path.join(run_downloads_dir, 'NOGO_Opportunities', folder_name)
+    os.makedirs(target_dir, exist_ok=True)
+    return target_dir
+
+
+def generate_requirements(title: str, description: str, pdf_text: str) -> Dict:
+    return extract_requirements(title, description, pdf_text)
+
+
+def generate_docs_and_package(
+    repo_root: str,
+    target_dir: str,
+    notice_id: str,
+    title: str,
+    agency: str,
+    subagency: str,
+    office: str,
+    naics_code: str,
+    set_aside: str,
+    deadline: str,
+    url: str,
+    description: str,
+    classification: Dict,
+    recommendation: str,
+    score: Dict,
+    ai_reason: str,
+    suggested_next_step: str,
+    requirements: Dict,
+    folder_name: str,
+):
+    opportunity_payload = {
+        'title': title,
+        'agency': agency,
+        'subagency': subagency,
+        'office': office,
+        'naics_code': naics_code,
+        'set_aside': set_aside,
+        'deadline': deadline,
+        'url': url,
+        'description': description,
+    }
+    docs = generate_go_docs(opportunity_payload, {
+        'recommendation': recommendation,
+        'win_probability': score.get('win_probability', ''),
+        'reason': ai_reason,
+        'risks': score.get('risks', []),
+        'missing_capabilities': score.get('missing_capabilities', []),
+        'suggested_next_step': suggested_next_step,
+        'classification': classification,
+        'requirements': requirements,
+    })
+    written_docs = write_generated_docs(os.path.join(target_dir, 'generated_docs'), docs)
+    submission_package = assemble_submission_package(
+        repo_root,
+        {
+            'notice_id': notice_id,
+            'title': title,
+            'agency': agency,
+            'subagency': subagency,
+            'office': office,
+            'set_aside': set_aside,
+            'naics_code': naics_code,
+            'deadline': deadline,
+            'url': url,
+        },
+        classification,
+        docs,
+        requirements,
+    )
+    proposal_docx_path = None
+    if recommendation == 'GO':
+        proposal_docx_path = build_proposal_docx(
+            repo_root,
+            {
+                'notice_id': notice_id,
+                'title': title,
+                'agency': agency,
+                'set_aside': set_aside,
+                'naics_code': naics_code,
+                'url': url,
+            },
+            docs,
+            folder_name,
+        )
+    return docs, written_docs, submission_package, proposal_docx_path
+
+
+def write_opportunity_description(target_dir: str, run_id: str, title: str, opp_id: str, naics: str, set_aside: str, rule_notes: List[str], desc: str):
+    with open(os.path.join(target_dir, 'opportunity_description.txt'), 'w', encoding='utf-8') as f:
+        f.write(
+            f"Run ID: {run_id}\n"
+            f"Title: {title}\n"
+            f"URL: https://sam.gov/opp/{opp_id}/view\n"
+            f"NAICS: {naics}\n"
+            f"Set-Aside: {set_aside}\n"
+            f"Rule Notes: {'; '.join(rule_notes)}\n\n"
+            f"Description:\n{desc}"
+        )
