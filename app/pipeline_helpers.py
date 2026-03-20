@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 from typing import Dict, List, Optional, Tuple
 
 import requests
@@ -142,6 +143,31 @@ def generate_docs_and_package(
             folder_name,
             submission_package.get('package_type', 'full_proposal'),
         )
+        if proposal_docx_path and os.path.exists(proposal_docx_path):
+            package_docx_path = os.path.join(submission_package['base_dir'], os.path.basename(proposal_docx_path))
+            shutil.copy2(proposal_docx_path, package_docx_path)
+            submission_package['written_files'].append(package_docx_path)
+            submission_package['proposal_docx_path'] = package_docx_path
+
+            metadata_path = submission_package.get('metadata_path')
+            if metadata_path and os.path.exists(metadata_path):
+                with open(metadata_path, 'r', encoding='utf-8') as f:
+                    metadata = json.load(f)
+                metadata['written_files'] = submission_package['written_files']
+                metadata['final_proposal_docx'] = package_docx_path
+                with open(metadata_path, 'w', encoding='utf-8') as f:
+                    json.dump(metadata, f, ensure_ascii=False, indent=2)
+
+            manifest_path = submission_package.get('manifest_path')
+            if manifest_path and os.path.exists(manifest_path):
+                with open(manifest_path, 'r', encoding='utf-8') as f:
+                    manifest = json.load(f)
+                manifest['artifacts'] = [
+                    {'path': path, 'filename': os.path.basename(path)}
+                    for path in submission_package['written_files']
+                ]
+                with open(manifest_path, 'w', encoding='utf-8') as f:
+                    json.dump(manifest, f, ensure_ascii=False, indent=2)
     return docs, written_docs, submission_package, proposal_docx_path
 
 
