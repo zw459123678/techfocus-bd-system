@@ -15,6 +15,48 @@ ACCENT_BLUE = RGBColor(31, 78, 121)
 SUBTLE_BLUE = RGBColor(47, 84, 150)
 MUTED_GRAY = RGBColor(96, 96, 96)
 
+DOCX_PROFILES = {
+    'full_proposal': {
+        'title_prefix': 'Formal Proposal Draft',
+        'overview_title': 'Proposal Overview',
+        'cover_label': 'Formal Response Package',
+        'show_divider': True,
+        'emphasize_intro': True,
+    },
+    'fast_bid': {
+        'title_prefix': 'Quick Proposal Draft',
+        'overview_title': 'Bid Snapshot',
+        'cover_label': 'Fast-turn Response Package',
+        'show_divider': False,
+        'emphasize_intro': True,
+    },
+    'capture_response': {
+        'title_prefix': 'Capture Response Draft',
+        'overview_title': 'Capture Overview',
+        'cover_label': 'Capture / Sources Sought Package',
+        'show_divider': True,
+        'emphasize_intro': False,
+    },
+    'opportunity_light': {
+        'title_prefix': 'Outreach Draft',
+        'overview_title': 'Outreach Snapshot',
+        'cover_label': 'Lightweight Outreach Package',
+        'show_divider': False,
+        'emphasize_intro': False,
+    },
+    'intel_only': {
+        'title_prefix': 'Intel Brief Draft',
+        'overview_title': 'Intel Brief Overview',
+        'cover_label': 'Internal Capture Brief',
+        'show_divider': False,
+        'emphasize_intro': False,
+    },
+}
+
+
+def _profile_for(package_type: str) -> Dict[str, object]:
+    return DOCX_PROFILES.get(package_type, DOCX_PROFILES['full_proposal'])
+
 
 def _clean_inline_markdown(text: str) -> str:
     text = (text or '').replace('**', '').replace('__', '').replace('`', '')
@@ -69,8 +111,8 @@ def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[s
         ]
     if package_type == 'capture_response':
         return [
+            ('Capture Positioning Summary', docs.get('capability_summary', docs.get('sources_sought_draft', ''))),
             ('Sources Sought / RFI Response', docs.get('sources_sought_draft', '')),
-            ('Capability Summary', docs.get('capability_summary', '')),
             ('Relevant Experience', docs.get('relevant_experience', '')),
             ('Compliance Bullets', docs.get('compliance_bullets', '')),
             ('Submission Email Draft', docs.get('submission_email', '')),
@@ -146,11 +188,30 @@ def _add_divider(document: Document):
     run.font.size = Pt(10)
 
 
-def _add_cover(document: Document, opportunity: Dict, package_type: str, title_prefix: str):
+def _cover_metadata_line(opportunity: Dict, package_type: str) -> str:
+    if package_type == 'intel_only':
+        return (
+            f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
+            f"Office: {opportunity.get('office', 'N/A') or 'N/A'}"
+        )
+    if package_type in {'capture_response', 'opportunity_light'}:
+        return (
+            f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
+            f"Set-Aside: {opportunity.get('set_aside', 'N/A') or 'N/A'}   |   "
+            f"NAICS: {opportunity.get('naics_code', 'N/A') or 'N/A'}"
+        )
+    return (
+        f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
+        f"Office: {opportunity.get('office', 'N/A') or 'N/A'}   |   "
+        f"NAICS: {opportunity.get('naics_code', 'N/A') or 'N/A'}"
+    )
+
+
+def _add_cover(document: Document, opportunity: Dict, package_type: str, profile: Dict[str, object]):
     p = document.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(12)
-    run = p.add_run(title_prefix)
+    p.paragraph_format.space_after = Pt(10)
+    run = p.add_run(str(profile['title_prefix']))
     run.bold = True
     run.font.size = Pt(22)
     run.font.color.rgb = ACCENT_BLUE
@@ -162,26 +223,46 @@ def _add_cover(document: Document, opportunity: Dict, package_type: str, title_p
 
     subtitle = document.add_paragraph()
     subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    subtitle_run = subtitle.add_run(f"Prepared by OpenClaw • Package: {package_type.replace('_', ' ').title()}")
+    subtitle_run = subtitle.add_run(f"Prepared by OpenClaw • {profile['cover_label']}")
     subtitle_run.italic = True
     subtitle_run.font.size = Pt(10.5)
     subtitle_run.font.color.rgb = MUTED_GRAY
 
     meta = document.add_paragraph()
     meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    meta_run = meta.add_run(
-        f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
-        f"Office: {opportunity.get('office', 'N/A') or 'N/A'}   |   "
-        f"NAICS: {opportunity.get('naics_code', 'N/A') or 'N/A'}"
-    )
+    meta_run = meta.add_run(_cover_metadata_line(opportunity, package_type))
     meta_run.font.size = Pt(9.5)
     meta_run.font.color.rgb = MUTED_GRAY
 
-    _add_divider(document)
+    if profile.get('show_divider'):
+        _add_divider(document)
 
 
-def _add_metadata_table(document: Document, opportunity: Dict, package_type: str):
-    document.add_paragraph('Opportunity Overview', style='Heading 1')
+def _metadata_fields(opportunity: Dict, package_type: str) -> List[Tuple[str, str]]:
+    base = [
+        ('Title', opportunity.get('title', 'N/A')),
+        ('Agency', opportunity.get('agency', 'N/A') or 'N/A'),
+        ('Office', opportunity.get('office', 'N/A') or 'N/A'),
+        ('Set-Aside', opportunity.get('set_aside', 'N/A') or 'N/A'),
+        ('NAICS', opportunity.get('naics_code', 'N/A') or 'N/A'),
+        ('Package Type', package_type.replace('_', ' ').title()),
+        ('SAM.gov URL', opportunity.get('url', 'N/A') or 'N/A'),
+    ]
+    if package_type == 'full_proposal':
+        return base + [('Document Intent', 'Formal bid-ready proposal draft')]
+    if package_type == 'fast_bid':
+        return base + [('Document Intent', 'Quick-turn proposal for actionable GO stage')]
+    if package_type == 'capture_response':
+        return base + [('Document Intent', 'Capture-stage response / positioning draft')]
+    if package_type == 'opportunity_light':
+        return base + [('Document Intent', 'Lightweight outreach / interest package')]
+    if package_type == 'intel_only':
+        return base + [('Document Intent', 'Internal intel brief for capture tracking')]
+    return base
+
+
+def _add_metadata_table(document: Document, opportunity: Dict, package_type: str, profile: Dict[str, object]):
+    document.add_paragraph(str(profile['overview_title']), style='Heading 1')
     table = document.add_table(rows=1, cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.style = 'Table Grid'
@@ -192,16 +273,7 @@ def _add_metadata_table(document: Document, opportunity: Dict, package_type: str
     _set_cell_text(table.rows[0].cells[0], 'Field', bold=True, color=ACCENT_BLUE)
     _set_cell_text(table.rows[0].cells[1], 'Value', bold=True, color=ACCENT_BLUE)
 
-    fields = [
-        ('Title', opportunity.get('title', 'N/A')),
-        ('Agency', opportunity.get('agency', 'N/A') or 'N/A'),
-        ('Office', opportunity.get('office', 'N/A') or 'N/A'),
-        ('Set-Aside', opportunity.get('set_aside', 'N/A') or 'N/A'),
-        ('NAICS', opportunity.get('naics_code', 'N/A') or 'N/A'),
-        ('Package Type', package_type.replace('_', ' ').title()),
-        ('SAM.gov URL', opportunity.get('url', 'N/A') or 'N/A'),
-    ]
-    for idx, (label, value) in enumerate(fields):
+    for idx, (label, value) in enumerate(_metadata_fields(opportunity, package_type)):
         row = table.add_row().cells
         if idx % 2 == 0:
             _shade_cell(row[0], 'F7FBFE')
@@ -210,13 +282,13 @@ def _add_metadata_table(document: Document, opportunity: Dict, package_type: str
         _set_cell_text(row[1], str(value))
 
 
-def _add_section_body(document: Document, heading: str, body: str):
+def _add_section_body(document: Document, heading: str, body: str, emphasize_intro: bool):
     heading_p = document.add_paragraph(heading, style='Heading 1')
     heading_p.paragraph_format.space_before = Pt(12)
     heading_p.paragraph_format.space_after = Pt(6)
 
     blocks = _expand_text_blocks(body)
-    if blocks and blocks[0] and not blocks[0].startswith('• '):
+    if emphasize_intro and blocks and blocks[0] and not blocks[0].startswith('• '):
         intro = document.add_paragraph(style='Normal')
         intro_run = intro.add_run(blocks[0])
         intro_run.bold = True
@@ -238,10 +310,22 @@ def _add_section_body(document: Document, heading: str, body: str):
         p.paragraph_format.line_spacing = 1.15
 
 
+def _header_text(package_type: str, opportunity: Dict) -> str:
+    if package_type == 'full_proposal':
+        return f"Formal Proposal • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    if package_type == 'fast_bid':
+        return f"Quick Proposal • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    if package_type == 'capture_response':
+        return f"Capture Response • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    if package_type == 'intel_only':
+        return f"Intel Brief • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    return f"Outreach Draft • {opportunity.get('agency', 'N/A') or 'N/A'}"
+
+
 def _add_header_and_footer(section, opportunity: Dict, package_type: str):
     header = section.header.paragraphs[0]
     header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    header_run = header.add_run(f"{package_type.replace('_', ' ').title()} • {opportunity.get('agency', 'N/A') or 'N/A'}")
+    header_run = header.add_run(_header_text(package_type, opportunity))
     header_run.font.size = Pt(8)
     header_run.font.color.rgb = MUTED_GRAY
 
@@ -260,26 +344,21 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     opp_id = opportunity.get('notice_id') or opportunity.get('opp_id') or folder_name.split('_')[0]
     filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
-
-    title_prefix = 'Proposal Draft'
-    if package_type == 'opportunity_light':
-        title_prefix = 'Outreach Draft'
-    elif package_type == 'capture_response':
-        title_prefix = 'Capture Response Draft'
+    profile = _profile_for(package_type)
 
     document = Document()
     _configure_document_styles(document)
     _set_page_layout(document)
-    _add_cover(document, opportunity, package_type, title_prefix)
+    _add_cover(document, opportunity, package_type, profile)
     document.add_page_break()
-    _add_metadata_table(document, opportunity, package_type)
+    _add_metadata_table(document, opportunity, package_type, profile)
 
     for heading, body in _build_section_plan(package_type, docs):
         if body:
-            _add_section_body(document, heading, body)
+            _add_section_body(document, heading, body, bool(profile.get('emphasize_intro')))
 
     _add_header_and_footer(document.sections[0], opportunity, package_type)
-    document.core_properties.title = f"{title_prefix} - {opportunity.get('title', '')}"
+    document.core_properties.title = f"{profile['title_prefix']} - {opportunity.get('title', '')}"
     document.core_properties.author = 'OpenClaw'
     document.core_properties.subject = package_type
     document.save(docx_path)
