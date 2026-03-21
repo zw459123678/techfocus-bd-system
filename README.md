@@ -88,3 +88,5 @@ Recommended workflow:
 - Copy `.env.example` to `.env` and fill in API keys.
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
 - Prefer `tests/manual/` only for intentional live-provider checks.
+- See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
+ checks.
