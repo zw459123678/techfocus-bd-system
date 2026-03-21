@@ -9,6 +9,7 @@ from app.artifact_manifest import build_artifact_manifest, write_manifest
 from app.compliance_mapper import build_compliance_matrix
 from app.review_policy import determine_review_policy, find_missing_review_sections
 from app.proposal_strategy_router import route_proposal_strategy
+from app.types import SubmissionPackageResult
 
 
 SUBMISSION_ROOT = os.path.join('outputs', 'submissions')
