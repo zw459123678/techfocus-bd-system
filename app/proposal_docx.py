@@ -1,17 +1,20 @@
 import os
-import zipfile
 from typing import Dict, List, Tuple
+
+from docx import Document
+from docx.enum.section import WD_SECTION_START
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
 
 
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
 
 
-def _esc(text: str) -> str:
-    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-
-
 def _clean_inline_markdown(text: str) -> str:
-    text = (text or '').replace('**', '').replace('__', '')
+    text = (text or '').replace('**', '').replace('__', '').replace('`', '')
     if text.startswith('* '):
         text = '• ' + text[2:]
     return text.replace('\t', ' ').strip()
@@ -82,6 +85,113 @@ def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[s
     return [('Archive Note', docs.get('internal_capture_summary', ''))]
 
 
+def _set_cell_text(cell, text: str, bold: bool = False):
+    cell.text = ''
+    p = cell.paragraphs[0]
+    run = p.add_run(text)
+    run.bold = bold
+    run.font.size = Pt(10.5)
+
+
+def _set_repeat_table_header(row):
+    tr_pr = row._tr.get_or_add_trPr()
+    tbl_header = OxmlElement('w:tblHeader')
+    tbl_header.set(qn('w:val'), 'true')
+    tr_pr.append(tbl_header)
+
+
+def _configure_document_styles(document: Document):
+    normal = document.styles['Normal']
+    normal.font.name = 'Aptos'
+    normal._element.rPr.rFonts.set(qn('w:eastAsia'), '等线')
+    normal.font.size = Pt(10.5)
+
+    for style_name, size, color in [('Title', 20, RGBColor(31, 78, 121)), ('Heading 1', 14, RGBColor(31, 78, 121)), ('Heading 2', 12, RGBColor(47, 84, 150))]:
+        style = document.styles[style_name]
+        style.font.name = 'Aptos'
+        style._element.rPr.rFonts.set(qn('w:eastAsia'), '等线')
+        style.font.size = Pt(size)
+        style.font.bold = True
+        style.font.color.rgb = color
+
+
+def _set_page_layout(document: Document):
+    section = document.sections[0]
+    section.top_margin = Inches(0.75)
+    section.bottom_margin = Inches(0.75)
+    section.left_margin = Inches(0.85)
+    section.right_margin = Inches(0.85)
+    section.start_type = WD_SECTION_START.NEW_PAGE
+
+
+def _add_cover(document: Document, opportunity: Dict, package_type: str, title_prefix: str):
+    p = document.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run(title_prefix)
+    run.bold = True
+    run.font.size = Pt(22)
+    run.font.color.rgb = RGBColor(31, 78, 121)
+
+    p2 = document.add_paragraph(style='Title')
+    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p2.add_run(opportunity.get('title', 'Untitled Opportunity'))
+
+    subtitle = document.add_paragraph()
+    subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    subtitle_run = subtitle.add_run(f"Prepared by OpenClaw • Package: {package_type.replace('_', ' ').title()}")
+    subtitle_run.italic = True
+    subtitle_run.font.size = Pt(10.5)
+
+
+def _add_metadata_table(document: Document, opportunity: Dict, package_type: str):
+    document.add_paragraph('Opportunity Overview', style='Heading 1')
+    table = document.add_table(rows=1, cols=2)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.style = 'Table Grid'
+    table.autofit = True
+    _set_repeat_table_header(table.rows[0])
+    _set_cell_text(table.rows[0].cells[0], 'Field', bold=True)
+    _set_cell_text(table.rows[0].cells[1], 'Value', bold=True)
+
+    fields = [
+        ('Title', opportunity.get('title', 'N/A')),
+        ('Agency', opportunity.get('agency', 'N/A') or 'N/A'),
+        ('Office', opportunity.get('office', 'N/A') or 'N/A'),
+        ('Set-Aside', opportunity.get('set_aside', 'N/A') or 'N/A'),
+        ('NAICS', opportunity.get('naics_code', 'N/A') or 'N/A'),
+        ('Package Type', package_type),
+        ('SAM.gov URL', opportunity.get('url', 'N/A') or 'N/A'),
+    ]
+    for label, value in fields:
+        row = table.add_row().cells
+        _set_cell_text(row[0], label, bold=True)
+        _set_cell_text(row[1], str(value))
+
+
+def _add_section_body(document: Document, heading: str, body: str):
+    document.add_paragraph(heading, style='Heading 1')
+    for block in _expand_text_blocks(body):
+        if not block:
+            document.add_paragraph('')
+            continue
+        if block.startswith('• '):
+            p = document.add_paragraph(style='List Bullet')
+            p.add_run(block[2:])
+        else:
+            p = document.add_paragraph(style='Normal')
+            p.add_run(block)
+        p.paragraph_format.space_after = Pt(6)
+        p.paragraph_format.line_spacing = 1.15
+
+
+def _add_footer(section, opportunity: Dict):
+    footer = section.footer.paragraphs[0]
+    footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    footer_run = footer.add_run(f"{opportunity.get('title', 'Proposal Draft')} • OpenClaw generated draft")
+    footer_run.font.size = Pt(8)
+    footer_run.italic = True
+
+
 def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str], folder_name: str, package_type: str = 'full_proposal') -> str:
     out_dir = os.path.join(repo_root, OUTPUT_DIR_NAME)
     os.makedirs(out_dir, exist_ok=True)
@@ -96,58 +206,20 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     elif package_type == 'capture_response':
         title_prefix = 'Capture Response Draft'
 
-    paragraphs = [
-        f"{title_prefix} - {opportunity.get('title', '')}",
-        f"SAM.gov URL: {opportunity.get('url', '')}",
-        f"Agency: {opportunity.get('agency', '') or 'N/A'}",
-        f"Set-Aside: {opportunity.get('set_aside', '') or 'N/A'}",
-        f"NAICS: {opportunity.get('naics_code', '') or 'N/A'}",
-        f"Package Type: {package_type}",
-        '',
-    ]
+    document = Document()
+    _configure_document_styles(document)
+    _set_page_layout(document)
+    _add_cover(document, opportunity, package_type, title_prefix)
+    document.add_page_break()
+    _add_metadata_table(document, opportunity, package_type)
+
     for heading, body in _build_section_plan(package_type, docs):
-        if not body:
-            continue
-        paragraphs.append(heading)
-        paragraphs.extend(_expand_text_blocks(body))
-        paragraphs.append('')
+        if body:
+            _add_section_body(document, heading, body)
 
-    body_xml = ''.join(
-        f'<w:p><w:r><w:t xml:space="preserve">{_esc(p)}</w:t></w:r></w:p>' if p else '<w:p/>'
-        for p in paragraphs
-    )
-
-    content_types = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
-  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
-</Types>'''
-    rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
-  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
-</Relationships>'''
-    doc_rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'''
-    document = f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 wp14">
-  <w:body>{body_xml}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body>
-</w:document>'''
-    core = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Proposal Draft</dc:title><dc:creator>OpenClaw</dc:creator></cp:coreProperties>'''
-    app = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>OpenClaw</Application></Properties>'''
-
-    with zipfile.ZipFile(docx_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr('[Content_Types].xml', content_types)
-        zf.writestr('_rels/.rels', rels)
-        zf.writestr('word/document.xml', document)
-        zf.writestr('word/_rels/document.xml.rels', doc_rels)
-        zf.writestr('docProps/core.xml', core)
-        zf.writestr('docProps/app.xml', app)
-
+    _add_footer(document.sections[0], opportunity)
+    document.core_properties.title = f"{title_prefix} - {opportunity.get('title', '')}"
+    document.core_properties.author = 'OpenClaw'
+    document.core_properties.subject = package_type
+    document.save(docx_path)
     return docx_path

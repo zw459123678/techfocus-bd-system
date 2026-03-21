@@ -8,6 +8,7 @@ app/
   reporting.py          # markdown/xlsx report generation
   emailing.py           # Resend email sending + cleanup
   doc_generator.py      # generated draft documents for GO/WATCH items
+  proposal_docx.py      # styled Word output via python-docx
   rule_engine.py        # hard filters / rule scoring
   workflow.py           # proposal routing, packaging, validation, review helpers
   requirement_extractor.py # requirement and response-signal extraction
