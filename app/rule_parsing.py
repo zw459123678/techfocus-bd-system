@@ -1,0 +1,146 @@
+import re
+from datetime import date, datetime
+from typing import Any, Dict, List, Optional
+
+
+def _norm(value: Any) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, list):
+        return ' '.join(_norm(v) for v in value)
+    return str(value).strip()
+
+
+def collect_text(record: Dict[str, Any]) -> str:
+    parts: List[str] = []
+    for key in [
+        'title', 'department', 'subTier', 'office', 'description', 'setAside',
+        'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText'
+    ]:
+        parts.append(_norm(record.get(key)))
+
+    descriptions = record.get('descriptions') or []
+    for d in descriptions:
+        if isinstance(d, dict):
+            parts.append(_norm(d.get('content')))
+
+    text = ' '.join(p for p in parts if p).lower()
+    text = re.sub(r'[^a-z0-9+/().\-]+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
+
+
+def keyword_matches(text: str, keyword: str) -> bool:
+    kw = (keyword or '').strip().lower()
+    if not kw:
+        return False
+
+    if re.fullmatch(r'[a-z0-9+/().-]+', kw):
+        pattern = rf'(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])'
+        return re.search(pattern, text) is not None
+
+    normalized_kw = re.sub(r'[^a-z0-9+/().\-]+', ' ', kw)
+    normalized_kw = re.sub(r'\s+', ' ', normalized_kw).strip()
+    if not normalized_kw:
+        return False
+    pattern = rf'(?<![a-z0-9]){re.escape(normalized_kw)}(?![a-z0-9])'
+    return re.search(pattern, text) is not None
+
+
+def extract_naics(record: Dict[str, Any]) -> str:
+    possible = [record.get('naicsCode'), record.get('naics'), record.get('naics_cd')]
+    for value in possible:
+        text = _norm(value)
+        if text:
+            return text
+    return ''
+
+
+def extract_set_aside(record: Dict[str, Any]) -> str:
+    for key in ['typeOfSetAside', 'setAside', 'setAsideCode', 'typeOfSetAsideDescription']:
+        text = _norm(record.get(key))
+        if text:
+            return text
+    return ''
+
+
+def extract_agency(record: Dict[str, Any]) -> str:
+    return ' '.join(filter(None, [_norm(record.get('department')), _norm(record.get('subTier')), _norm(record.get('office'))])).strip()
+
+
+def parse_date(value: Any) -> Optional[date]:
+    text = _norm(value)
+    if not text:
+        return None
+    candidates = [text]
+    if len(text) >= 10:
+        candidates.append(text[:10])
+    normalized = text.replace('Z', '+00:00')
+    candidates.append(normalized)
+    if len(normalized) >= 10:
+        candidates.append(normalized[:10])
+
+    for candidate in candidates:
+        candidate = candidate.strip()
+        if not candidate:
+            continue
+        try:
+            if len(candidate) == 10:
+                return datetime.strptime(candidate, '%Y-%m-%d').date()
+            return datetime.fromisoformat(candidate).date()
+        except Exception:
+            continue
+    return None
+
+
+def extract_notice_type(record: Dict[str, Any]) -> str:
+    fields = [
+        record.get('type'),
+        record.get('noticeType'),
+        record.get('solicitationType'),
+        record.get('solicitation'),
+        record.get('classificationCode'),
+        record.get('title'),
+    ]
+    text = ' '.join(_norm(v) for v in fields if _norm(v)).lower()
+
+    if any(token in text for token in ['proposers day', 'proposer day']):
+        return 'proposers_day'
+    if any(token in text for token in ['industry day']):
+        return 'industry_day'
+    if any(token in text for token in ['draft rfp', 'draft request for proposal']):
+        return 'draft_rfp'
+    if any(token in text for token in ['open call']):
+        return 'open_call'
+    if any(token in text for token in ['cso', 'commercial solutions opening']):
+        return 'cso'
+    if any(token in text for token in ['ota', 'other transaction', 'other transaction authority']):
+        return 'ota'
+    if any(token in text for token in ['market research']):
+        return 'market_research'
+    if any(token in text for token in ['award notice', 'award', 'intent to award']):
+        return 'award_notice'
+    if any(token in text for token in ['rfi', 'request for information']):
+        return 'rfi'
+    if any(token in text for token in ['source sought', 'sources sought']):
+        return 'sources_sought'
+    if any(token in text for token in ['solicitation', 'rfp', 'request for proposal', 'rfq', 'request for quote', 'ifb', 'invitation for bid']):
+        return 'solicitation'
+    if any(token in text for token in ['presolicitation', 'pre-solicitation', 'combined synopsis/solicitation']):
+        return 'solicitation'
+    return 'other'
+
+
+def extract_deadline(record: Dict[str, Any]) -> Optional[date]:
+    for key in ['responseDeadLine', 'responseDeadline', 'archiveDate', 'dueDate', 'closeDate']:
+        parsed = parse_date(record.get(key))
+        if parsed:
+            return parsed
+    solicitation = record.get('solicitation')
+    if isinstance(solicitation, dict):
+        deadlines = solicitation.get('deadlines') or {}
+        for key in ['response', 'offerReceipt', 'archiveDate']:
+            parsed = parse_date(deadlines.get(key))
+            if parsed:
+                return parsed
+    return None

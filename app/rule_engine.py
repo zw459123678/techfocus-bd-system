@@ -1,8 +1,25 @@
 import json
 import os
-import re
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
+from app.rule_evaluation_helpers import (
+    CAPTURE_LIKE_NOTICE_TYPES,
+    apply_strategic_rules,
+    collect_keyword_signals,
+    collect_watch_reasons,
+    determine_rule_disposition,
+)
+from app.rule_parsing import (
+    _norm,
+    collect_text as _collect_text,
+    extract_agency as _extract_agency,
+    extract_deadline as _extract_deadline,
+    extract_naics as _extract_naics,
+    extract_notice_type as _extract_notice_type,
+    extract_set_aside as _extract_set_aside,
+    keyword_matches as _keyword_matches,
+)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
@@ -99,150 +116,6 @@ def load_rules() -> Dict[str, Any]:
 
 def get_core_naics() -> List[str]:
     return load_rules()['naics']['core']
-
-
-def _norm(value: Any) -> str:
-    if value is None:
-        return ''
-    if isinstance(value, list):
-        return ' '.join(_norm(v) for v in value)
-    return str(value).strip()
-
-
-def _collect_text(record: Dict[str, Any]) -> str:
-    parts: List[str] = []
-    for key in [
-        'title', 'department', 'subTier', 'office', 'description', 'setAside',
-        'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText'
-    ]:
-        parts.append(_norm(record.get(key)))
-
-    descriptions = record.get('descriptions') or []
-    for d in descriptions:
-        if isinstance(d, dict):
-            parts.append(_norm(d.get('content')))
-
-    text = ' '.join(p for p in parts if p).lower()
-    text = re.sub(r'[^a-z0-9+/().\-]+', ' ', text)
-    text = re.sub(r'\s+', ' ', text).strip()
-    return text
-
-
-def _keyword_matches(text: str, keyword: str) -> bool:
-    kw = (keyword or '').strip().lower()
-    if not kw:
-        return False
-
-    if re.fullmatch(r'[a-z0-9+/().-]+', kw):
-        pattern = rf'(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])'
-        return re.search(pattern, text) is not None
-
-    normalized_kw = re.sub(r'[^a-z0-9+/().\-]+', ' ', kw)
-    normalized_kw = re.sub(r'\s+', ' ', normalized_kw).strip()
-    if not normalized_kw:
-        return False
-    pattern = rf'(?<![a-z0-9]){re.escape(normalized_kw)}(?![a-z0-9])'
-    return re.search(pattern, text) is not None
-
-
-def _extract_naics(record: Dict[str, Any]) -> str:
-    possible = [record.get('naicsCode'), record.get('naics'), record.get('naics_cd')]
-    for value in possible:
-        text = _norm(value)
-        if text:
-            return text
-    return ''
-
-
-def _extract_set_aside(record: Dict[str, Any]) -> str:
-    for key in ['typeOfSetAside', 'setAside', 'setAsideCode', 'typeOfSetAsideDescription']:
-        text = _norm(record.get(key))
-        if text:
-            return text
-    return ''
-
-
-def _extract_agency(record: Dict[str, Any]) -> str:
-    return ' '.join(filter(None, [_norm(record.get('department')), _norm(record.get('subTier')), _norm(record.get('office'))])).strip()
-
-
-def _parse_date(value: Any) -> Optional[date]:
-    text = _norm(value)
-    if not text:
-        return None
-    text = text.strip()
-    candidates = [text]
-    if len(text) >= 10:
-        candidates.append(text[:10])
-    normalized = text.replace('Z', '+00:00')
-    candidates.append(normalized)
-    if len(normalized) >= 10:
-        candidates.append(normalized[:10])
-
-    for candidate in candidates:
-        candidate = candidate.strip()
-        if not candidate:
-            continue
-        try:
-            if len(candidate) == 10:
-                return datetime.strptime(candidate, '%Y-%m-%d').date()
-            return datetime.fromisoformat(candidate).date()
-        except Exception:
-            continue
-    return None
-
-
-def _extract_notice_type(record: Dict[str, Any]) -> str:
-    fields = [
-        record.get('type'),
-        record.get('noticeType'),
-        record.get('solicitationType'),
-        record.get('solicitation'),
-        record.get('classificationCode'),
-        record.get('title'),
-    ]
-    text = ' '.join(_norm(v) for v in fields if _norm(v)).lower()
-
-    if any(token in text for token in ['proposers day', 'proposer day']):
-        return 'proposers_day'
-    if any(token in text for token in ['industry day']):
-        return 'industry_day'
-    if any(token in text for token in ['draft rfp', 'draft request for proposal']):
-        return 'draft_rfp'
-    if any(token in text for token in ['open call']):
-        return 'open_call'
-    if any(token in text for token in ['cso', 'commercial solutions opening']):
-        return 'cso'
-    if any(token in text for token in ['ota', 'other transaction', 'other transaction authority']):
-        return 'ota'
-    if any(token in text for token in ['market research']):
-        return 'market_research'
-    if any(token in text for token in ['award notice', 'award', 'intent to award']):
-        return 'award_notice'
-    if any(token in text for token in ['rfi', 'request for information']):
-        return 'rfi'
-    if any(token in text for token in ['source sought', 'sources sought']):
-        return 'sources_sought'
-    if any(token in text for token in ['solicitation', 'rfp', 'request for proposal', 'rfq', 'request for quote', 'ifb', 'invitation for bid']):
-        return 'solicitation'
-    if any(token in text for token in ['presolicitation', 'pre-solicitation', 'combined synopsis/solicitation']):
-        return 'solicitation'
-    return 'other'
-
-
-def _extract_deadline(record: Dict[str, Any]) -> Optional[date]:
-    for key in ['responseDeadLine', 'responseDeadline', 'archiveDate', 'dueDate', 'closeDate']:
-        parsed = _parse_date(record.get(key))
-        if parsed:
-            return parsed
-    solicitation = record.get('solicitation')
-    if isinstance(solicitation, dict):
-        deadlines = solicitation.get('deadlines') or {}
-        for key in ['response', 'offerReceipt', 'archiveDate']:
-            parsed = _parse_date(deadlines.get(key))
-            if parsed:
-                return parsed
-    return None
 
 
 def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -365,8 +238,7 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     today = datetime.now(timezone.utc).date()
     is_past_due = bool(deadline_date and deadline_date < today)
 
-    matched_keywords = [kw for kw in include_keywords if _keyword_matches(text, kw)]
-    excluded_keywords = [kw for kw in exclude_keywords if _keyword_matches(text, kw)]
+    matched_keywords, excluded_keywords = collect_keyword_signals(text, include_keywords, exclude_keywords)
     preferred_set_aside = any(_keyword_matches(set_aside.lower(), token) for token in preferred_set_asides)
     preferred_agency = any(_keyword_matches(agency.lower(), token) for token in preferred_agencies)
     naics_match = any(code in naics for code in core_naics)
@@ -440,37 +312,14 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     elif deadline_date:
         reasons.append(f'Time filter: open through {deadline_date.isoformat()}')
 
-    for rule_name, strategic_rule in strategic_rules.items():
-        if not strategic_rule.get('enabled', False):
-            continue
-        rule_naics = strategic_rule.get('naics', [])
-        keywords_all = [k.lower() for k in strategic_rule.get('keywords_all', [])]
-        keywords_any = [k.lower() for k in strategic_rule.get('keywords_any', [])]
-        set_aside_absent = strategic_rule.get('set_aside_absent', False)
+    strategic_reject_reasons = apply_strategic_rules(text, naics, set_aside, strategic_rules)
+    if strategic_reject_reasons:
+        hard_reject = True
+        reasons.extend(strategic_reject_reasons)
 
-        naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
-        all_ok = all(_keyword_matches(text, k) for k in keywords_all) if keywords_all else True
-        any_ok = any(_keyword_matches(text, k) for k in keywords_any) if keywords_any else True
-        set_aside_ok = (not set_aside_absent) or (not set_aside.strip())
+    watch_reasons = collect_watch_reasons(text, naics, watch_rules)
 
-        if naics_ok and all_ok and any_ok and set_aside_ok:
-            hard_reject = True
-            reasons.append(strategic_rule.get('reason', f'Strategic reject: {rule_name}'))
-
-    watch_reasons: List[str] = []
-    for rule_name, watch_rule in watch_rules.items():
-        if not watch_rule.get('enabled', False):
-            continue
-        rule_naics = watch_rule.get('naics', [])
-        keywords_all = [k.lower() for k in watch_rule.get('keywords_all', [])]
-        keywords_any = [k.lower() for k in watch_rule.get('keywords_any', [])]
-        naics_ok = (not rule_naics) or any(code in naics for code in rule_naics)
-        all_ok = all(_keyword_matches(text, k) for k in keywords_all) if keywords_all else True
-        any_ok = any(_keyword_matches(text, k) for k in keywords_any) if keywords_any else True
-        if naics_ok and all_ok and any_ok:
-            watch_reasons.append(watch_rule.get('reason', f'Strategic watch: {rule_name}'))
-
-    capture_like_notice = notice_type in {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research', 'award_notice'}
+    capture_like_notice = notice_type in CAPTURE_LIKE_NOTICE_TYPES
     has_signal = bool(matched_keywords or preferred_agency or preferred_set_aside or naics_match)
 
     passes = not hard_reject and (
@@ -487,13 +336,13 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
 
     qualified_watch = bool(watch_reasons) and (rule_score >= scoring.get('watch_score_floor', 1))
 
-    rule_disposition = 'reject'
-    if hard_reject:
-        rule_disposition = 'reject'
-    elif passes:
-        rule_disposition = 'pass'
-    elif qualified_watch:
-        rule_disposition = 'watch'
+    rule_disposition = determine_rule_disposition(
+        hard_reject,
+        passes,
+        watch_reasons,
+        rule_score,
+        scoring.get('watch_score_floor', 1),
+    )
 
     return {
         'passes': passes,
