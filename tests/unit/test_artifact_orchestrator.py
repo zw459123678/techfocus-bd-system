@@ -2,7 +2,11 @@ from app.artifact_orchestrator import create_artifacts_bundle
 
 
 class DummyCur:
-    pass
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, query, params):
+        self.calls.append((query, params))
 
 
 def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp_path):

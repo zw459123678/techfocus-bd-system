@@ -31,3 +31,6 @@ htmlcov/
 # Editors
 .vscode/
 .idea/
+
+# Raw knowledge sources
+knowledges/resume_raw/
