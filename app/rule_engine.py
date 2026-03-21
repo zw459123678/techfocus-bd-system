@@ -20,6 +20,7 @@ from app.rule_parsing import (
     extract_set_aside as _extract_set_aside,
     keyword_matches as _keyword_matches,
 )
+from app.rule_scoring import apply_base_signals, apply_exclusion_and_timing
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
@@ -255,62 +256,32 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         'notice_type_adjustment': 0,
     }
 
-    if naics_match:
-        score_breakdown['naics_match'] = scoring['naics_match']
-        rule_score += scoring['naics_match']
-        reasons.append(f'NAICS match: {naics or "unknown"}')
-    elif strict_required:
-        reasons.append('Rejected: NAICS did not match strict allowlist')
+    rule_score = apply_base_signals(
+        scoring,
+        naics_match,
+        strict_required,
+        preferred_set_aside,
+        preferred_agency,
+        matched_keywords,
+        notice_type,
+        naics,
+        set_aside,
+        agency,
+        score_breakdown,
+        reasons,
+        rule_score,
+    )
 
-    if preferred_set_aside:
-        score_breakdown['preferred_set_aside'] = scoring['preferred_set_aside']
-        rule_score += scoring['preferred_set_aside']
-        reasons.append(f'Preferred set-aside: {set_aside}')
-
-    if preferred_agency:
-        score_breakdown['preferred_agency'] = scoring['preferred_agency']
-        rule_score += scoring['preferred_agency']
-        reasons.append(f'Preferred agency: {agency}')
-
-    if matched_keywords:
-        keyword_points = min(len(matched_keywords), scoring['include_keyword_cap'])
-        score_breakdown['include_keywords'] = keyword_points
-        rule_score += keyword_points
-        reasons.append('Keyword match: ' + ', '.join(matched_keywords[:6]))
-
-    if notice_type == 'sources_sought':
-        sources_sought_bonus = int(scoring.get('sources_sought_bonus', 1))
-        score_breakdown['notice_type_adjustment'] = sources_sought_bonus
-        rule_score += sources_sought_bonus
-        reasons.append('Notice type: Sources Sought / RFI (capture signal)')
-    elif notice_type == 'solicitation':
-        reasons.append('Notice type: Solicitation')
-
-    hard_reject = bool(excluded_keywords)
-    if excluded_keywords:
-        score_breakdown['exclude_penalty'] = -scoring['exclude_penalty']
-        rule_score -= scoring['exclude_penalty']
-        reasons.append('Excluded by keyword: ' + ', '.join(excluded_keywords[:6]))
-
-    if is_past_due:
-        if notice_type == 'solicitation':
-            penalty = int(scoring.get('past_due_solicitation_penalty', 100))
-            score_breakdown['time_filter'] = -penalty
-            rule_score -= penalty
-            hard_reject = True
-            reasons.append(f'Time filter: solicitation is past due ({deadline_date.isoformat()})')
-        elif notice_type == 'sources_sought':
-            penalty = int(scoring.get('past_due_sources_sought_penalty', 1))
-            score_breakdown['time_filter'] = -penalty
-            rule_score -= penalty
-            reasons.append(f'Time filter: sources sought is past due but still reviewable ({deadline_date.isoformat()})')
-        else:
-            penalty = int(scoring.get('past_due_other_penalty', 2))
-            score_breakdown['time_filter'] = -penalty
-            rule_score -= penalty
-            reasons.append(f'Time filter: notice is past due ({deadline_date.isoformat()})')
-    elif deadline_date:
-        reasons.append(f'Time filter: open through {deadline_date.isoformat()}')
+    rule_score, hard_reject = apply_exclusion_and_timing(
+        scoring,
+        excluded_keywords,
+        is_past_due,
+        notice_type,
+        deadline_date,
+        score_breakdown,
+        reasons,
+        rule_score,
+    )
 
     strategic_reject_reasons = apply_strategic_rules(text, naics, set_aside, strategic_rules)
     if strategic_reject_reasons:

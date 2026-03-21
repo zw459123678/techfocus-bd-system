@@ -74,7 +74,7 @@ That file controls things like:
 
 This repo now treats `tests/unit/` as the automated pytest suite.
 
-The top-level `tests/test_*.py` files are currently manual/debug scripts for live API exploration and should not be treated as stable regression tests.
+The `tests/manual/` files are manual/debug scripts for live API exploration and should not be treated as stable regression tests.
 
 Recommended workflow:
 
