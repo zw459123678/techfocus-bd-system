@@ -37,3 +37,13 @@ def test_classify_with_policy_archives_hard_no_go():
     assert result["go_type"] == "NO_GO"
     assert result["tier"] == "ARCHIVE"
     assert result["workflow_status"] == "ARCHIVED"
+
+
+def test_classify_with_policy_returns_classification_basis_payload():
+    result = classify_with_policy(
+        {"notice_type": "solicitation", "is_past_due": False},
+        {"hard_disposition": "PASS"},
+        {"total_score": 80, "win_probability_value": 0.61},
+        "GO",
+    )
+    assert result["classification_basis"]["notice_type"] == "solicitation"

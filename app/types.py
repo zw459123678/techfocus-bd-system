@@ -54,3 +54,29 @@ class SubmissionPackageResult:
             'manifest_path': self.manifest_path,
             'compliance_matrix_path': self.compliance_matrix_path,
         }
+
+
+@dataclass(frozen=True)
+class ClassificationResult:
+    go_type: str
+    tier: str
+    effort_level: str
+    workflow_status: str
+    classification_basis: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'go_type': self.go_type,
+            'tier': self.tier,
+            'effort_level': self.effort_level,
+            'workflow_status': self.workflow_status,
+            'classification_basis': self.classification_basis,
+        }
+
+
+@dataclass(frozen=True)
+class OpportunitySnapshotResult:
+    payload: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return dict(self.payload)

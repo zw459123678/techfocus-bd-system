@@ -1,0 +1,13 @@
+from pathlib import Path
+
+
+ENTRYPOINTS = {
+    'scripts/pipeline/run_daily_capture.py': 'process_daily',
+    'scripts/pipeline/generate_report.py': 'main',
+}
+
+
+def test_pipeline_entrypoints_reference_expected_functions():
+    for path, expected in ENTRYPOINTS.items():
+        content = Path(path).read_text(encoding='utf-8')
+        assert expected in content
