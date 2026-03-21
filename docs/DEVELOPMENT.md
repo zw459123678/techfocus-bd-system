@@ -35,7 +35,7 @@ Manual live probes:
 ./venv/bin/python tests/manual/test_gemini.py
 ```
 
-Operator helper scripts are now grouped under `scripts/admin/` and `scripts/workflow/`, with top-level wrappers preserved for convenience.
+Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, and `scripts/knowledge/`, with top-level wrappers preserved for convenience.
 
 ## Repo hygiene
 

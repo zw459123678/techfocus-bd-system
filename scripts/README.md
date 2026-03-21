@@ -4,10 +4,11 @@ This directory contains operator-facing and maintenance scripts.
 
 ## Categories
 
-- pipeline runners: `run_daily_capture.py`, `generate_report.py`
+- pipeline runners: `scripts/pipeline/` (`run_daily_capture.py`, `generate_report.py`, `sync_sam.py`)
 - database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `_operator_db.py`)
 - workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
-- manual investigation / one-off tooling: ad hoc helper scripts
+- analysis / investigation: `scripts/analysis/` (`score_with_ai.py`, `analyze_pdf.py`, `query_all.py`)
+- knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)
 
 Compatibility wrappers remain at the top level for common operator commands.
 

@@ -26,14 +26,16 @@ app/
     init_db.py          # schema initialization
     upgrade_db.py       # schema upgrades
 scripts/
-  run_daily_capture.py  # entrypoint to run the pipeline
-  generate_report.py    # entrypoint to regenerate reports
+  run_daily_capture.py  # compatibility wrapper to scripts/pipeline/run_daily_capture.py
+  generate_report.py    # compatibility wrapper to scripts/pipeline/generate_report.py
   init_db.py            # compatibility wrapper to scripts/admin/init_db.py
   upgrade_db.py         # compatibility wrapper to scripts/admin/upgrade_db.py
   send_test_email.py    # send one sample GO email
+  pipeline/             # ingestion/reporting/sync entrypoints
   admin/                # database/admin helpers
   workflow/             # workflow transition helpers
-  ...                   # analysis and helper scripts
+  analysis/             # exploratory analysis helpers
+  knowledge/            # knowledge derivation helpers
 tests/                  # test / debug scripts
 docs/                   # architecture notes
 knowledges/             # rules, resumes, company knowledge, financial summaries
