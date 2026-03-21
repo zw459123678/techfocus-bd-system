@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
-from app.rule_engine import _extract_notice_type, evaluate_record
+from app.rule_engine import evaluate_record
+from app.rule_parsing import extract_notice_type
 
 
 def _iso_date(days_from_now: int) -> str:
@@ -8,8 +9,8 @@ def _iso_date(days_from_now: int) -> str:
 
 
 def test_extract_notice_type_distinguishes_sources_sought_from_solicitation():
-    assert _extract_notice_type({"title": "Sources Sought for Cloud Engineering Support"}) == "sources_sought"
-    assert _extract_notice_type({"title": "Request for Proposal - Zero Trust Support"}) == "solicitation"
+    assert extract_notice_type({"title": "Sources Sought for Cloud Engineering Support"}) == "sources_sought"
+    assert extract_notice_type({"title": "Request for Proposal - Zero Trust Support"}) == "solicitation"
 
 
 def test_evaluate_record_hard_rejects_past_due_solicitation():

@@ -10,6 +10,7 @@ from app.rule_evaluation_helpers import (
     collect_watch_reasons,
     determine_rule_disposition,
 )
+from app.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
 from app.rule_parsing import (
     _norm,
     collect_text as _collect_text,
@@ -131,73 +132,17 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
     strategic_value = int(score.get('strategic_value', 0) or 0)
     recommendation = (ai_recommendation or '').upper().strip()
     win_probability = (ai_win_probability or '').strip().lower()
-    disposition = rule_eval.get('rule_disposition', 'reject')
-
-    if disposition == 'watch':
-        go_type = 'WATCH'
-    elif not rule_eval.get('passes') and not is_past_due:
-        go_type = 'NO_GO'
-    elif is_past_due:
-        if notice_type == 'sources_sought' and total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)):
-            go_type = 'GO_INTEL'
-        else:
-            go_type = 'NO_GO'
-    elif recommendation == 'NO-GO':
-        go_type = 'NO_GO'
-    elif notice_type == 'solicitation':
-        if recommendation == 'GO' and total_score >= int(policy.get('solicitation_go_bid_min', 75)) and timing_actionability >= int(policy.get('solicitation_min_timing_for_go_bid', 6)):
-            go_type = 'GO_BID'
-        elif total_score >= int(policy.get('solicitation_watch_min', 60)):
-            go_type = 'WATCH'
-        else:
-            go_type = 'NO_GO'
-    elif notice_type == 'sources_sought':
-        if recommendation == 'GO' and total_score >= int(policy.get('sources_sought_go_capture_min', 64)):
-            go_type = 'GO_CAPTURE'
-        elif total_score >= int(policy.get('sources_sought_go_intel_min', 52)):
-            go_type = 'GO_INTEL'
-        else:
-            go_type = 'WATCH'
-    else:
-        if recommendation == 'GO' and total_score >= int(policy.get('other_go_capture_min', 72)):
-            go_type = 'GO_CAPTURE'
-        elif total_score >= int(policy.get('other_watch_min', 58)) or recommendation == 'WATCH':
-            go_type = 'WATCH'
-        else:
-            go_type = 'NO_GO'
-
-    if go_type == 'GO_BID':
-        if total_score >= int(policy.get('must_bid_min_total_score', 85)) and win_probability == 'high' and competition_risk >= int(policy.get('must_bid_min_competition_risk', 6)) and timing_actionability >= int(policy.get('must_bid_min_timing', 7)):
-            tier = 'MUST_BID'
-            effort_level = 'high'
-        elif total_score >= int(policy.get('fast_bid_go_bid_min', 75)):
-            tier = 'FAST_BID'
-            effort_level = 'medium'
-        else:
-            tier = 'OPPORTUNITY'
-            effort_level = 'medium'
-    elif go_type == 'GO_CAPTURE':
-        if total_score >= int(policy.get('fast_bid_go_capture_min', 82)) or (strategic_value >= int(policy.get('strategic_capture_min_value', 8)) and total_score >= int(policy.get('strategic_capture_min', 72))):
-            tier = 'FAST_BID'
-            effort_level = 'medium'
-        else:
-            tier = 'OPPORTUNITY'
-            effort_level = 'low'
-    elif go_type == 'GO_INTEL':
-        tier = 'OPPORTUNITY'
-        effort_level = 'low'
-    elif go_type == 'WATCH':
-        tier = 'OPPORTUNITY'
-        effort_level = 'low'
-    else:
-        tier = 'ARCHIVE'
-        effort_level = 'low'
-
-    workflow_status = 'DISCOVERED'
-    if go_type in {'GO_BID', 'GO_CAPTURE', 'GO_INTEL', 'WATCH'}:
-        workflow_status = 'QUALIFIED'
-    elif go_type == 'NO_GO':
-        workflow_status = 'ARCHIVED'
+    go_type = determine_go_type(policy, rule_eval, recommendation, total_score, timing_actionability)
+    tier, effort_level = determine_tier_and_effort(
+        policy,
+        go_type,
+        total_score,
+        win_probability,
+        competition_risk,
+        timing_actionability,
+        strategic_value,
+    )
+    workflow_status = workflow_status_for_go_type(go_type)
 
     return {
         'go_type': go_type,
