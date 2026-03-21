@@ -2,7 +2,6 @@ import os
 import requests
 import traceback
 import fitz
-from dotenv import load_dotenv
 import concurrent.futures
 
 import subprocess
@@ -181,7 +180,7 @@ def process_single_opportunity(r):
             conn.commit()
             print(f"Finished: {title} -> {recommendation}")
 
-            artifact_result = create_artifacts_and_email(
+            artifact_result = create_artifacts_bundle(
                 cur,
                 context,
                 r,
@@ -250,7 +249,7 @@ def process_daily():
     rule_watches = []
     
     # Run in parallel using ThreadPoolExecutor
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=PIPELINE_MAX_WORKERS) as executor:
         futures = [executor.submit(process_single_opportunity, r) for r in results]
         for future in concurrent.futures.as_completed(futures):
             res = future.result()

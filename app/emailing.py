@@ -4,18 +4,8 @@ import base64
 import re
 import html
 from typing import Iterable, Optional
-from dotenv import load_dotenv
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-DOWNLOADS_DIR = os.path.join(REPO_ROOT, "downloads")
-
-load_dotenv(os.path.join(REPO_ROOT, '.env'))
-
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip('"')
-TO_EMAIL = "maidong1024@gmail.com"
-# Resend requires sending from onboarding@resend.dev unless you verify a custom domain
-FROM_EMAIL = "SAM.gov Capture <onboarding@resend.dev>"
-AUTO_EMAIL_GO = os.getenv("AUTO_EMAIL_GO", "true").lower() == "true"
+from app.config import AUTO_EMAIL_GO, DOWNLOADS_DIR, FROM_EMAIL, RESEND_API_KEY, TO_EMAIL
 
 
 def clean_description_text(raw_desc):

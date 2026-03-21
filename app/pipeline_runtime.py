@@ -2,14 +2,16 @@ import os
 
 import psycopg2
 
+from app.config import POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER
+
 
 def get_db_conn():
     return psycopg2.connect(
-        dbname=os.getenv('POSTGRES_DB', 'sam_opportunities'),
-        user=os.getenv('POSTGRES_USER', 'techfocus'),
-        password=os.getenv('POSTGRES_PASSWORD', 'techfocus_pass'),
-        host=os.getenv('POSTGRES_HOST', 'localhost'),
-        port=os.getenv('POSTGRES_PORT', '5432'),
+        dbname=POSTGRES_DB,
+        user=POSTGRES_USER,
+        password=POSTGRES_PASSWORD,
+        host=POSTGRES_HOST,
+        port=POSTGRES_PORT,
     )
 
 

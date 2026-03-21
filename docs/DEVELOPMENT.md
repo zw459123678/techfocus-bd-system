@@ -17,6 +17,7 @@ docker compose up -d db
 ```
 
 Default local settings are aligned with `.env.example` and `docker-compose.yml`.
+Core runtime settings are centralized in `app/config.py`.
 
 ## Tests
 
