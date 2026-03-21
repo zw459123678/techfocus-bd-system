@@ -5,9 +5,11 @@ This directory contains operator-facing and maintenance scripts.
 ## Categories
 
 - pipeline runners: `run_daily_capture.py`, `generate_report.py`
-- database admin: `init_db.py`, `upgrade_db.py`
-- workflow ops: `mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`
+- database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `_operator_db.py`)
+- workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
 - manual investigation / one-off tooling: ad hoc helper scripts
+
+Compatibility wrappers remain at the top level for common operator commands.
 
 ## Notable script
 

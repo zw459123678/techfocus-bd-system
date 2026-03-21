@@ -28,14 +28,12 @@ app/
 scripts/
   run_daily_capture.py  # entrypoint to run the pipeline
   generate_report.py    # entrypoint to regenerate reports
-  init_db.py            # entrypoint to initialize DB
-  upgrade_db.py         # entrypoint to upgrade DB
+  init_db.py            # compatibility wrapper to scripts/admin/init_db.py
+  upgrade_db.py         # compatibility wrapper to scripts/admin/upgrade_db.py
   send_test_email.py    # send one sample GO email
-  log_outcome.py        # log win/loss/outcome feedback into the system
-  mark_reviewed.py      # operator marks item reviewed
-  mark_ready_to_send.py # operator marks item ready to send
-  mark_submitted.py     # operator marks item submitted
-  ...                   # legacy helper scripts moved here
+  admin/                # database/admin helpers
+  workflow/             # workflow transition helpers
+  ...                   # analysis and helper scripts
 tests/                  # test / debug scripts
 docs/                   # architecture notes
 knowledges/             # rules, resumes, company knowledge, financial summaries

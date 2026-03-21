@@ -35,6 +35,8 @@ Manual live probes:
 ./venv/bin/python tests/manual/test_gemini.py
 ```
 
+Operator helper scripts are now grouped under `scripts/admin/` and `scripts/workflow/`, with top-level wrappers preserved for convenience.
+
 ## Repo hygiene
 
 Generated downloads, reports, env files, and virtual environments are intentionally ignored by git.

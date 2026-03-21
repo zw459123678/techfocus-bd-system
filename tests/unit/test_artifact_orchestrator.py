@@ -1,0 +1,73 @@
+from app.artifact_orchestrator import create_artifacts_bundle
+
+
+class DummyCur:
+    pass
+
+
+def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp_path):
+    events = {"generated_docs": None, "artifacts": None, "history": []}
+
+    def fake_generate_docs_and_package(*args):
+        base_dir = tmp_path / "submission"
+        base_dir.mkdir()
+        generated_doc = base_dir / "generated_doc.md"
+        generated_doc.write_text("Summary", encoding="utf-8")
+        for name in ["metadata.json", "checklist.json", "manifest.json"]:
+            (base_dir / name).write_text("{}", encoding="utf-8")
+        return (
+            {"capability_summary": "Summary"},
+            [("capability_summary", str(generated_doc))],
+            {
+                "base_dir": str(base_dir),
+                "metadata_path": str(base_dir / "metadata.json"),
+                "checklist_path": str(base_dir / "checklist.json"),
+                "manifest_path": str(base_dir / "manifest.json"),
+            },
+            str(base_dir / "proposal.docx"),
+        )
+
+    result = create_artifacts_bundle(
+        cur=DummyCur(),
+        context={
+            "title": "Cloud Support",
+            "opp_id": "opp-1",
+            "notice_id": "notice-1",
+            "agency": "Air Force",
+            "office": "AFLCMC",
+            "rule_eval": {"naics_code": "541519", "set_aside": "WOSB", "reasons": ["fit"]},
+            "desc": "desc",
+            "deadline": "2026-05-01",
+            "updated_date": "2026-04-01",
+            "requirements": {},
+        },
+        r={"_query_bundle": ["ai"], "_query_set_aside_variant": ["wosb"], "subTier": "Air Force"},
+        scored={
+            "recommendation": "WATCH",
+            "classification": {"go_type": "WATCH"},
+            "score": {"reason": "Worth tracking"},
+            "ai_reason": "Worth tracking",
+            "suggested_next_step": "Monitor",
+        },
+        run_id="run-1",
+        run_stats={"go_candidates": 0, "new_goes": 0, "updated_goes": 0, "unchanged_goes": 0, "watches": 0, "no_gos": 0},
+        repo_root=str(tmp_path),
+        run_downloads_dir=str(tmp_path),
+        generate_docs_and_package=fake_generate_docs_and_package,
+        write_opportunity_description=lambda *args: None,
+        build_target_dir=lambda root, recommendation, folder_name: str(tmp_path / folder_name),
+        move_downloaded_files=lambda files, target_dir: None,
+        compute_content_hash=lambda payload: "hash-123",
+        persist_run_history=lambda *args: events["history"].append(args),
+        decide_go_email_action=lambda *args: None,
+        send_go_package=lambda *args: None,
+        downloaded_files=[],
+        existing_recommendation=None,
+        existing_email_hash=None,
+    )
+
+    assert result["content_hash"] == "hash-123"
+    assert result["submission_package"]["base_dir"].endswith("submission")
+    assert result["result"] is None
+    assert events["history"][0][2] == "notice-1"
+    assert events["history"][0][3] == "WATCH"
