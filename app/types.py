@@ -80,3 +80,11 @@ class OpportunitySnapshotResult:
 
     def as_dict(self) -> Dict[str, Any]:
         return dict(self.payload)
+
+
+@dataclass(frozen=True)
+class ProcessingContextResult:
+    payload: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return dict(self.payload)
