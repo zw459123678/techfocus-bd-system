@@ -82,3 +82,9 @@ Recommended workflow:
 ./venv/bin/python -m pip install -r requirements-dev.txt
 ./venv/bin/python -m pytest
 ```
+
+## Environment and local development
+
+- Copy `.env.example` to `.env` and fill in API keys.
+- Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
+- Prefer `tests/manual/` only for intentional live-provider checks.

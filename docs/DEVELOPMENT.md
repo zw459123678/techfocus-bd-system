@@ -1,0 +1,39 @@
+# Development Notes
+
+## Local setup
+
+```bash
+python3 -m venv venv
+./venv/bin/python -m pip install -r requirements-dev.txt
+cp .env.example .env
+```
+
+## Database
+
+You can run Postgres locally with Docker Compose:
+
+```bash
+docker compose up -d db
+```
+
+Default local settings are aligned with `.env.example` and `docker-compose.yml`.
+
+## Tests
+
+Automated regression tests:
+
+```bash
+./venv/bin/python -m pytest
+```
+
+Manual live probes:
+
+```bash
+./venv/bin/python tests/manual/test_sam.py
+./venv/bin/python tests/manual/test_api.py
+./venv/bin/python tests/manual/test_gemini.py
+```
+
+## Repo hygiene
+
+Generated downloads, reports, env files, and virtual environments are intentionally ignored by git.
