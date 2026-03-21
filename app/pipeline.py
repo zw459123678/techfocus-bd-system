@@ -3,16 +3,12 @@ import requests
 import json
 import traceback
 import fitz
-import psycopg2
 from dotenv import load_dotenv
 import concurrent.futures
-import html
-import re
 
 import subprocess
 import sys
 import hashlib
-from datetime import datetime
 from app.ai_scoring import score_opportunity
 from app.emailing import send_go_package, send_summary_email
 from app.rule_engine import evaluate_record, classify_opportunity, load_rules
@@ -22,8 +18,6 @@ from app.win_probability import compute_win_probability
 from app.classification_policy import classify_with_policy
 from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.sam_fetcher import fetch_query_matrix_results
-from app.digest_builder import append_ranked_items, build_summary_lines
-from app.digest_queries import fetch_notable_no_go_rows, fetch_top_go_rows, fetch_top_rule_watch_rows, fetch_top_watch_rows
 from app.email_policy import decide_go_email_action
 from app.workflow_persistence import derive_workflow_state, persist_rule_filtered_result, persist_workflow_state
 from app.pipeline_helpers import (
@@ -44,6 +38,8 @@ from app.opportunity_model import update_model_attachments, update_model_classif
 from app.rule_filter_handler import handle_rule_filtered
 from app.go_email_handler import handle_go_email
 from app.opportunity_result import update_run_stats_for_recommendation
+from app.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record, get_db_conn
+from app.run_digest import build_run_digest
 
 import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -60,12 +56,6 @@ RUN_DOWNLOADS_DIR = RUNTIME_PATHS['run_downloads_dir']
 RUN_REPORTS_DIR = RUNTIME_PATHS['run_reports_dir']
 RUN_STATS = build_run_stats()
 
-def get_db_conn():
-    return psycopg2.connect(
-        dbname="sam_opportunities", user="techfocus", password="techfocus_pass",
-        host="localhost", port="5432"
-    )
-
 def extract_pdf_text(filepath):
     try:
         doc = fitz.open(filepath)
@@ -81,13 +71,20 @@ def extract_pdf_text(filepath):
 def clean_html_text(raw_text):
     if not raw_text:
         return ""
-    text = html.unescape(str(raw_text))
-    text = re.sub(r'(?i)<\s*br\s*/?\s*>', '\n', text)
-    text = re.sub(r'(?i)<\s*/\s*p\s*>', '\n\n', text)
-    text = re.sub(r'<[^>]+>', '', text)
-    text = re.sub(r'<[^\n>]*$', '', text, flags=re.MULTILINE)
-    text = re.sub(r'[ \t]+', ' ', text)
-    text = re.sub(r'\n{3,}', '\n\n', text)
+    text = str(raw_text)
+    text = text.replace('&nbsp;', ' ')
+    text = text.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
+    text = text.replace('<br>', '\n').replace('<br/>', '\n').replace('<br />', '\n')
+    text = text.replace('</p>', '\n\n')
+    while '<' in text and '>' in text:
+        start = text.find('<')
+        end = text.find('>', start)
+        if end == -1:
+            break
+        text = text[:start] + text[end + 1:]
+    text = '\n'.join(line.strip() for line in text.splitlines())
+    while '\n\n\n' in text:
+        text = text.replace('\n\n\n', '\n\n')
     return text.strip()
 
 
@@ -140,55 +137,6 @@ def normalize_win_probability_value(win_probability):
         return max(0.0, min(1.0, value))
     except Exception:
         return None
-
-
-def ensure_run_record(raw_hits=0, unique_hits=0):
-    conn = get_db_conn()
-    cur = conn.cursor()
-    cur.execute(
-        '''
-        INSERT INTO pipeline_runs (run_id, raw_hits, unique_hits)
-        VALUES (%s, %s, %s)
-        ON CONFLICT (run_id) DO UPDATE SET raw_hits = EXCLUDED.raw_hits, unique_hits = EXCLUDED.unique_hits
-        ''',
-        (RUN_ID, raw_hits, unique_hits)
-    )
-    conn.commit()
-    cur.close()
-    conn.close()
-
-
-def finalize_run_record(raw_hits, unique_hits):
-    conn = get_db_conn()
-    cur = conn.cursor()
-    cur.execute(
-        '''
-        UPDATE pipeline_runs
-        SET finished_at = CURRENT_TIMESTAMP,
-            raw_hits = %s,
-            unique_hits = %s,
-            go_count = %s,
-            watch_count = %s,
-            no_go_count = %s,
-            go_emails_sent = %s,
-            go_emails_skipped = %s,
-            summary_email_sent = TRUE
-        WHERE run_id = %s
-        ''',
-        (
-            raw_hits,
-            unique_hits,
-            RUN_STATS['new_goes'],
-            RUN_STATS['watches'],
-            RUN_STATS['no_gos'],
-            RUN_STATS['go_emails_sent'],
-            RUN_STATS['go_emails_skipped'],
-            RUN_ID,
-        )
-    )
-    conn.commit()
-    cur.close()
-    conn.close()
 
 
 def process_single_opportunity(r):
@@ -466,17 +414,12 @@ def process_daily():
         SET_ASIDE_VARIANTS,
         RESULTS_PER_QUERY,
     )
-    ensure_run_record(len(raw_results), len(results))
+    ensure_run_record(get_db_conn, RUN_ID, len(raw_results), len(results))
     print(f"Run ID: {RUN_ID}")
     print(f"Fetched {len(raw_results)} raw opportunities across query matrix.")
     print(f"Unique opportunities after dedupe: {len(results)}")
     
-    os.makedirs(DOWNLOADS_DIR, exist_ok=True)
-    os.makedirs(RUN_DOWNLOADS_DIR, exist_ok=True)
-    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "GO_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "WATCH_Opportunities"), exist_ok=True)
-    os.makedirs(os.path.join(RUN_DOWNLOADS_DIR, "NOGO_Opportunities"), exist_ok=True)
-    os.makedirs(RUN_REPORTS_DIR, exist_ok=True)
+    ensure_runtime_dirs(DOWNLOADS_DIR, RUN_DOWNLOADS_DIR, RUN_REPORTS_DIR)
     
     new_goes = []
     rule_watches = []
@@ -513,49 +456,7 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
-    classification_counts = {}
-    try:
-        conn = get_db_conn()
-        cur = conn.cursor()
-        cur.execute("SELECT go_type, COUNT(*) FROM opportunities WHERE last_run_id = %s GROUP BY go_type", (RUN_ID,))
-        classification_counts = {k: v for k, v in cur.fetchall() if k}
-        top_go_rows = fetch_top_go_rows(cur)
-        cur.close()
-        conn.close()
-    except Exception as e:
-        print(f"Failed to load GO opportunities for summary email: {e}")
-        top_go_rows = []
-
-    summary_lines = build_summary_lines(RUN_ID, RUN_STATS, rule_watches, query_stats, classification_counts=classification_counts, model_version='bd_100_v1', policy_version='classification_policy_v1')
-
-    append_ranked_items(summary_lines, "Top GO candidates this run (sorted by score):", top_go_rows)
-
-    try:
-        conn = get_db_conn()
-        cur = conn.cursor()
-        top_watch_rows = fetch_top_watch_rows(cur)
-        top_rule_watch_rows = fetch_top_rule_watch_rows(cur)
-        cur.close()
-        conn.close()
-    except Exception as e:
-        print(f"Failed to load WATCH opportunities for summary email: {e}")
-        top_watch_rows = []
-        top_rule_watch_rows = []
-
-    append_ranked_items(summary_lines, "Top AI WATCH items to monitor (sorted by score):", top_watch_rows)
-    append_ranked_items(summary_lines, "Top Rule-WATCH items to monitor:", top_rule_watch_rows, row_type='rule_watch')
-
-    try:
-        conn = get_db_conn()
-        cur = conn.cursor()
-        no_go_rows = fetch_notable_no_go_rows(cur)
-        cur.close()
-        conn.close()
-    except Exception as e:
-        print(f"Failed to load NO-GO opportunities for summary email: {e}")
-        no_go_rows = []
-
-    append_ranked_items(summary_lines, "Notable NO-GO items:", no_go_rows[:10], row_type='no_go')
+    summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats)
 
     summary_lines.append("Artifact locations:")
     summary_lines.append(f"- Reports: {RUN_REPORTS_DIR}")
@@ -576,7 +477,7 @@ def process_daily():
         "\n".join(summary_lines),
         summary_attachments,
     )
-    finalize_run_record(len(raw_results), len(results))
+    finalize_run_record(get_db_conn, RUN_ID, RUN_STATS, len(raw_results), len(results))
 
 if __name__ == "__main__":
     process_daily()
