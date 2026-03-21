@@ -22,6 +22,11 @@ DOCX_PROFILES = {
         'cover_label': 'Formal Response Package',
         'show_divider': True,
         'emphasize_intro': True,
+        'stage_summary_title': 'Proposal Readiness',
+        'stage_summary_lines': [
+            'Use this version for mature GO-BID opportunities.',
+            'Best suited for formal review, internal alignment, and submission preparation.',
+        ],
     },
     'fast_bid': {
         'title_prefix': 'Quick Proposal Draft',
@@ -29,6 +34,11 @@ DOCX_PROFILES = {
         'cover_label': 'Fast-turn Response Package',
         'show_divider': False,
         'emphasize_intro': True,
+        'stage_summary_title': 'Rapid Response Intent',
+        'stage_summary_lines': [
+            'Use this version for time-sensitive actionable GO opportunities.',
+            'Optimized for speed, concise review, and fast-turn submission prep.',
+        ],
     },
     'capture_response': {
         'title_prefix': 'Capture Response Draft',
@@ -36,6 +46,11 @@ DOCX_PROFILES = {
         'cover_label': 'Capture / Sources Sought Package',
         'show_divider': True,
         'emphasize_intro': False,
+        'stage_summary_title': 'Capture Positioning Intent',
+        'stage_summary_lines': [
+            'Use this version for Sources Sought, RFI, and early capture work.',
+            'Structured to support positioning, relevance signaling, and capture follow-up.',
+        ],
     },
     'opportunity_light': {
         'title_prefix': 'Outreach Draft',
@@ -43,6 +58,11 @@ DOCX_PROFILES = {
         'cover_label': 'Lightweight Outreach Package',
         'show_divider': False,
         'emphasize_intro': False,
+        'stage_summary_title': 'Outreach Intent',
+        'stage_summary_lines': [
+            'Use this version for lightweight opportunity touchpoints and initial outreach.',
+            'Best suited for concise capability positioning rather than formal proposal depth.',
+        ],
     },
     'intel_only': {
         'title_prefix': 'Intel Brief Draft',
@@ -50,6 +70,11 @@ DOCX_PROFILES = {
         'cover_label': 'Internal Capture Brief',
         'show_divider': False,
         'emphasize_intro': False,
+        'stage_summary_title': 'Internal Use Intent',
+        'stage_summary_lines': [
+            'Use this version for internal capture tracking and decision support.',
+            'Not intended as an external-facing formal response package.',
+        ],
     },
 }
 
@@ -190,10 +215,7 @@ def _add_divider(document: Document):
 
 def _cover_metadata_line(opportunity: Dict, package_type: str) -> str:
     if package_type == 'intel_only':
-        return (
-            f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
-            f"Office: {opportunity.get('office', 'N/A') or 'N/A'}"
-        )
+        return f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   Office: {opportunity.get('office', 'N/A') or 'N/A'}"
     if package_type in {'capture_response', 'opportunity_light'}:
         return (
             f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
@@ -282,6 +304,14 @@ def _add_metadata_table(document: Document, opportunity: Dict, package_type: str
         _set_cell_text(row[1], str(value))
 
 
+def _add_stage_summary(document: Document, profile: Dict[str, object]):
+    document.add_paragraph(str(profile['stage_summary_title']), style='Heading 2')
+    for line in profile.get('stage_summary_lines', []):
+        p = document.add_paragraph(style='List Bullet')
+        p.add_run(str(line))
+        p.paragraph_format.space_after = Pt(4)
+
+
 def _add_section_body(document: Document, heading: str, body: str, emphasize_intro: bool):
     heading_p = document.add_paragraph(heading, style='Heading 1')
     heading_p.paragraph_format.space_before = Pt(12)
@@ -352,6 +382,7 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     _add_cover(document, opportunity, package_type, profile)
     document.add_page_break()
     _add_metadata_table(document, opportunity, package_type, profile)
+    _add_stage_summary(document, profile)
 
     for heading, body in _build_section_plan(package_type, docs):
         if body:

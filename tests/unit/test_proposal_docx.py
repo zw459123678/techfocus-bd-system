@@ -38,6 +38,7 @@ def test_build_fast_bid_docx_writes_quick_proposal_content(tmp_path: Path):
     assert "Quick Proposal Draft" in text
     assert "Fast-turn Response Package" in text
     assert "Bid Snapshot" in text
+    assert "Rapid Response Intent" in text
     assert "Fast response" in text
     assert "Quick-turn proposal for actionable GO stage" in flattened
     assert "Quick Proposal" in header_text
@@ -76,6 +77,7 @@ def test_build_full_proposal_docx_writes_formal_content(tmp_path: Path):
     assert "Formal Proposal Draft" in text
     assert "Formal Response Package" in text
     assert "Proposal Overview" in text
+    assert "Proposal Readiness" in text
     assert "Technical Approach" in text
     assert "Formal bid-ready proposal draft" in flattened
     assert "Formal Proposal" in header_text
@@ -111,5 +113,6 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     assert "Capture Response Draft" in text
     assert "Capture / Sources Sought Package" in text
     assert "Capture Overview" in text
+    assert "Capture Positioning Intent" in text
     assert "Capture Positioning Summary" in text
     assert "Capture-stage response / positioning draft" in flattened
