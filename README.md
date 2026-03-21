@@ -61,9 +61,24 @@ That file controls things like:
 ## Common commands
 
 ```bash
+./venv/bin/python -m pip install -r requirements-dev.txt
 ./venv/bin/python scripts/init_db.py
 ./venv/bin/python scripts/upgrade_db.py
 ./venv/bin/python scripts/run_daily_capture.py
 ./venv/bin/python scripts/generate_report.py
 ./venv/bin/python scripts/send_test_email.py
+./venv/bin/python -m pytest
+```
+
+## Testing
+
+This repo now treats `tests/unit/` as the automated pytest suite.
+
+The top-level `tests/test_*.py` files are currently manual/debug scripts for live API exploration and should not be treated as stable regression tests.
+
+Recommended workflow:
+
+```bash
+./venv/bin/python -m pip install -r requirements-dev.txt
+./venv/bin/python -m pytest
 ```

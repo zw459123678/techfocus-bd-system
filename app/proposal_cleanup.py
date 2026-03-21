@@ -40,8 +40,6 @@ def enrich_opportunity_header_fields(opportunity: Dict, requirements: Dict = Non
 
 def clean_generated_text(text: str, opportunity: Dict = None) -> str:
     cleaned = text or ''
-    for old, new in PLACEHOLDER_REPLACEMENTS.items():
-        cleaned = cleaned.replace(old, new)
 
     agency = (opportunity or {}).get('agency') or 'Contracting Team'
     office = (opportunity or {}).get('office') or ''
@@ -51,6 +49,10 @@ def clean_generated_text(text: str, opportunity: Dict = None) -> str:
     cleaned = cleaned.replace('Dear [Contact Name],', f'Hello {team_name},')
     cleaned = cleaned.replace('Hi [Partner Name],', 'Hello Partner Team,')
 
+    for old, new in PLACEHOLDER_REPLACEMENTS.items():
+        cleaned = cleaned.replace(old, new)
+
+    cleaned = cleaned.replace('Hi Partner Team,', 'Hello Partner Team,')
     cleaned = re.sub(r'\bNone\b', 'N/A', cleaned)
     return cleaned.strip()
 
