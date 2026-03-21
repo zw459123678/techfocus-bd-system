@@ -35,10 +35,12 @@ def test_build_proposal_docx_writes_styled_docx_content(tmp_path: Path):
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
 
-    assert "Outreach Draft" not in text
     assert "Proposal Draft" in text
+    assert "Prepared by OpenClaw" in text
+    assert "Agency: Air Force" in text
     assert "Opportunity Overview" in text
     assert "Capability Summary" in text
+    assert "Summary" in text
     assert "Fast response" in text
     assert "AI engineering support" in text
     assert "**" not in text
@@ -48,4 +50,9 @@ def test_build_proposal_docx_writes_styled_docx_content(tmp_path: Path):
     assert "Agency" in flattened
     assert "Air Force" in flattened
     assert "Package Type" in flattened
-    assert "fast_bid" in flattened
+    assert "Fast Bid" in flattened
+
+    footer_text = "\n".join(p.text for p in document.sections[0].footer.paragraphs)
+    header_text = "\n".join(p.text for p in document.sections[0].header.paragraphs)
+    assert "OpenClaw generated draft" in footer_text
+    assert "Fast Bid" in header_text
