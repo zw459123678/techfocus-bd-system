@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_interest_notice(assets: Dict) -> str:
@@ -25,5 +25,4 @@ Constraints:
 - Keep it short and outreach-ready.
 - Do not fabricate unavailable contact details or contract vehicles.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

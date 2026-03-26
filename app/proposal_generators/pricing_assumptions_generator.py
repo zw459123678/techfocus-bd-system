@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_pricing_assumptions(assets: Dict) -> str:
@@ -25,5 +25,4 @@ Constraints:
 - Do not fabricate actual prices.
 - Focus on assumptions, labor mix sensitivity, optionality, and clarifications.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

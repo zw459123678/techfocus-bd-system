@@ -8,6 +8,8 @@ def _norm(value: Any) -> str:
         return ''
     if isinstance(value, list):
         return ' '.join(_norm(v) for v in value)
+    if isinstance(value, dict):
+        return ' '.join(_norm(v) for v in value.values())
     return str(value).strip()
 
 
@@ -15,7 +17,8 @@ def collect_text(record: Dict[str, Any]) -> str:
     parts: List[str] = []
     for key in [
         'title', 'department', 'subTier', 'office', 'description', 'setAside',
-        'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText'
+        'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText',
+        'uiLink', 'solicitationNumber', 'noticeType', 'typeOfSetAsideDescription'
     ]:
         parts.append(_norm(record.get(key)))
 
@@ -23,6 +26,12 @@ def collect_text(record: Dict[str, Any]) -> str:
     for d in descriptions:
         if isinstance(d, dict):
             parts.append(_norm(d.get('content')))
+        else:
+            parts.append(_norm(d))
+
+    solicitation = record.get('solicitation')
+    if isinstance(solicitation, dict):
+        parts.append(_norm(solicitation))
 
     text = ' '.join(p for p in parts if p).lower()
     text = re.sub(r'[^a-z0-9+/().\-]+', ' ', text)
@@ -94,39 +103,33 @@ def parse_date(value: Any) -> Optional[date]:
 
 
 def extract_notice_type(record: Dict[str, Any]) -> str:
-    fields = [
-        record.get('type'),
-        record.get('noticeType'),
-        record.get('solicitationType'),
-        record.get('solicitation'),
-        record.get('classificationCode'),
-        record.get('title'),
-    ]
-    text = ' '.join(_norm(v) for v in fields if _norm(v)).lower()
+    text = collect_text(record)
 
     if any(token in text for token in ['proposers day', 'proposer day']):
         return 'proposers_day'
-    if any(token in text for token in ['industry day']):
+    if any(token in text for token in ['industry day notice', 'industry day']):
         return 'industry_day'
     if any(token in text for token in ['draft rfp', 'draft request for proposal']):
         return 'draft_rfp'
     if any(token in text for token in ['open call']):
         return 'open_call'
-    if any(token in text for token in ['cso', 'commercial solutions opening']):
+    if re.search(r'\b(cso)\b', text) or 'commercial solutions opening' in text:
         return 'cso'
-    if any(token in text for token in ['ota', 'other transaction', 'other transaction authority']):
+    if re.search(r'\b(ota)\b', text) or any(token in text for token in ['other transaction', 'other transaction authority']):
         return 'ota'
-    if any(token in text for token in ['market research']):
+    if any(token in text for token in ['market research notice', 'market research']) and not any(token in text for token in ['sources sought', 'rfi', 'industry day']):
         return 'market_research'
-    if any(token in text for token in ['award notice', 'award', 'intent to award']):
+    if any(token in text for token in ['award notice', 'intent to award']):
         return 'award_notice'
-    if any(token in text for token in ['rfi', 'request for information']):
+    if any(token in text for token in ['request for information', ' rfi ', 'rfi #', 'rfi-']):
         return 'rfi'
     if any(token in text for token in ['source sought', 'sources sought']):
         return 'sources_sought'
-    if any(token in text for token in ['solicitation', 'rfp', 'request for proposal', 'rfq', 'request for quote', 'ifb', 'invitation for bid']):
+    if any(token in text for token in ['request for proposal', 'request for quote', 'invitation for bid', 'combined synopsis/solicitation', 'presolicitation', 'pre-solicitation']):
         return 'solicitation'
-    if any(token in text for token in ['presolicitation', 'pre-solicitation', 'combined synopsis/solicitation']):
+    if re.search(r'\b(rfp|rfq|ifb)\b', text):
+        return 'solicitation'
+    if 'solicitation' in text:
         return 'solicitation'
     return 'other'
 

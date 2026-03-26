@@ -1,6 +1,8 @@
 import os
 from typing import Dict, List, Tuple
 
+from app.package_sections import get_section_manifest, placeholder_for_package, resolve_section_body
+
 from docx import Document
 from docx.enum.section import WD_SECTION_START
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
@@ -116,43 +118,10 @@ def _expand_text_blocks(text: str) -> List[str]:
 
 
 def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
-    if package_type == 'full_proposal':
-        return [
-            ('Executive Summary', docs.get('executive_summary', docs.get('capability_summary', ''))),
-            ('Technical Approach', docs.get('technical_approach', '')),
-            ('Management Approach', docs.get('management_approach', '')),
-            ('Staffing / Key Personnel', docs.get('staffing_plan', '')),
-            ('Past Performance', docs.get('past_performance', docs.get('relevant_experience', ''))),
-            ('Pricing Assumptions', docs.get('pricing_assumptions', '')),
-            ('Submission Email Draft', docs.get('submission_email', '')),
-        ]
-    if package_type == 'fast_bid':
-        return [
-            ('Capability Summary', docs.get('capability_summary', '')),
-            ('Concise Technical Response', docs.get('technical_response', docs.get('technical_approach', ''))),
-            ('Relevant Experience', docs.get('relevant_experience', '')),
-            ('Compliance Bullets', docs.get('compliance_bullets', '')),
-            ('Submission Email Draft', docs.get('submission_email', '')),
-        ]
-    if package_type == 'capture_response':
-        return [
-            ('Capture Positioning Summary', docs.get('capability_summary', docs.get('sources_sought_draft', ''))),
-            ('Sources Sought / RFI Response', docs.get('sources_sought_draft', '')),
-            ('Relevant Experience', docs.get('relevant_experience', '')),
-            ('Compliance Bullets', docs.get('compliance_bullets', '')),
-            ('Submission Email Draft', docs.get('submission_email', '')),
-        ]
-    if package_type == 'opportunity_light':
-        return [
-            ('Capability Statement Email', docs.get('capability_statement_email', '')),
-            ('Interest Notice', docs.get('interest_notice', '')),
-        ]
-    if package_type == 'intel_only':
-        return [
-            ('Internal Capture Summary', docs.get('internal_capture_summary', '')),
-            ('Interest Notice', docs.get('interest_notice', '')),
-        ]
-    return [('Archive Note', docs.get('internal_capture_summary', ''))]
+    return [
+        (str(section['heading']), resolve_section_body(docs, section))
+        for section in get_section_manifest(package_type)
+    ]
 
 
 def _set_cell_text(cell, text: str, bold: bool = False, color=None):
@@ -213,20 +182,22 @@ def _add_divider(document: Document):
     run.font.size = Pt(10)
 
 
+def _compact_value(value: str) -> str:
+    normalized = str(value or '').strip()
+    return normalized if normalized else 'N/A'
+
+
 def _cover_metadata_line(opportunity: Dict, package_type: str) -> str:
+    details = [
+        f"Agency: {_compact_value(opportunity.get('agency'))}",
+        f"Notice ID: {_compact_value(opportunity.get('notice_id') or opportunity.get('solicitation_number'))}",
+        f"Notice Type: {_compact_value(opportunity.get('notice_type'))}",
+    ]
     if package_type == 'intel_only':
-        return f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   Office: {opportunity.get('office', 'N/A') or 'N/A'}"
-    if package_type in {'capture_response', 'opportunity_light'}:
-        return (
-            f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
-            f"Set-Aside: {opportunity.get('set_aside', 'N/A') or 'N/A'}   |   "
-            f"NAICS: {opportunity.get('naics_code', 'N/A') or 'N/A'}"
-        )
-    return (
-        f"Agency: {opportunity.get('agency', 'N/A') or 'N/A'}   |   "
-        f"Office: {opportunity.get('office', 'N/A') or 'N/A'}   |   "
-        f"NAICS: {opportunity.get('naics_code', 'N/A') or 'N/A'}"
-    )
+        details.append(f"Office: {_compact_value(opportunity.get('office'))}")
+    else:
+        details.append(f"Deadline: {_compact_value(opportunity.get('deadline'))}")
+    return '   |   '.join(details)
 
 
 def _add_cover(document: Document, opportunity: Dict, package_type: str, profile: Dict[str, object]):
@@ -262,13 +233,19 @@ def _add_cover(document: Document, opportunity: Dict, package_type: str, profile
 
 def _metadata_fields(opportunity: Dict, package_type: str) -> List[Tuple[str, str]]:
     base = [
-        ('Title', opportunity.get('title', 'N/A')),
-        ('Agency', opportunity.get('agency', 'N/A') or 'N/A'),
-        ('Office', opportunity.get('office', 'N/A') or 'N/A'),
-        ('Set-Aside', opportunity.get('set_aside', 'N/A') or 'N/A'),
-        ('NAICS', opportunity.get('naics_code', 'N/A') or 'N/A'),
+        ('Title', _compact_value(opportunity.get('title'))),
+        ('Notice ID', _compact_value(opportunity.get('notice_id') or opportunity.get('solicitation_number'))),
+        ('Notice Type', _compact_value(opportunity.get('notice_type'))),
+        ('Agency', _compact_value(opportunity.get('agency'))),
+        ('Office', _compact_value(opportunity.get('office'))),
+        ('Set-Aside', _compact_value(opportunity.get('set_aside'))),
+        ('NAICS', _compact_value(opportunity.get('naics_code'))),
+        ('Deadline', _compact_value(opportunity.get('deadline'))),
+        ('Clearance / Vetting', _compact_value(opportunity.get('clearance_required'))),
+        ('Contract Vehicle', _compact_value(opportunity.get('contract_vehicle') or opportunity.get('contract_type'))),
+        ('Response Type', _compact_value(opportunity.get('response_type'))),
         ('Package Type', package_type.replace('_', ' ').title()),
-        ('SAM.gov URL', opportunity.get('url', 'N/A') or 'N/A'),
+        ('SAM.gov URL', _compact_value(opportunity.get('url'))),
     ]
     if package_type == 'full_proposal':
         return base + [('Document Intent', 'Formal bid-ready proposal draft')]
@@ -318,6 +295,14 @@ def _add_section_body(document: Document, heading: str, body: str, emphasize_int
     heading_p.paragraph_format.space_after = Pt(6)
 
     blocks = _expand_text_blocks(body)
+    if not blocks:
+        placeholder = document.add_paragraph(style='Normal')
+        placeholder_run = placeholder.add_run(body or 'Pending manual completion.')
+        placeholder_run.italic = True
+        placeholder_run.font.color.rgb = MUTED_GRAY
+        placeholder.paragraph_format.space_after = Pt(6)
+        return
+
     if emphasize_intro and blocks and blocks[0] and not blocks[0].startswith('• '):
         intro = document.add_paragraph(style='Normal')
         intro_run = intro.add_run(blocks[0])
@@ -385,8 +370,8 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     _add_stage_summary(document, profile)
 
     for heading, body in _build_section_plan(package_type, docs):
-        if body:
-            _add_section_body(document, heading, body, bool(profile.get('emphasize_intro')))
+        section_body = body or placeholder_for_package(package_type)
+        _add_section_body(document, heading, section_body, bool(profile.get('emphasize_intro')))
 
     _add_header_and_footer(document.sections[0], opportunity, package_type)
     document.core_properties.title = f"{profile['title_prefix']} - {opportunity.get('title', '')}"

@@ -96,10 +96,13 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
             "naics_code": "541715",
         },
         {
+            "capture_response_package": "Integrated capture package",
             "capability_summary": "Capture positioning summary",
             "sources_sought_draft": "Response body",
             "relevant_experience": "Relevant experience",
             "compliance_bullets": "- compliant",
+            "capability_statement_email": "Capability email",
+            "teaming_outreach": "Teaming outreach",
             "submission_email": "Response email",
         },
         "notice-789_folder",
@@ -114,5 +117,69 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     assert "Capture / Sources Sought Package" in text
     assert "Capture Overview" in text
     assert "Capture Positioning Intent" in text
-    assert "Capture Positioning Summary" in text
+    assert "Capture Response Package" in text
+    assert "Capability Statement Email" in text
+    assert "Teaming Outreach" in text
     assert "Capture-stage response / positioning draft" in flattened
+
+
+def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Path):
+    docx_path = build_proposal_docx(
+        str(tmp_path),
+        {
+            "notice_id": "notice-watch-1",
+            "title": "Watch Opportunity",
+            "url": "https://sam.gov/opp/watch/view",
+            "agency": "FAA",
+            "office": "AIO",
+            "notice_type": "sources_sought",
+            "deadline": "2026-04-01",
+        },
+        {
+            "capability_statement_email": "Short outreach note",
+        },
+        "notice-watch-1_folder",
+        package_type="opportunity_light",
+    )
+
+    document = Document(docx_path)
+    text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
+    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+
+    assert "Capability Statement Email" in text
+    assert "Interest Notice" in text
+    assert "Teaming Outreach" in text
+    assert "Capability Summary" in text
+    assert "Not generated yet." in text
+    assert "Notice ID" in flattened
+    assert "Notice Type" in flattened
+    assert "Deadline" in flattened
+
+
+def test_build_intel_only_docx_writes_intel_metadata_and_placeholders(tmp_path: Path):
+    docx_path = build_proposal_docx(
+        str(tmp_path),
+        {
+            "notice_id": "notice-intel-1",
+            "title": "Intel Opportunity",
+            "url": "https://sam.gov/opp/intel/view",
+            "agency": "DHS",
+            "office": "CISA",
+            "notice_type": "market_research",
+        },
+        {
+            "internal_capture_summary": "Internal only summary",
+        },
+        "notice-intel-1_folder",
+        package_type="intel_only",
+    )
+
+    document = Document(docx_path)
+    text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
+    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+
+    assert "Intel Brief Draft" in text
+    assert "Internal Capture Summary" in text
+    assert "Interest Notice" in text
+    assert "TBD." in text
+    assert "Internal intel brief for capture tracking" in flattened

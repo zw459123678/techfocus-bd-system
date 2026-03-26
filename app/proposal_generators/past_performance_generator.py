@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_past_performance_section(assets: Dict) -> str:
@@ -30,5 +30,4 @@ Constraints:
 - Use only the supplied experience material.
 - Do not fabricate dollar values, customer names, or performance claims.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

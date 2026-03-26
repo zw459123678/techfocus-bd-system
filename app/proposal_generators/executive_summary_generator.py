@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_executive_summary(assets: Dict) -> str:
@@ -35,5 +35,4 @@ Constraints:
 - Keep it concise and proposal-ready.
 - Use markdown headings for the 5 required sections.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

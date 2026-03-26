@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_technical_approach(assets: Dict, concise: bool = False) -> str:
@@ -37,5 +37,4 @@ Constraints:
 - Keep requirement mapping concrete.
 - Use markdown headings.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

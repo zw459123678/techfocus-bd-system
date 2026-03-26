@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-import google.generativeai as genai
+from app.ai_client import generate_json, generate_text
 
 
 def generate_submission_email(assets: Dict, document_list) -> str:
@@ -33,5 +33,4 @@ Constraints:
 - Keep the email concise.
 - Do not fabricate names beyond provided company facts.
 """
-    model = genai.GenerativeModel('gemini-2.5-pro')
-    return model.generate_content(prompt).text.strip()
+    return generate_text(prompt)

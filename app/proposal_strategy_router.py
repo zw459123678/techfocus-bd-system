@@ -20,6 +20,17 @@ FAST_BID_ARTIFACTS = [
     'submission_email',
 ]
 
+CAPTURE_RESPONSE_ARTIFACTS = [
+    'capture_response_package',
+    'sources_sought_draft',
+    'capability_summary',
+    'relevant_experience',
+    'compliance_bullets',
+    'capability_statement_email',
+    'teaming_outreach',
+    'submission_email',
+]
+
 OPPORTUNITY_ARTIFACTS = [
     'capability_statement_email',
     'interest_notice',
@@ -31,7 +42,7 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
     go_type = classification.get('go_type', '')
     tier = classification.get('tier', '')
 
-    if tier == 'MUST_BID' or go_type == 'GO_BID' and tier == 'FAST_BID':
+    if tier == 'MUST_BID' or (go_type == 'GO_BID' and tier == 'FAST_BID'):
         package_type = 'full_proposal' if tier == 'MUST_BID' else 'fast_bid'
     elif tier == 'FAST_BID':
         package_type = 'fast_bid'
@@ -40,8 +51,8 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
     else:
         package_type = 'archive_only'
 
-    if go_type == 'GO_CAPTURE' and tier != 'MUST_BID':
-        package_type = 'capture_response' if tier == 'FAST_BID' else 'opportunity_light'
+    if go_type == 'GO_CAPTURE':
+        package_type = 'capture_response'
     elif go_type == 'GO_INTEL':
         package_type = 'intel_only' if tier != 'FAST_BID' else 'capture_response'
     elif go_type == 'WATCH':
@@ -56,7 +67,7 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
         artifacts = FAST_BID_ARTIFACTS
         prompt_route = 'fast_bid_short_response'
     elif package_type == 'capture_response':
-        artifacts = ['sources_sought_draft', 'capability_summary', 'relevant_experience', 'compliance_bullets', 'submission_email']
+        artifacts = CAPTURE_RESPONSE_ARTIFACTS
         prompt_route = 'sources_sought_rfi'
     elif package_type == 'opportunity_light':
         artifacts = OPPORTUNITY_ARTIFACTS

@@ -8,7 +8,6 @@ STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index
 COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledges', 'combined_company_profile.json')
 FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financial_summary.json')
 
-import google.generativeai as genai
 from dotenv import load_dotenv
 
 from app.past_performance_router import render_experience_summary, select_relevant_experience
@@ -25,10 +24,10 @@ from app.proposal_generators.pricing_assumptions_generator import generate_prici
 from app.proposal_generators.capability_summary_generator import generate_capability_summary
 from app.proposal_generators.past_performance_generator import generate_past_performance_section
 from app.proposal_generators.interest_notice_generator import generate_interest_notice
+from app.config import DOC_GEN_MODE
+from app.session_writeback import resolve_docs_source, write_session_writeback_template
 
 load_dotenv()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-genai.configure(api_key=GEMINI_API_KEY)
 
 COMPANY_PROFILE = """TechFocus / Paragon profile:
 - Core capabilities: custom software development, AI/ML, data analytics, cloud, cyber, systems engineering, mission support
@@ -106,13 +105,69 @@ def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
     )
 
 
+def _build_capture_response_package(proposal_assets: Dict, docs: Dict[str, str]) -> str:
+    opportunity = proposal_assets.get('normalized_opportunity', {})
+    requirements = proposal_assets.get('requirements', {}) or {}
+    lines = [
+        f"Opportunity: {opportunity.get('title', 'N/A')}",
+        f"Agency: {opportunity.get('agency', 'N/A')}",
+        f"Notice / Solicitation: {opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'N/A'}",
+        '',
+        '1. Opportunity Understanding',
+        f"- Core need summary: {opportunity.get('description', 'N/A')}",
+        f"- Notice type: {opportunity.get('notice_type', 'N/A')}",
+        f"- Set-aside: {opportunity.get('set_aside', 'N/A')}",
+        '',
+        '2. Capability Positioning Summary',
+        docs.get('capability_summary', ''),
+        '',
+        '3. Draft Response Narrative',
+        docs.get('sources_sought_draft', docs.get('capability_statement_email', '')),
+        '',
+        '4. Requirement / Fit Notes',
+        docs.get('compliance_bullets', ''),
+        '',
+        '5. Relevant Experience',
+        docs.get('relevant_experience', docs.get('past_performance', '')),
+        '',
+        '6. Teaming / Outreach Draft',
+        docs.get('teaming_outreach', ''),
+        '',
+        '7. Submission Email Draft',
+        docs.get('submission_email', ''),
+    ]
+
+    requested_items = []
+    if requirements.get('clearance_required'):
+        requested_items.append(f"- Clearance / vetting noted: {requirements.get('clearance_required')}")
+    if requirements.get('response_type'):
+        requested_items.append(f"- Requested response type: {requirements.get('response_type')}")
+    if requirements.get('named_products'):
+        requested_items.append(f"- Named products / platforms: {', '.join(requirements.get('named_products', []))}")
+    if requirements.get('mandatory_credentials'):
+        requested_items.append(f"- Mandatory credentials noted: {', '.join(requirements.get('mandatory_credentials', []))}")
+    if requirements.get('requirement_lines'):
+        requested_items.append('- Key requested items / requirement lines:')
+        requested_items.extend(f"  • {line}" for line in requirements.get('requirement_lines', [])[:8])
+    if requested_items:
+        lines.extend(['', '8. Requested Items Checklist', *requested_items])
+
+    return '\n'.join(line for line in lines if line is not None).strip()
+
+
 def _generate_common_docs(proposal_assets: Dict, ai_score: Dict) -> Dict[str, str]:
     docs = generate_outreach_artifacts(proposal_assets)
     docs['interest_notice'] = generate_interest_notice(proposal_assets)
     docs['relevant_experience'] = generate_relevant_experience(proposal_assets)
     docs['capability_summary'] = generate_capability_summary(proposal_assets)
     docs['submission_email'] = generate_submission_email(proposal_assets, proposal_assets.get('strategy', {}).get('artifacts', []))
-    if proposal_assets.get('strategy', {}).get('package_type') in {'intel_only', 'opportunity_light'}:
+
+    package_type = proposal_assets.get('strategy', {}).get('package_type')
+    if package_type in {'capture_response', 'fast_bid', 'full_proposal'}:
+        docs['compliance_bullets'] = docs.get('compliance_bullets') or generate_compliance_bullets(proposal_assets)
+        docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
+
+    if package_type in {'intel_only', 'opportunity_light'}:
         docs['internal_capture_summary'] = docs.get('internal_capture_summary') or ai_score.get('reason', '')
     return docs
 
@@ -134,15 +189,44 @@ def _generate_bid_docs(proposal_assets: Dict, package_type: str) -> Dict[str, st
     return docs
 
 
+def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
+    proposal_assets = _build_proposal_assets(opportunity, ai_score)
+    strategy = proposal_assets.get('strategy', {})
+    package_type = strategy.get('package_type')
+    return {
+        'notice_id': opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'unknown_notice',
+        'package_type': package_type,
+        'prompt_context': proposal_assets.get('prompt_context', {}),
+        'opportunity': proposal_assets.get('normalized_opportunity', {}),
+        'classification': proposal_assets.get('classification', {}),
+        'requirements': proposal_assets.get('requirements', {}),
+        'relevant_experience_summary': proposal_assets.get('relevant_experience_summary', ''),
+        'company_facts': proposal_assets.get('capability_assets', {}).get('company_facts', {}),
+        'artifacts': strategy.get('artifacts', []),
+        'docs': {},
+    }
+
+
 def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
+    notice_id = opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'unknown_notice'
+
+    if DOC_GEN_MODE == 'session_writeback':
+        docs = resolve_docs_source(notice_id, package_type, {})
+        if package_type == 'capture_response' and 'capture_response_package' not in docs:
+            docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
+        return docs
+
     docs = _generate_common_docs(proposal_assets, ai_score)
 
     if package_type in {'full_proposal', 'fast_bid', 'capture_response'}:
         docs.update(_generate_bid_docs(proposal_assets, package_type))
+        if package_type == 'capture_response':
+            docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
 
+    docs = resolve_docs_source(notice_id, package_type, docs)
     return docs
 
 
