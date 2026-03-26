@@ -1,5 +1,6 @@
+from app.proposal_strategy_router import route_proposal_strategy
 from app.types import SubmissionPackageResult
-from app.workflow import build_submission_email, run_validation_checks
+from app.workflow import assemble_submission_package, build_submission_email, run_validation_checks
 
 
 def test_submission_package_result_as_dict_round_trip():
@@ -40,3 +41,32 @@ def test_run_validation_checks_flags_missing_title_as_error():
     )
     assert result['ok'] is False
     assert 'Opportunity title missing.' in result['errors']
+
+
+def test_go_capture_routes_to_capture_response_package():
+    strategy = route_proposal_strategy({'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'})
+    assert strategy['package_type'] == 'capture_response'
+    assert 'capture_response_package' in strategy['artifacts']
+
+
+def test_assemble_submission_package_includes_capture_modules(tmp_path):
+    result = assemble_submission_package(
+        str(tmp_path),
+        {'notice_id': 'N-2', 'title': 'Capture Opportunity', 'agency': 'Navy', 'url': 'https://sam.gov/opp/2/view'},
+        {'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'},
+        {
+            'capture_response_package': 'Integrated capture response',
+            'sources_sought_draft': 'Draft response',
+            'capability_summary': 'Capability summary',
+            'relevant_experience': 'Relevant experience',
+            'compliance_bullets': 'Compliance bullets',
+            'capability_statement_email': 'Capability email',
+            'teaming_outreach': 'Teaming outreach',
+        },
+        {'requirement_lines': ['shall provide support']},
+    )
+
+    written = '\n'.join(result['written_files'])
+    assert '01_capture_response_package.md' in written
+    assert '06_capability_statement_email.md' in written
+    assert '07_teaming_outreach.md' in written

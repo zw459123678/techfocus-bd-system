@@ -21,8 +21,10 @@ venv/
 # Runtime artifacts
 downloads/
 outputs/
+logs/
 run_output.log
 out.json
+tmp_*
 
 # Coverage / test artifacts
 .coverage

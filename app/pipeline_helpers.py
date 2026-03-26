@@ -89,8 +89,10 @@ def generate_docs_and_package(
     requirements: Dict,
     folder_name: str,
 ):
+    notice_type = (classification.get('classification_basis') or {}).get('notice_type', '')
     opportunity_payload = enrich_opportunity_header_fields({
         'title': title,
+        'notice_id': notice_id,
         'agency': agency,
         'subagency': subagency,
         'office': office,
@@ -99,6 +101,11 @@ def generate_docs_and_package(
         'deadline': deadline,
         'url': url,
         'description': description,
+        'notice_type': notice_type,
+        'clearance_required': requirements.get('clearance_required', ''),
+        'response_type': requirements.get('response_type', ''),
+        'contract_type': requirements.get('contract_type', ''),
+        'contract_vehicle': requirements.get('contract_vehicle', ''),
     }, requirements)
     docs = clean_generated_docs(generate_go_docs(opportunity_payload, {
         'recommendation': recommendation,
@@ -129,7 +136,8 @@ def generate_docs_and_package(
         requirements,
     )
     proposal_docx_path = None
-    if recommendation in {'GO', 'WATCH'}:
+    final_package_type = submission_package.get('package_type', 'full_proposal')
+    if final_package_type != 'intel_only':
         proposal_docx_path = build_proposal_docx(
             repo_root,
             {
@@ -140,10 +148,16 @@ def generate_docs_and_package(
                 'naics_code': opportunity_payload.get('naics_code', naics_code),
                 'url': opportunity_payload.get('url', url),
                 'office': opportunity_payload.get('office', office),
+                'deadline': opportunity_payload.get('deadline', deadline),
+                'notice_type': opportunity_payload.get('notice_type', notice_type),
+                'clearance_required': opportunity_payload.get('clearance_required', requirements.get('clearance_required', '')),
+                'response_type': opportunity_payload.get('response_type', requirements.get('response_type', '')),
+                'contract_type': opportunity_payload.get('contract_type', requirements.get('contract_type', '')),
+                'contract_vehicle': opportunity_payload.get('contract_vehicle', requirements.get('contract_vehicle', '')),
             },
             docs,
             folder_name,
-            submission_package.get('package_type', 'full_proposal'),
+            final_package_type,
         )
         if proposal_docx_path and os.path.exists(proposal_docx_path):
             package_docx_path = os.path.join(submission_package['base_dir'], os.path.basename(proposal_docx_path))

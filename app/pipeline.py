@@ -3,11 +3,14 @@ import requests
 import traceback
 import fitz
 import concurrent.futures
+import warnings
 
 import subprocess
 import sys
+from dotenv import load_dotenv
 from app.ai_scoring import score_opportunity
 from app.emailing import send_go_package, send_summary_email
+from app.config import PIPELINE_MAX_WORKERS
 from app.rule_engine import evaluate_record, classify_opportunity, load_rules
 from app.opportunity_scoring import score_opportunity_dimensions
 from app.hard_rule_engine import evaluate_hard_rules
@@ -31,11 +34,13 @@ from app.run_history import persist_run_history
 from app.opportunity_context import build_processing_context
 from app.opportunity_model import update_model_attachments, update_model_classification, update_model_requirements
 from app.rule_filter_handler import handle_rule_filtered
+from app.artifact_orchestrator import create_artifacts_bundle
 from app.pipeline_postprocess import (
-    create_artifacts_and_email,
-    persist_final_opportunity_state,
     persist_scored_opportunity,
     score_and_classify_opportunity,
+)
+from app.final_state_persistence import (
+    persist_final_opportunity_state,
     write_final_opportunity_json,
 )
 from app.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record, get_db_conn
@@ -43,6 +48,13 @@ from app.pipeline_text import clean_html_text, compute_content_hash, extract_con
 from app.run_digest import build_run_digest
 
 import urllib3
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"google_genai\..*")
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"urllib3\..*")
+try:
+    warnings.filterwarnings("ignore", category=urllib3.exceptions.NotOpenSSLWarning)
+except Exception:
+    pass
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Config & Auth
@@ -140,7 +152,7 @@ def process_single_opportunity(r):
         requirements = generate_requirements(title, desc, pdf_text)
         opportunity = update_model_requirements(opportunity, requirements)
 
-        hard_eval = evaluate_hard_rules(r, rule_eval)
+        hard_eval = evaluate_hard_rules(r, rule_eval, requirements)
 
         # Step 4: Score with AI
         score = score_opportunity(title, desc, pdf_text, {

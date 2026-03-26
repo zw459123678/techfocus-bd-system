@@ -18,12 +18,23 @@ def test_classify_with_policy_routes_capture_notice_to_go_capture():
     result = classify_with_policy(
         {"notice_type": "sources_sought", "is_past_due": False},
         {"hard_disposition": "PASS"},
-        {"total_score": 70, "win_probability_value": 0.5},
-        "WATCH",
+        {"total_score": 70, "win_probability_value": 0.5, "timing_actionability": 6},
+        "GO",
     )
 
     assert result["go_type"] == "GO_CAPTURE"
     assert result["tier"] == "OPPORTUNITY"
+
+
+def test_classify_with_policy_keeps_low_probability_capture_at_watch():
+    result = classify_with_policy(
+        {"notice_type": "sources_sought", "is_past_due": False},
+        {"hard_disposition": "PASS"},
+        {"total_score": 88, "win_probability_value": 0.25, "timing_actionability": 7},
+        "GO",
+    )
+
+    assert result["go_type"] == "WATCH"
 
 
 def test_classify_with_policy_archives_hard_no_go():

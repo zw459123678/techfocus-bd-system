@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from app.artifact_manifest import build_artifact_manifest, write_manifest
 from app.compliance_mapper import build_compliance_matrix
 from app.review_policy import determine_review_policy, find_missing_review_sections
+from app.package_sections import get_section_manifest, resolve_section_body
 from app.proposal_strategy_router import route_proposal_strategy
 from app.types import SubmissionPackageResult
 
@@ -150,44 +151,10 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
     docs['submission_email'] = f"Subject: {subject}\n\n{email_body}"
 
     written_files = []
-    order_map = []
-
-    if package_meta['package_type'] == 'full_proposal':
-        order_map = [
-            ('01_executive_summary.md', docs.get('executive_summary') or docs.get('capability_summary', '')),
-            ('02_technical_response.md', docs.get('technical_approach', '')),
-            ('03_management_approach.md', docs.get('management_approach', '')),
-            ('04_staffing_plan.md', docs.get('staffing_plan', '')),
-            ('05_past_performance.md', docs.get('past_performance', '')),
-            ('06_pricing_assumptions.md', docs.get('pricing_assumptions', '')),
-            ('07_submission_email.txt', docs.get('submission_email', '')),
-        ]
-    elif package_meta['package_type'] == 'fast_bid':
-        order_map = [
-            ('01_capability_summary.md', docs.get('capability_summary', '')),
-            ('02_technical_response.md', docs.get('technical_response', docs.get('sources_sought_draft', ''))),
-            ('03_compliance_bullets.md', docs.get('compliance_bullets', '')),
-            ('07_submission_email.txt', docs.get('submission_email', '')),
-        ]
-    elif package_meta['package_type'] == 'capture_response':
-        order_map = [
-            ('01_sources_sought_response.md', docs.get('sources_sought_draft', '')),
-            ('02_capability_summary.md', docs.get('capability_summary', '')),
-            ('03_relevant_experience.md', docs.get('relevant_experience', docs.get('past_performance', ''))),
-            ('04_compliance_bullets.md', docs.get('compliance_bullets', '')),
-            ('07_submission_email.txt', docs.get('submission_email', '')),
-        ]
-    elif package_meta['package_type'] == 'opportunity_light':
-        order_map = [
-            ('01_capability_statement_email.md', docs.get('capability_statement_email', '')),
-            ('02_interest_notice.md', docs.get('interest_notice', '')),
-            ('03_teaming_outreach.md', docs.get('teaming_outreach', '')),
-        ]
-    elif package_meta['package_type'] == 'intel_only':
-        order_map = [
-            ('01_internal_capture_summary.md', docs.get('internal_capture_summary', '')),
-            ('02_interest_notice.md', docs.get('interest_notice', '')),
-        ]
+    order_map = [
+        (section['filename'], resolve_section_body(docs, section))
+        for section in get_section_manifest(package_meta['package_type'])
+    ]
 
     for filename, content in order_map:
         if content:

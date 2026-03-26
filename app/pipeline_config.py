@@ -15,6 +15,11 @@ QUERY_BUNDLES = [
     ['cybersecurity', 'zero trust', 'vulnerability assessment'],
     ['digital modernization', 'platform engineering', 'devsecops'],
     ['systems engineering', 'mission support', 'mission software'],
+    ['it support services', 'help desk', 'enterprise it'],
+    ['network operations', 'infrastructure support', 'service desk'],
+    ['grc', 'rmf', 'ato'],
+    ['data management', 'automation', 'business intelligence'],
+    ['program management support', 'pmo support', 'technical writing'],
 ]
 SET_ASIDE_VARIANTS = [
     ('all', None),
@@ -22,7 +27,7 @@ SET_ASIDE_VARIANTS = [
     ('8a', '8(a)'),
     ('small-business', 'small business'),
 ]
-RESULTS_PER_QUERY = 50
+RESULTS_PER_QUERY = 100
 
 
 def build_runtime_paths(repo_root: str):

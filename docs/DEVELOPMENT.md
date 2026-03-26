@@ -8,6 +8,54 @@ python3 -m venv venv
 cp .env.example .env
 ```
 
+## AI provider selection
+
+The drafting/scoring pipeline supports switchable AI backends.
+
+Example `.env` settings:
+
+```bash
+AI_PROVIDER=gemini
+GEMINI_API_KEY=...
+# or
+AI_PROVIDER=openai
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-5.4
+```
+
+Gemini support remains available; switching providers does not require removing Gemini config.
+
+## Optional session writeback mode
+
+A sidecar drafting mode is available when you want an interactive session to author docs and let the pipeline write them back later.
+
+Example `.env` settings:
+
+```bash
+DOC_GEN_MODE=session_writeback
+SESSION_WRITEBACK_DIR=/absolute/path/to/writeback/jsons
+SESSION_WRITEBACK_STRICT=false
+```
+
+Behavior:
+- `provider` (default): normal API-backed generation path
+- `session_writeback`: pipeline merges docs from a matching JSON file in `SESSION_WRITEBACK_DIR`
+- strict mode raises if the expected writeback file is missing
+
+Helper scripts:
+
+```bash
+./venv/bin/python scripts/analysis/create_session_writeback_template.py path/to/opportunity.json
+./venv/bin/python scripts/analysis/validate_session_writeback.py path/to/writeback.json
+./venv/bin/python scripts/analysis/finalize_session_writeback.py path/to/opportunity.json
+```
+
+Recommended workflow:
+1. `create_session_writeback_template.py` to prepare the context JSON
+2. fill the `docs` object via an interactive session
+3. `validate_session_writeback.py` to catch missing/empty payloads
+4. `finalize_session_writeback.py` to generate package/docx/checklist/manifest
+
 ## Database
 
 You can run Postgres locally with Docker Compose:
@@ -25,6 +73,7 @@ Automated regression tests:
 
 ```bash
 ./venv/bin/python -m pytest
+./venv/bin/python scripts/analysis/validate_docx_stages.py
 ```
 
 Manual live probes:

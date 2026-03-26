@@ -13,6 +13,17 @@ def test_extract_notice_type_distinguishes_sources_sought_from_solicitation():
     assert extract_notice_type({"title": "Request for Proposal - Zero Trust Support"}) == "solicitation"
 
 
+def test_extract_notice_type_detects_rfi_and_industry_day_from_body_text():
+    record = {
+        "title": "DNFSB IT Support Services",
+        "description": "INDUSTRY DAY NOTICE IT Operations support services. Full & Open competition - Market Research.",
+        "descriptions": [
+            {"content": "Request for Information notice for DNFSB IT Support Services. Industry Day will be held in Washington DC."}
+        ],
+    }
+    assert extract_notice_type(record) == "industry_day"
+
+
 def test_evaluate_record_hard_rejects_past_due_solicitation():
     record = {
         "title": "Request for Proposal - Cyber Operations Support",
