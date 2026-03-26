@@ -1,21 +1,106 @@
-from typing import Any, Dict
+import re
+from typing import Any, Dict, List, Optional
 
 
 CAPTURE_NOTICE_TYPES = {
-    'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'open_call', 'cso', 'ota', 'market_research'
+    'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'
+}
+
+EARLY_SIGNAL_NOTICE_TYPES = {
+    'sources_sought', 'rfi', 'draft_rfp', 'industry_day', 'market_research'
 }
 
 INTEL_NOTICE_TYPES = {
     'award_notice', 'historical_pattern'
 }
 
-AUTO_NO_GO_TERMS = {
-    'brand_name_only': ['brand name only', 'sole source brand name'],
-    'pure_hardware': ['hardware procurement', 'equipment purchase', 'appliance purchase'],
-    'construction_ae': ['construction', 'architect-engineer', 'architect engineer', 'civil engineering', 'ae services', 'a-e services'],
-    'medical_clinical': ['clinical research', 'cro', 'medical supplies', 'patient care', 'diagnostic evaluation'],
-    'space_hardware': ['space hardware', 'manufacturing', 'weapons', 'munitions', 'physical engineering'],
+PRODUCT_NAMES = [
+    'uipath', 'medialab', 'archibus', 'planon', 'fm:systems', 'fm systems',
+    'servicenow', 'salesforce', 'sap', 'oracle', 'workday', 'microsoft dynamics',
+]
+
+PRODUCT_PROCUREMENT_TERMS = [
+    'brand name only', 'sole source brand name', 'license renewal', 'subscription renewal',
+    'software license', 'license and maintenance', 'license plus maintenance',
+    'product support', 'product maintenance', 'maintenance and support',
+    'commercial off the shelf', 'cots', 'brand name', 'authorized reseller',
+    'authorized partner', 'oem', 'original equipment manufacturer',
+]
+
+PRODUCT_ONLY_TERMS = [
+    'software licenses', 'license procurement', 'product subscription', 'renewal of licenses',
+    'annual maintenance renewal', 'saas subscription',
+]
+
+IWMS_TERMS = [
+    'iwms', 'integrated workplace management system', 'space planning software',
+    'space management software', 'facility management software', 'facilities management software',
+    'on-prem installation', 'on prem installation', 'on-premise installation',
+]
+
+NON_IT_FIELD_TERMS = {
+    'environmental_remediation': [
+        'environmental remediation', 'site remediation', 'radiological', 'radioactive', 'radiation',
+        'decontamination', 'cercla', 'fusrap', 'health and safety plan', 'industrial hygienist',
+        'field screening', 'site characterization', 'sampling and analysis', 'remedial action',
+        'asbestos', 'lead-based paint', 'hazmat',
+    ],
+    'construction_ae': [
+        'construction', 'architect-engineer', 'architect engineer', 'civil engineering',
+        'ae services', 'a-e services', 'roofing', 'plumbing', 'hvac', 'facility renovation',
+        'design-build', 'renovation and repair',
+    ],
+    'medical_clinical': [
+        'clinical research', 'cro', 'medical supplies', 'patient care', 'diagnostic evaluation',
+        'nursing', 'laboratory services', 'pharmacy',
+    ],
+    'hardware_procurement': [
+        'hardware procurement', 'equipment purchase', 'appliance purchase', 'supply only',
+        'spare parts', 'warehouse stock',
+    ],
+    'physical_security_install': [
+        'camera installation', 'access control installation', 'badge reader installation',
+        'alarm installation', 'physical security equipment',
+    ],
 }
+
+OCONUS_TERMS = [
+    'oconus', 'outside the continental united states', 'sofa', 'status of forces agreement',
+    'germany', 'japan', 'korea', 'kuwait', 'qatar', 'italy', 'united kingdom', 'europe',
+    'pacaf', 'usfk', 'eucom', 'centcom',
+]
+
+HEAVY_ONSITE_TERMS = [
+    '70% onsite', '75% onsite', '80% onsite', '90% onsite', '100% onsite', 'full-time onsite',
+    'primarily onsite', 'on-site support required', 'on-site personnel required',
+    'resident on-site', 'local presence required', 'must work on government site',
+]
+
+CRITICAL_MANDATORY_TERMS = [
+    'ts/sci', 'top secret', 'special access program', 'sap eligibility', 'faa certified',
+    'faa part 107', 'rad ii', 'industrial hygienist', 'licensed clinician',
+    'uscg captain license', 'professional engineer', 'pe license', 'active medical license',
+]
+
+PLATFORM_CERT_TERMS = [
+    'uipath certified', 'uipath certification', 'uipath developer', 'uipath orchestrator',
+    'authorized partner', 'authorized reseller', 'oem certification', 'vendor certification',
+    'medialab experience', 'archibus partner', 'planon partner', 'fm:systems partner',
+]
+
+FULL_AND_OPEN_TERMS = [
+    'full and open', 'unrestricted', 'full-and-open',
+]
+
+TIMING_SIGNAL_TERMS = [
+    'industry day', 'capability brief', 'site visit', 'questions due', 'q&a due', 'question deadline', 'suspense'
+]
+
+RPA_SOLICITATION_TERMS = [
+    'robotic process automation', 'rpa bot', 'bot development', 'bot delivery'
+]
+
+ONSITE_PERCENT_RE = re.compile(r'\b(\d{1,3})\s*%\s*(?:remote\s*/\s*)?onsite\b|\bonsite\s*(\d{1,3})\s*%')
 
 
 def _text(record: Dict[str, Any]) -> str:
@@ -25,31 +110,184 @@ def _text(record: Dict[str, Any]) -> str:
         ' '.join(str((d or {}).get('content') or '') for d in (record.get('descriptions') or []) if isinstance(d, dict)),
         str(record.get('type') or ''),
         str(record.get('noticeType') or ''),
+        str(record.get('setAside') or ''),
+        str(record.get('typeOfSetAside') or ''),
+        str(record.get('placeOfPerformance') or ''),
+        str(record.get('placeOfPerformanceText') or ''),
     ]
     return ' '.join(parts).lower()
 
 
-def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any]) -> Dict[str, Any]:
+def _match_terms(text: str, terms: List[str]) -> List[str]:
+    return [term for term in terms if term in text]
+
+
+def _first_requirement_lines(requirements: Dict[str, Any]) -> str:
+    lines = requirements.get('requirement_lines') or []
+    return ' '.join(str(x) for x in lines[:15]).lower()
+
+
+def _extract_onsite_percent(text: str) -> int:
+    match = ONSITE_PERCENT_RE.search(text)
+    if not match:
+        return 0
+    for g in match.groups():
+        if g:
+            try:
+                return int(g)
+            except Exception:
+                return 0
+    return 0
+
+
+def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requirements: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    requirements = requirements or {}
     text = _text(record)
+    req_text = _first_requirement_lines(requirements)
+    combined_text = ' '.join([text, req_text]).strip()
     notice_type = rule_eval.get('notice_type', 'other')
-    reasons = []
+    reasons: List[str] = []
+    watch_reasons: List[str] = []
+    flags: Dict[str, Any] = {
+        'deadline_passed': False,
+        'non_it_work_type': [],
+        'product_dependency': {},
+        'critical_requirements': [],
+        'delivery_risk': [],
+        'competition_flags': [],
+        'notice_stage_flags': [],
+    }
 
-    if rule_eval.get('is_past_due') and notice_type not in INTEL_NOTICE_TYPES and notice_type != 'sources_sought':
-        return {'hard_disposition': 'NO_GO', 'hard_reasons': ['Past due and not eligible for intel mode']}
+    if rule_eval.get('is_past_due'):
+        flags['deadline_passed'] = True
+        if notice_type in EARLY_SIGNAL_NOTICE_TYPES:
+            flags['notice_stage_flags'].append('past_due_early_signal')
+            watch_reasons.append('Past due early-stage notice; keep as market/capture watch only')
+        elif notice_type not in INTEL_NOTICE_TYPES:
+            reasons.append('Past due and not eligible for active pursuit')
 
-    for label, terms in AUTO_NO_GO_TERMS.items():
-        if any(term in text for term in terms):
-            reasons.append(label)
-    if reasons:
-        return {'hard_disposition': 'NO_GO', 'hard_reasons': reasons}
+    if notice_type in {'industry_day', 'draft_rfp'}:
+        flags['notice_stage_flags'].append(notice_type)
+        watch_reasons.append(f'Early-stage notice type: {notice_type}')
 
-    if notice_type in CAPTURE_NOTICE_TYPES:
-        return {'hard_disposition': 'GO_CAPTURE', 'hard_reasons': [f'Capture notice type: {notice_type}']}
+    timing_hits = _match_terms(combined_text, TIMING_SIGNAL_TERMS) + list(requirements.get('timing_signals', []) or [])
+    if timing_hits:
+        flags['notice_stage_flags'].extend(sorted(set(timing_hits))[:6])
+        watch_reasons.append('Capture-shaping milestones present; timing must be assessed carefully')
+
+    for label, terms in NON_IT_FIELD_TERMS.items():
+        matched = _match_terms(combined_text, terms)
+        if matched:
+            flags['non_it_work_type'].append({'label': label, 'terms': matched[:5]})
+
+    product_hits = _match_terms(combined_text, PRODUCT_PROCUREMENT_TERMS)
+    product_only_hits = _match_terms(combined_text, PRODUCT_ONLY_TERMS)
+    named_products = sorted(set(_match_terms(combined_text, PRODUCT_NAMES) + list(requirements.get('named_products', []) or [])))
+    platform_cert_hits = _match_terms(combined_text, PLATFORM_CERT_TERMS)
+    iwms_hits = _match_terms(combined_text, IWMS_TERMS)
+    if product_hits or named_products or product_only_hits or platform_cert_hits or iwms_hits:
+        flags['product_dependency'] = {
+            'terms': product_hits[:8],
+            'product_only_terms': product_only_hits[:6],
+            'named_products': named_products[:8],
+            'platform_cert_terms': platform_cert_hits[:6],
+            'iwms_terms': iwms_hits[:6],
+        }
+
+    mandatory_hits = _match_terms(combined_text, CRITICAL_MANDATORY_TERMS)
+    mandatory_hits.extend(_match_terms(' '.join(requirements.get('mandatory_credentials', []) or []).lower(), CRITICAL_MANDATORY_TERMS))
+    clearance_required = str(requirements.get('clearance_required', '') or '').lower()
+    if clearance_required:
+        mandatory_hits.extend(_match_terms(clearance_required, CRITICAL_MANDATORY_TERMS))
+    flags['critical_requirements'] = sorted(set(mandatory_hits))
+
+    delivery_hits = _match_terms(combined_text, OCONUS_TERMS) + _match_terms(combined_text, HEAVY_ONSITE_TERMS)
+    delivery_hits += list(requirements.get('delivery_model_keywords', []) or [])
+    onsite_percent = int(requirements.get('onsite_percent', 0) or 0) or _extract_onsite_percent(combined_text)
+    if onsite_percent >= 70:
+        delivery_hits.append(f'{onsite_percent}% onsite')
+    flags['delivery_risk'] = sorted(set(delivery_hits))
+
+    competition_terms = _match_terms(combined_text, FULL_AND_OPEN_TERMS) + list(requirements.get('competition_terms', []) or [])
+    if competition_terms:
+        flags['competition_flags'].append('full_and_open')
+        watch_reasons.append('Full & Open competition present; reflect in competition risk, not automatic disqualification')
+
+    if 'public trust' in clearance_required or '8140' in combined_text or 'dod directive 8140' in combined_text:
+        watch_reasons.append('Personnel screening / 8140 readiness adds onboarding friction')
+
+    if any(term in combined_text for term in RPA_SOLICITATION_TERMS):
+        watch_reasons.append('RPA bot opportunity should not auto-promote without proven platform-specific experience')
+
+    if flags['non_it_work_type']:
+        labels = ', '.join(item['label'] for item in flags['non_it_work_type'])
+        reasons.append(f'Non-core work type detected: {labels}')
+
+    if flags['product_dependency']:
+        named = ', '.join(flags['product_dependency'].get('named_products', []))
+        terms = flags['product_dependency'].get('product_only_terms', [])
+        platform_terms = flags['product_dependency'].get('platform_cert_terms', [])
+        iwms_terms = flags['product_dependency'].get('iwms_terms', [])
+        detail_bits = []
+        if named:
+            detail_bits.append(named)
+        if iwms_terms:
+            detail_bits.append(', '.join(iwms_terms[:3]))
+        if terms:
+            detail_bits.append(', '.join(terms[:3]))
+        if platform_terms:
+            detail_bits.append(', '.join(platform_terms[:3]))
+        descriptor = f" ({'; '.join(detail_bits)})" if detail_bits else ''
+        service_like_platform_work = any(term in combined_text for term in ['implementation', 'integration', 'support', 'services'])
+        if service_like_platform_work:
+            watch_reasons.append(f'Named product / platform dependency should be scored as a penalty, not a hard blocker{descriptor}')
+        else:
+            watch_reasons.append(f'Named product / COTS dependency may reduce viability{descriptor}')
+
+    if flags['critical_requirements']:
+        reasons.append('Critical mandatory requirements detected: ' + ', '.join(flags['critical_requirements'][:5]))
+
+    if flags['delivery_risk']:
+        if any(term in flags['delivery_risk'] for term in OCONUS_TERMS):
+            reasons.append('Delivery model risk detected: OCONUS / overseas / SOFA burden')
+        else:
+            watch_reasons.append('Delivery model risk detected: heavy onsite / local presence burden')
 
     if notice_type in INTEL_NOTICE_TYPES:
-        return {'hard_disposition': 'GO_INTEL', 'hard_reasons': [f'Intel notice type: {notice_type}']}
+        return {
+            'hard_disposition': 'GO_INTEL',
+            'hard_reasons': [f'Intel notice type: {notice_type}'],
+            'watch_reasons': watch_reasons,
+            'hard_flags': flags,
+        }
 
-    if rule_eval.get('is_past_due') and notice_type == 'sources_sought':
-        return {'hard_disposition': 'GO_INTEL', 'hard_reasons': ['Expired but relevant sources sought / historical demand signal']}
+    disqualifying_reasons = [
+        reason for reason in reasons
+        if not reason.startswith('Named product / COTS dependency')
+    ]
 
-    return {'hard_disposition': 'PASS', 'hard_reasons': []}
+    if disqualifying_reasons:
+        return {
+            'hard_disposition': 'NO_GO',
+            'hard_reasons': disqualifying_reasons,
+            'watch_reasons': watch_reasons,
+            'hard_flags': flags,
+        }
+
+    if watch_reasons:
+        return {
+            'hard_disposition': 'WATCH',
+            'hard_reasons': watch_reasons,
+            'watch_reasons': watch_reasons,
+            'hard_flags': flags,
+        }
+
+    if notice_type in CAPTURE_NOTICE_TYPES:
+        return {
+            'hard_disposition': 'PASS',
+            'hard_reasons': [f'Capture notice type: {notice_type}'],
+            'watch_reasons': [],
+            'hard_flags': flags,
+        }
+
+    return {'hard_disposition': 'PASS', 'hard_reasons': [], 'watch_reasons': [], 'hard_flags': flags}

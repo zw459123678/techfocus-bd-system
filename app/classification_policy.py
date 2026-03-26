@@ -5,7 +5,7 @@ from app.types import ClassificationResult
 
 
 ACTIVE_BID_TYPES = {'solicitation'}
-CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'open_call', 'cso', 'ota', 'market_research'}
+CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'}
 
 
 def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recommendation: str) -> Dict:
@@ -15,17 +15,25 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
     win_probability_value = float(score.get('win_probability_value', 0) or 0)
     hard_disposition = hard_eval.get('hard_disposition', 'PASS')
     recommendation = (ai_recommendation or '').upper().strip()
+    timing_actionability = int(score.get('timing_actionability', 0) or 0)
 
     if hard_disposition == 'NO_GO':
         go_type = 'NO_GO'
     elif hard_disposition == 'GO_INTEL':
         go_type = 'GO_INTEL'
-    elif hard_disposition == 'GO_CAPTURE':
-        go_type = 'GO_CAPTURE'
+    elif hard_disposition == 'WATCH':
+        go_type = 'WATCH'
+    elif recommendation == 'NO-GO':
+        go_type = 'NO_GO'
+    elif win_probability_value < float(policy.get('go_capture_min_win_probability', 0.40)):
+        go_type = 'WATCH' if hard_disposition != 'NO_GO' else 'NO_GO'
     elif notice_type in ACTIVE_BID_TYPES and not rule_eval.get('is_past_due'):
-        go_type = 'GO_BID' if recommendation == 'GO' and total_score >= int(policy.get('solicitation_go_bid_min', 75)) else 'WATCH'
+        go_type = 'GO_BID' if recommendation == 'GO' and total_score >= int(policy.get('solicitation_go_bid_min', 69)) else 'WATCH'
     elif notice_type in CAPTURE_TYPES:
-        go_type = 'GO_CAPTURE' if total_score >= int(policy.get('sources_sought_go_capture_min', 64)) else 'WATCH'
+        if recommendation == 'GO' and total_score >= int(policy.get('sources_sought_go_capture_min', 59)) and timing_actionability >= int(policy.get('capture_min_timing_for_go', 3)):
+            go_type = 'GO_CAPTURE'
+        else:
+            go_type = 'WATCH'
     elif rule_eval.get('is_past_due'):
         go_type = 'GO_INTEL' if total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)) else 'NO_GO'
     elif recommendation == 'WATCH':
@@ -37,7 +45,7 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
         if total_score >= int(policy.get('must_bid_min_total_score', 85)) and win_probability_value >= 0.64:
             tier = 'MUST_BID'
             effort_level = 'high'
-        elif total_score >= int(policy.get('fast_bid_go_bid_min', 75)):
+        elif total_score >= int(policy.get('fast_bid_go_bid_min', 69)):
             tier = 'FAST_BID'
             effort_level = 'medium'
         else:
@@ -50,10 +58,7 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
         else:
             tier = 'OPPORTUNITY'
             effort_level = 'low'
-    elif go_type == 'GO_INTEL':
-        tier = 'OPPORTUNITY'
-        effort_level = 'low'
-    elif go_type == 'WATCH':
+    elif go_type in {'GO_INTEL', 'WATCH'}:
         tier = 'OPPORTUNITY'
         effort_level = 'low'
     else:
@@ -61,15 +66,16 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
         effort_level = 'low'
 
     workflow_status = 'ARCHIVED' if go_type == 'NO_GO' else 'QUALIFIED'
-    return {
-        'go_type': go_type,
-        'tier': tier,
-        'effort_level': effort_level,
-        'workflow_status': workflow_status,
-        'classification_basis': {
+    return ClassificationResult(
+        go_type=go_type,
+        tier=tier,
+        effort_level=effort_level,
+        workflow_status=workflow_status,
+        classification_basis={
             'hard_disposition': hard_disposition,
             'notice_type': notice_type,
             'total_score': total_score,
             'win_probability_value': win_probability_value,
+            'timing_actionability': timing_actionability,
         },
-    }
+    ).as_dict()

@@ -144,20 +144,22 @@
   },
   "classification_policy": {
     "past_due_sources_sought_go_intel_min": 60,
-    "solicitation_go_bid_min": 75,
+    "solicitation_go_bid_min": 69,
     "solicitation_watch_min": 60,
     "solicitation_min_timing_for_go_bid": 6,
-    "sources_sought_go_capture_min": 64,
+    "sources_sought_go_capture_min": 59,
     "sources_sought_go_intel_min": 52,
     "other_go_capture_min": 72,
     "other_watch_min": 58,
     "must_bid_min_total_score": 85,
     "must_bid_min_competition_risk": 6,
     "must_bid_min_timing": 7,
-    "fast_bid_go_bid_min": 75,
+    "fast_bid_go_bid_min": 69,
     "fast_bid_go_capture_min": 82,
     "strategic_capture_min": 72,
-    "strategic_capture_min_value": 8
+    "strategic_capture_min_value": 8,
+    "go_capture_min_win_probability": 0.40,
+    "capture_min_timing_for_go": 3
   },
   "dimension_weights": {
     "capability_fit": 25,

@@ -15,7 +15,8 @@ CAPABILITY_KEYWORDS = {
 
 SERVICES_TERMS = ['service', 'services', 'support', 'engineering', 'operations', 'management', 'integration', 'analytics', 'development', 'idiq', 'task order']
 NEGATIVE_CONTRACT_TERMS = ['brand name', 'cots', 'license', 'licensing', 'subscription', 'renewal', 'hardware', 'equipment', 'supply']
-HIGH_COMPETITION_TERMS = ['full and open', 'unrestricted', 'multiple award contract', 'mac', 'seaport', 'gwac', 'stratus', 'enterprise']
+HIGH_COMPETITION_TERMS = ['multiple award contract', 'mac', 'seaport', 'gwac', 'stratus', 'enterprise']
+FULL_AND_OPEN_TERMS = ['full and open', 'unrestricted']
 LOWER_COMPETITION_TERMS = ['8(a)', 'wosb', 'edwosb', 'small business', 'set-aside', 'sources sought', 'rfi', 'industry day']
 AGENCY_FAMILIARITY = {
     'navy': 15,
@@ -78,9 +79,14 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     notice_type = rule_eval.get('notice_type', 'other')
     matched_keywords = rule_eval.get('matched_keywords', []) or []
     excluded_keywords = rule_eval.get('excluded_keywords', []) or []
+    is_true_it_opportunity = ai_score.get('is_true_it_opportunity', True)
+    platform_dependency = _lower(ai_score.get('platform_dependency'))
+    mandatory_blockers = ai_score.get('mandatory_blockers', []) or []
 
     capability_hits = max(_count_capability_hits(text), min(6, len(matched_keywords)))
     capability_fit = min(capability_max, capability_hits * max(1, capability_max // 6) + (1 if 'software' in text or 'it' in text else 0))
+    if not is_true_it_opportunity:
+        capability_fit = min(capability_fit, max(2, capability_max // 4))
 
     accessibility = max(1, accessibility_max // 3)
     if _contains_any(set_aside, ['8(a)', 'wosb', 'edwosb']):
@@ -91,8 +97,6 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         accessibility = max(1, accessibility_max - 6)
     elif _contains_any(text, ['restricted pool', 'restricted', 'bpa holder']):
         accessibility = max(1, accessibility_max // 2)
-    elif _contains_any(text, ['full and open', 'unrestricted']):
-        accessibility = max(1, accessibility_max // 5)
 
     agency_fit = max(1, agency_fit_max // 3)
     for term, points in AGENCY_FAMILIARITY.items():
@@ -103,6 +107,8 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     competition_risk = max(1, competition_max - 2)
     if _contains_any(text, HIGH_COMPETITION_TERMS):
         competition_risk = max(0, competition_max - 7)
+    elif _contains_any(text, FULL_AND_OPEN_TERMS):
+        competition_risk = max(0, competition_risk - 3)
     elif _contains_any(text, LOWER_COMPETITION_TERMS):
         competition_risk = max(1, competition_max - 2)
     if excluded_keywords:
@@ -112,7 +118,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     if rule_eval.get('is_past_due'):
         if notice_type == 'solicitation':
             timing_actionability = 0
-        elif notice_type == 'sources_sought':
+        elif notice_type in {'sources_sought', 'rfi'}:
             timing_actionability = max(1, timing_max // 3)
         else:
             timing_actionability = max(1, timing_max // 4)
@@ -120,21 +126,29 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         timing_actionability = max(1, timing_max - 1)
 
     contract_type_fit = max(1, contract_type_max // 2)
+    service_like_platform_work = _contains_any(text, ['implementation', 'integration', 'support', 'services'])
     if _contains_any(text, SERVICES_TERMS):
         contract_type_fit = max(1, contract_type_max - 1)
     if _contains_any(text, NEGATIVE_CONTRACT_TERMS):
-        contract_type_fit = min(contract_type_fit, max(1, contract_type_max // 3))
+        contract_type_fit -= max(2, contract_type_max // 3)
     if 'idiq' in text or 'task order' in text:
         contract_type_fit = contract_type_max
+    if platform_dependency == 'mandatory_named_platform':
+        contract_type_fit -= max(2, contract_type_max // 3)
+    if service_like_platform_work:
+        contract_type_fit = max(contract_type_fit, max(1, contract_type_max // 2))
+    contract_type_fit = max(0, min(contract_type_max, contract_type_fit))
 
     strategic_value = max(1, strategic_max // 2)
-    if notice_type == 'sources_sought':
+    if notice_type in {'sources_sought', 'rfi'}:
         strategic_value += max(1, strategic_max // 5)
     if agency_fit <= max(1, agency_fit_max // 2):
         strategic_value += max(1, strategic_max // 5)
     if _contains_any(text, ['idiq', 'vehicle', 'enterprise', 'account', 'platform']):
         strategic_value += max(1, strategic_max // 5)
     strategic_value = min(strategic_max, strategic_value)
+    if not is_true_it_opportunity:
+        strategic_value = min(strategic_value, max(2, strategic_max // 2))
 
     experience_items = select_relevant_experience({
         'title': record.get('title', ''),
@@ -152,11 +166,21 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         compliance_feasibility = 0.45
     elif 'public trust' in clearance_required:
         compliance_feasibility = 0.75
+    if mandatory_blockers:
+        compliance_feasibility = min(compliance_feasibility, 0.25)
+
+    if not is_true_it_opportunity:
+        capability_fit = max(0, capability_fit - max(6, capability_max // 3))
+        strategic_value = max(0, strategic_value - max(3, strategic_max // 3))
+    if platform_dependency == 'mandatory_named_platform':
+        competition_risk = max(0, competition_risk - 2)
+        strategic_value = max(0, strategic_value - 2)
+    if mandatory_blockers:
+        blocker_penalty = min(12, 4 * len(mandatory_blockers))
+        capability_fit = max(0, capability_fit - blocker_penalty)
+        competition_risk = max(0, competition_risk - min(4, len(mandatory_blockers) * 2))
 
     total_score = capability_fit + accessibility + agency_fit + competition_risk + timing_actionability + contract_type_fit + strategic_value
-
-    if rule_eval.get('is_past_due') and notice_type == 'solicitation':
-        total_score = min(total_score, 39)
 
     if total_score >= int(win_policy.get('high_min_total_score', 85)):
         win_probability = 'High'
@@ -167,6 +191,17 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     else:
         win_probability = 'Low'
         win_probability_value = float(win_policy.get('low_value', 0.25))
+
+    if not is_true_it_opportunity:
+        win_probability = 'Low'
+        win_probability_value = min(win_probability_value, float(win_policy.get('low_value', 0.25)))
+    elif platform_dependency == 'mandatory_named_platform' or mandatory_blockers:
+        if win_probability == 'High':
+            win_probability = 'Medium'
+            win_probability_value = min(win_probability_value, float(win_policy.get('medium_value', 0.5)))
+        else:
+            win_probability = 'Low'
+            win_probability_value = min(win_probability_value, float(win_policy.get('low_value', 0.25)))
 
     return {
         'capability_fit': capability_fit,
@@ -181,5 +216,5 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         'total_score': total_score,
         'win_probability': ai_score.get('win_probability') or win_probability,
         'win_probability_value': win_probability_value,
-        'model_version': 'bd_100_v1',
+        'model_version': 'bd_100_v2',
     }

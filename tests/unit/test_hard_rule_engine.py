@@ -1,0 +1,137 @@
+from app.hard_rule_engine import evaluate_hard_rules
+
+
+def test_hard_rules_no_go_for_named_product_procurement():
+    record = {
+        'title': 'Space Planning IWMS Support',
+        'description': 'Agency seeks Archibus software license renewal, implementation, and authorized partner support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('dependency' in reason.lower() for reason in result['hard_reasons']) or any('dependency' in reason.lower() for reason in result['watch_reasons'])
+
+
+def test_hard_rules_watch_for_expired_sources_sought():
+    record = {
+        'title': 'Sources Sought - Cloud Engineering Support',
+        'description': 'Seeking capability statements for cloud engineering support.',
+        'noticeType': 'Sources Sought',
+    }
+    rule_eval = {'notice_type': 'sources_sought', 'is_past_due': True}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('market/capture watch' in reason.lower() for reason in result['hard_reasons'])
+
+
+def test_hard_rules_no_go_for_non_it_field_work():
+    record = {
+        'title': 'FUSRAP Data Management',
+        'description': 'Requires radiological field screening, CERCLA remediation support, FAA Part 107 pilot, and industrial hygienist.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {'clearance_required': ''})
+
+    assert result['hard_disposition'] == 'NO_GO'
+    assert any('Non-core work type detected' in reason for reason in result['hard_reasons'])
+    assert any('Critical mandatory requirements detected' in reason for reason in result['hard_reasons'])
+
+
+def test_hard_rules_watch_for_full_and_open_heavy_onsite():
+    record = {
+        'title': 'IT Support Services',
+        'description': 'Full and open competition. Local presence required with 70% onsite support in Washington, DC.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('full & open' in reason.lower() for reason in result['hard_reasons'])
+    assert any('onsite' in reason.lower() for reason in result['hard_reasons'])
+
+
+def test_hard_rules_watch_for_public_trust_8140_and_90_percent_onsite():
+    record = {
+        'title': 'DNFSB IT Support Services',
+        'description': 'Industry Day notice for Full & Open competition.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'industry_day', 'is_past_due': False}
+    requirements = {
+        'clearance_required': 'public trust',
+        'onsite_percent': 90,
+        'timing_signals': ['industry day'],
+        'competition_terms': ['full and open'],
+        'mandatory_credentials': ['8140'],
+    }
+
+    result = evaluate_hard_rules(record, rule_eval, requirements)
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('8140' in reason or 'Public Trust' in reason or 'screening' in reason for reason in result['hard_reasons'])
+    assert any('onsite' in reason.lower() for reason in result['hard_reasons'])
+
+
+def test_hard_rules_no_go_for_oconus_delivery_burden():
+    record = {
+        'title': 'Global ITSS Support',
+        'description': 'Support required in Germany, Japan, and Korea under SOFA arrangements. OCONUS deployment required.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'NO_GO'
+    assert any('OCONUS' in reason for reason in result['hard_reasons'])
+
+
+def test_hard_rules_no_go_for_iwms_ecosystem_requirement():
+    record = {
+        'title': 'Space Planning Data Management Software On-Prem Installation and Support Services',
+        'description': 'Seeking integrated workplace management system software support for Archibus/Planon/FM:Systems style environment with on-prem installation.',
+        'noticeType': 'RFI',
+    }
+    rule_eval = {'notice_type': 'rfi', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('iwms' in reason.lower() or 'archibus' in reason.lower() for reason in (result['hard_reasons'] + result['watch_reasons']))
+
+
+def test_hard_rules_no_go_for_uipath_platform_requirement():
+    record = {
+        'title': 'RPA Bot Development',
+        'description': 'Contractor must provide UiPath certified personnel and UiPath Orchestrator support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('uipath' in reason.lower() for reason in (result['hard_reasons'] + result['watch_reasons']))
+
+
+def test_hard_rules_watch_for_formal_rpa_solicitation_without_platform_text():
+    record = {
+        'title': 'Robotic Process Automation (RPA) Bot Development and Delivery',
+        'description': 'Formal solicitation for RPA bot development and delivery services.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = {'notice_type': 'solicitation', 'is_past_due': False}
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result['hard_disposition'] == 'WATCH'
+    assert any('rpa bot opportunity' in reason.lower() or 'platform-specific experience' in reason.lower() for reason in result['hard_reasons'])
