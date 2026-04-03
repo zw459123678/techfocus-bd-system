@@ -56,10 +56,17 @@ class PipelineSettings:
     downloads_dir: str = str(REPO_ROOT / 'downloads')
 
 
+@dataclass(frozen=True)
+class GoogleSheetsSettings:
+    service_account_file: str = os.getenv('GOOGLE_SERVICE_ACCOUNT_FILE', '').strip('"')
+    spreadsheet_id: str = os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip('"')
+
+
 DB = DatabaseSettings()
 EMAIL = EmailSettings()
 AI = AISettings()
 PIPELINE = PipelineSettings()
+GOOGLE_SHEETS = GoogleSheetsSettings()
 
 # Compatibility exports
 POSTGRES_HOST = DB.host
@@ -82,3 +89,5 @@ PIPELINE_MAX_WORKERS = PIPELINE.max_workers
 TO_EMAIL = EMAIL.to_email
 FROM_EMAIL = EMAIL.from_email
 DOWNLOADS_DIR = PIPELINE.downloads_dir
+GOOGLE_SERVICE_ACCOUNT_FILE = GOOGLE_SHEETS.service_account_file
+GOOGLE_SHEETS_SPREADSHEET_ID = GOOGLE_SHEETS.spreadsheet_id

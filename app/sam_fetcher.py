@@ -23,7 +23,7 @@ def fetch_query_matrix_results(headers, target_naics, query_bundles, set_aside_v
 
             print(f'Querying bundle [{bundle_name}] variant [{variant_label}] ...')
             try:
-                res = requests.get(url, headers=headers, verify=False, timeout=60)
+                res = requests.get(url, headers=headers, timeout=60)
             except Exception as e:
                 print(f'Query failed for bundle [{bundle_name}] variant [{variant_label}]: {e}')
                 query_stats.append((bundle_name, variant_label, 0, 0))

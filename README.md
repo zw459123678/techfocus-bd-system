@@ -72,6 +72,41 @@ That file controls things like:
 ./venv/bin/python -m pytest
 ```
 
+If your environment is named `.venv` instead of `venv` (or vice versa), use the included launcher:
+
+```bash
+bash ./run_daily_capture.sh
+```
+
+It automatically falls back across `.venv`, `venv`, `python3`, and `python`.
+
+## Scheduling
+
+For macOS `launchd`, a ready-to-edit template is included:
+
+```bash
+techfocus-bd-system/launchd.techfocus.daily-capture.plist
+```
+
+Default schedule: daily at `06:00`.
+
+Typical install steps:
+
+```bash
+mkdir -p ~/Library/LaunchAgents
+cp ./launchd.techfocus.daily-capture.plist ~/Library/LaunchAgents/local.techfocus.daily-capture.plist
+launchctl unload ~/Library/LaunchAgents/local.techfocus.daily-capture.plist 2>/dev/null || true
+launchctl load ~/Library/LaunchAgents/local.techfocus.daily-capture.plist
+launchctl start local.techfocus.daily-capture
+```
+
+Logs will be written to:
+
+```text
+logs/launchd-daily-capture.out.log
+logs/launchd-daily-capture.err.log
+```
+
 ## Testing
 
 This repo now treats `tests/unit/` as the automated pytest suite.
@@ -99,4 +134,27 @@ Recommended workflow:
 - Prefer `tests/manual/` only for intentional live-provider checks.
 - Runtime configuration is centralized in `app/config.py`.
 - See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
- checks.
+
+## Google Sheets sync
+
+This repo can sync the opportunities table to Google Sheets after each daily capture run.
+
+Required environment variables:
+
+```bash
+GOOGLE_SERVICE_ACCOUNT_FILE=/absolute/path/to/service-account.json
+GOOGLE_SHEETS_SPREADSHEET_ID=your_spreadsheet_id
+```
+
+Manual sync:
+
+```bash
+./venv/bin/python scripts/sync_google_sheet.py
+```
+
+Current default sheet tabs:
+
+```text
+Opportunities
+GO Pipeline
+```
