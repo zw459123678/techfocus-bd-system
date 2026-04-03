@@ -46,10 +46,12 @@ from app.final_state_persistence import (
 from app.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record, get_db_conn
 from app.pipeline_text import clean_html_text, compute_content_hash, extract_contact, first_nonempty, normalize_date, normalize_win_probability_value
 from app.run_digest import build_run_digest
+from app.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
 
 import urllib3
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google_genai\..*")
+warnings.filterwarnings("ignore", message=r".*All support for the `google\.generativeai` package has ended.*", category=FutureWarning)
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"urllib3\..*")
 try:
     warnings.filterwarnings("ignore", category=urllib3.exceptions.NotOpenSSLWarning)
@@ -109,7 +111,7 @@ def process_single_opportunity(r):
         place_of_performance = context['place_of_performance']
 
         # Open individual connection per thread
-        conn = get_db_conn()
+        conn = get_db_conn(retries=6, retry_delay_seconds=5)
         cur = conn.cursor()
 
         cur.execute(
@@ -313,6 +315,16 @@ def process_daily():
         "\n".join(summary_lines),
         summary_attachments,
     )
+
+    if google_sheets_sync_enabled():
+        try:
+            synced_count = sync_opportunities()
+            print(f"Google Sheets sync complete: {synced_count} rows updated.")
+        except Exception as e:
+            print(f"Google Sheets sync failed: {e}")
+    else:
+        print('Google Sheets sync skipped: missing configuration.')
+
     finalize_run_record(get_db_conn, RUN_ID, RUN_STATS, len(raw_results), len(results))
 
 if __name__ == "__main__":
