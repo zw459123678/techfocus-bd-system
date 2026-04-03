@@ -6,6 +6,11 @@ warnings.filterwarnings(
     message=r".*google\.generativeai.*has ended.*",
     category=FutureWarning,
 )
+warnings.filterwarnings(
+    "ignore",
+    message=r".*All support for the `google\.generativeai` package has ended.*",
+    category=FutureWarning,
+)
 
 from app.ai_client import generate_json
 

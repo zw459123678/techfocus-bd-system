@@ -71,6 +71,7 @@ def create_artifacts_bundle(
     docs = {}
     submission_package = None
     proposal_docx_path = None
+    final_package_type = None
     is_new_or_upgraded_go = False
     is_material_go_update = False
 
@@ -96,6 +97,7 @@ def create_artifacts_bundle(
             requirements,
             folder_name,
         )
+        final_package_type = (submission_package or {}).get('package_type')
         persist_generated_docs(cur, notice_id, written_docs)
         persist_artifact_files(cur, notice_id, [
             submission_package.get('metadata_path'),
@@ -121,6 +123,7 @@ def create_artifacts_bundle(
                 decide_go_email_action,
                 send_go_package,
                 persist_run_history,
+                final_package_type,
             )
 
     if recommendation != 'GO':

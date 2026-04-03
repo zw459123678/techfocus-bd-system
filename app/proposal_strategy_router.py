@@ -31,6 +31,14 @@ CAPTURE_RESPONSE_ARTIFACTS = [
     'submission_email',
 ]
 
+CAPABILITY_STATEMENT_ARTIFACTS = [
+    'capability_statement',
+    'capability_summary',
+    'relevant_experience',
+    'sources_sought_draft',
+    'submission_email',
+]
+
 OPPORTUNITY_ARTIFACTS = [
     'capability_statement_email',
     'interest_notice',
@@ -41,13 +49,15 @@ OPPORTUNITY_ARTIFACTS = [
 def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict:
     go_type = classification.get('go_type', '')
     tier = classification.get('tier', '')
+    normalized_notice_type = (notice_type or '').strip().lower()
+    is_sources_sought_like = normalized_notice_type in {'sources_sought', 'sources sought', 'rfi', 'request_for_information'}
 
     if tier == 'MUST_BID' or (go_type == 'GO_BID' and tier == 'FAST_BID'):
         package_type = 'full_proposal' if tier == 'MUST_BID' else 'fast_bid'
     elif tier == 'FAST_BID':
         package_type = 'fast_bid'
     elif tier == 'OPPORTUNITY':
-        package_type = 'opportunity_light'
+        package_type = 'capability_statement' if is_sources_sought_like else 'opportunity_light'
     else:
         package_type = 'archive_only'
 
@@ -56,7 +66,7 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
     elif go_type == 'GO_INTEL':
         package_type = 'intel_only' if tier != 'FAST_BID' else 'capture_response'
     elif go_type == 'WATCH':
-        package_type = 'opportunity_light'
+        package_type = 'capability_statement' if is_sources_sought_like else 'opportunity_light'
     elif go_type == 'NO_GO':
         package_type = 'archive_only'
 
@@ -68,6 +78,9 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
         prompt_route = 'fast_bid_short_response'
     elif package_type == 'capture_response':
         artifacts = CAPTURE_RESPONSE_ARTIFACTS
+        prompt_route = 'sources_sought_rfi'
+    elif package_type == 'capability_statement':
+        artifacts = CAPABILITY_STATEMENT_ARTIFACTS
         prompt_route = 'sources_sought_rfi'
     elif package_type == 'opportunity_light':
         artifacts = OPPORTUNITY_ARTIFACTS

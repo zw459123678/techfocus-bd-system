@@ -24,6 +24,7 @@ from app.proposal_generators.pricing_assumptions_generator import generate_prici
 from app.proposal_generators.capability_summary_generator import generate_capability_summary
 from app.proposal_generators.past_performance_generator import generate_past_performance_section
 from app.proposal_generators.interest_notice_generator import generate_interest_notice
+from app.proposal_generators.capability_statement_generator import generate_capability_statement
 from app.config import DOC_GEN_MODE
 from app.session_writeback import resolve_docs_source, write_session_writeback_template
 
@@ -163,6 +164,8 @@ def _generate_common_docs(proposal_assets: Dict, ai_score: Dict) -> Dict[str, st
     docs['submission_email'] = generate_submission_email(proposal_assets, proposal_assets.get('strategy', {}).get('artifacts', []))
 
     package_type = proposal_assets.get('strategy', {}).get('package_type')
+    if package_type == 'capability_statement':
+        docs['capability_statement'] = generate_capability_statement(proposal_assets)
     if package_type in {'capture_response', 'fast_bid', 'full_proposal'}:
         docs['compliance_bullets'] = docs.get('compliance_bullets') or generate_compliance_bullets(proposal_assets)
         docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)

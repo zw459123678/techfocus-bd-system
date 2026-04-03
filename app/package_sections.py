@@ -113,6 +113,33 @@ SECTION_MANIFEST: Dict[str, List[Dict[str, object]]] = {
             'doc_keys': ['submission_email'],
         },
     ],
+    'capability_statement': [
+        {
+            'filename': '01_capability_statement.md',
+            'heading': 'Capability Statement',
+            'doc_keys': ['capability_statement'],
+        },
+        {
+            'filename': '02_capability_summary.md',
+            'heading': 'Capability Summary',
+            'doc_keys': ['capability_summary'],
+        },
+        {
+            'filename': '03_relevant_experience.md',
+            'heading': 'Relevant Experience',
+            'doc_keys': ['relevant_experience'],
+        },
+        {
+            'filename': '04_opportunity_alignment.md',
+            'heading': 'Opportunity Alignment',
+            'doc_keys': ['sources_sought_draft'],
+        },
+        {
+            'filename': '05_submission_email.txt',
+            'heading': 'Submission Email Draft',
+            'doc_keys': ['submission_email'],
+        },
+    ],
     'opportunity_light': [
         {
             'filename': '01_capability_statement_email.md',
@@ -154,6 +181,7 @@ DEFAULT_PLACEHOLDER_BY_PACKAGE = {
     'full_proposal': 'Pending manual completion.',
     'fast_bid': 'Pending manual completion.',
     'capture_response': 'Pending manual completion.',
+    'capability_statement': 'Pending capability statement content.',
     'opportunity_light': 'Not generated yet.',
     'intel_only': 'TBD.',
 }

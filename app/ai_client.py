@@ -11,6 +11,11 @@ warnings.filterwarnings(
     message=r".*google\.generativeai.*has ended.*",
     category=FutureWarning,
 )
+warnings.filterwarnings(
+    "ignore",
+    message=r".*All support for the `google\.generativeai` package has ended.*",
+    category=FutureWarning,
+)
 
 
 def _strip_code_fence(text: str) -> str:

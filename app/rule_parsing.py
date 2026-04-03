@@ -2,6 +2,8 @@ import re
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
+from app.naics_utils import format_naics_candidates
+
 
 def _norm(value: Any) -> str:
     if value is None:
@@ -57,9 +59,16 @@ def keyword_matches(text: str, keyword: str) -> bool:
 
 
 def extract_naics(record: Dict[str, Any]) -> str:
-    possible = [record.get('naicsCode'), record.get('naics'), record.get('naics_cd')]
+    possible = [
+        record.get('naicsCode'),
+        record.get('naics'),
+        record.get('naics_cd'),
+        record.get('description'),
+        record.get('descriptions'),
+        record.get('solicitation'),
+    ]
     for value in possible:
-        text = _norm(value)
+        text = format_naics_candidates(value)
         if text:
             return text
     return ''

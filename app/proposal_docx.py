@@ -54,6 +54,18 @@ DOCX_PROFILES = {
             'Structured to support positioning, relevance signaling, and capture follow-up.',
         ],
     },
+    'capability_statement': {
+        'title_prefix': 'Capability Statement',
+        'overview_title': 'Capability Snapshot',
+        'cover_label': 'Capability Statement / Sources Sought Attachment',
+        'show_divider': False,
+        'emphasize_intro': False,
+        'stage_summary_title': 'Document Purpose',
+        'stage_summary_lines': [
+            'Use this version as an external-facing capability statement attachment for sources sought and early capture outreach.',
+            'Optimized for concise, scannable positioning rather than long-form proposal narrative.',
+        ],
+    },
     'opportunity_light': {
         'title_prefix': 'Outreach Draft',
         'overview_title': 'Outreach Snapshot',
@@ -216,7 +228,8 @@ def _add_cover(document: Document, opportunity: Dict, package_type: str, profile
 
     subtitle = document.add_paragraph()
     subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    subtitle_run = subtitle.add_run(f"Prepared by OpenClaw • {profile['cover_label']}")
+    subtitle_text = str(profile['cover_label']) if package_type == 'capability_statement' else f"Prepared by OpenClaw • {profile['cover_label']}"
+    subtitle_run = subtitle.add_run(subtitle_text)
     subtitle_run.italic = True
     subtitle_run.font.size = Pt(10.5)
     subtitle_run.font.color.rgb = MUTED_GRAY
@@ -253,6 +266,8 @@ def _metadata_fields(opportunity: Dict, package_type: str) -> List[Tuple[str, st
         return base + [('Document Intent', 'Quick-turn proposal for actionable GO stage')]
     if package_type == 'capture_response':
         return base + [('Document Intent', 'Capture-stage response / positioning draft')]
+    if package_type == 'capability_statement':
+        return base + [('Document Intent', 'External-facing capability statement attachment')]
     if package_type == 'opportunity_light':
         return base + [('Document Intent', 'Lightweight outreach / interest package')]
     if package_type == 'intel_only':
@@ -332,6 +347,8 @@ def _header_text(package_type: str, opportunity: Dict) -> str:
         return f"Quick Proposal • {opportunity.get('agency', 'N/A') or 'N/A'}"
     if package_type == 'capture_response':
         return f"Capture Response • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    if package_type == 'capability_statement':
+        return f"Capability Statement • {opportunity.get('agency', 'N/A') or 'N/A'}"
     if package_type == 'intel_only':
         return f"Intel Brief • {opportunity.get('agency', 'N/A') or 'N/A'}"
     return f"Outreach Draft • {opportunity.get('agency', 'N/A') or 'N/A'}"
@@ -346,7 +363,8 @@ def _add_header_and_footer(section, opportunity: Dict, package_type: str):
 
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    footer_run = footer.add_run(f"{opportunity.get('title', 'Proposal Draft')} • OpenClaw generated draft")
+    footer_text = f"{opportunity.get('title', 'Proposal Draft')} • Capability statement draft" if package_type == 'capability_statement' else f"{opportunity.get('title', 'Proposal Draft')} • OpenClaw generated draft"
+    footer_run = footer.add_run(footer_text)
     footer_run.font.size = Pt(8)
     footer_run.italic = True
     footer_run.font.color.rgb = MUTED_GRAY
