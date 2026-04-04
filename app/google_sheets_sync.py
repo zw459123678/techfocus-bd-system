@@ -26,6 +26,7 @@ HEADERS = [
     'posted_date',
     'deadline',
     'score',
+    'score_detail',
     'go_type',
     'tier',
     'package_type',
@@ -65,6 +66,19 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> L
             COALESCE(opportunities.posted_date::text, ''),
             COALESCE(opportunities.deadline::text, ''),
             COALESCE(scores.total_score::text, ''),
+            COALESCE(
+                CONCAT(
+                    'fit:', COALESCE(scores.fit_score::text, '0'),
+                    ' | access:', COALESCE(scores.access_score::text, '0'),
+                    ' | agency:', COALESCE(scores.agency_fit_score::text, '0'),
+                    ' | timing:', COALESCE(scores.timing_score::text, '0'),
+                    ' | competition:', COALESCE(scores.competition_score::text, '0'),
+                    ' | contract:', COALESCE(scores.contract_type_score::text, '0'),
+                    ' | strategic:', COALESCE(scores.strategic_score::text, '0'),
+                    ' | win:', COALESCE(scores.win_probability, '')
+                ),
+                ''
+            ),
             COALESCE(opportunities.go_type, ''),
             COALESCE(opportunities.tier, ''),
             COALESCE(opportunities.workflow_json, ''),
