@@ -52,7 +52,7 @@ def _build_service():
     return build('sheets', 'v4', credentials=credentials, cache_discovery=False)
 
 
-def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> List[List[str]]:
+def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), order_sql: str = '') -> List[List[str]]:
     conn = get_db_conn()
     cur = conn.cursor()
     query = f'''
@@ -92,7 +92,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> L
         FROM opportunities
         LEFT JOIN opportunity_scores scores ON scores.notice_id = opportunities.notice_id
         {where_sql}
-        ORDER BY opportunities.last_processed_at DESC NULLS LAST, opportunities.created_at DESC NULLS LAST
+        {order_sql or 'ORDER BY opportunities.last_processed_at DESC NULLS LAST, opportunities.created_at DESC NULLS LAST'}
         LIMIT %s
     '''
     cur.execute(query, (*params, limit))
@@ -195,6 +195,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     go_rows = _fetch_rows(
         limit=limit,
         where_sql="WHERE go_type IN ('GO', 'WATCH')",
+        order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     go_values = [HEADERS] + go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME, go_values)
@@ -212,6 +213,7 @@ def sync_opportunities(limit: int = 5000) -> int:
                   LIMIT 1
               )
         """,
+        order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     daily_go_values = [HEADERS] + daily_go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, DAILY_GO_SHEET_NAME, daily_go_values)
