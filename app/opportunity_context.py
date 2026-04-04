@@ -72,7 +72,14 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
     desc = clean_html_text(raw_desc)
     poc_name, poc_email = extract_contact(record)
     
-    deadline = normalize_date(first_nonempty(record.get('responseDate'), record.get('responseDeadLine'), record.get('responseDeadline'), record.get('archiveDate')))
+    deadline = normalize_date(first_nonempty(record.get('responseDate'), record.get('responseDeadLine'), record.get('responseDeadline')))
+    inactive_date = normalize_date(first_nonempty(record.get('archiveDate')))
+    detail_record = record.get('_detail_record') if isinstance(record.get('_detail_record'), dict) else detail_record
+    if not inactive_date and detail_record:
+        solicitation = detail_record.get('solicitation') if isinstance(detail_record.get('solicitation'), dict) else {}
+        deadlines = solicitation.get('deadlines') if isinstance(solicitation.get('deadlines'), dict) else {}
+        archive = detail_record.get('archive') if isinstance(detail_record.get('archive'), dict) else {}
+        inactive_date = normalize_date(first_nonempty(record.get('archiveDate'), archive.get('date'), deadlines.get('archiveDate')))
     posted_date = normalize_date(first_nonempty(record.get('publishDate'), record.get('postedDate')))
     updated_date = normalize_date(first_nonempty(record.get('modifiedDate'), record.get('lastModifiedDate')))
     contract_type = first_nonempty(record.get('type'), record.get('noticeType'))
@@ -85,6 +92,7 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         poc_name,
         poc_email,
         deadline,
+        inactive_date,
         posted_date,
         updated_date,
         contract_type,
@@ -102,6 +110,7 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         'poc_name': poc_name,
         'poc_email': poc_email,
         'deadline': deadline,
+        'inactive_date': inactive_date,
         'posted_date': posted_date,
         'updated_date': updated_date,
         'contract_type': contract_type,

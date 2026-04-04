@@ -25,6 +25,7 @@ HEADERS = [
     'set_aside',
     'posted_date',
     'deadline',
+    'inactive_date',
     'score',
     'score_detail',
     'go_type',
@@ -65,6 +66,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> L
             COALESCE(opportunities.set_aside, ''),
             COALESCE(opportunities.posted_date::text, ''),
             COALESCE(opportunities.deadline::text, ''),
+            COALESCE(opportunities.inactive_date::text, ''),
             COALESCE(scores.total_score::text, ''),
             COALESCE(
                 CONCAT(

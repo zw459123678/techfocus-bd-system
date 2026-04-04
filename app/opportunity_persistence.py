@@ -7,8 +7,8 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
     cur.execute(
         '''
         INSERT INTO opportunities 
-        (notice_id, opportunity_id, source, source_record_id, solicitation_number, title, agency, subagency, office, notice_type, naics_code, psc_code, set_aside, posted_date, updated_date, deadline, description, raw_description, normalized_description, contract_type, place_of_performance, poc_name, poc_email, attachments_json, links_json, parsed_requirements_json, workflow_json, canonical_json, source_status, pipeline_status, assigned_to, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
+        (notice_id, opportunity_id, source, source_record_id, solicitation_number, title, agency, subagency, office, notice_type, naics_code, psc_code, set_aside, posted_date, updated_date, deadline, inactive_date, description, raw_description, normalized_description, contract_type, place_of_performance, poc_name, poc_email, attachments_json, links_json, parsed_requirements_json, workflow_json, canonical_json, source_status, pipeline_status, assigned_to, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
         ON CONFLICT (notice_id) DO UPDATE SET
             opportunity_id = EXCLUDED.opportunity_id,
             source = EXCLUDED.source,
@@ -24,6 +24,7 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
             posted_date = EXCLUDED.posted_date,
             updated_date = EXCLUDED.updated_date,
             deadline = EXCLUDED.deadline,
+            inactive_date = EXCLUDED.inactive_date,
             description = EXCLUDED.description,
             raw_description = EXCLUDED.raw_description,
             normalized_description = EXCLUDED.normalized_description,
@@ -65,6 +66,7 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
             snapshot['posted_date'],
             snapshot['updated_date'],
             snapshot['deadline'],
+            snapshot.get('inactive_date'),
             snapshot['description'],
             canonical.get('raw_description'),
             canonical.get('normalized_description'),
