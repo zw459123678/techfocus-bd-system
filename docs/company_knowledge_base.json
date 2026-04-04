@@ -1,0 +1,128 @@
+{
+  "company": {
+    "name": "TechFocus LLC",
+    "status": "SBA-certified 8(a) WOSB",
+    "cage": "8YU06",
+    "duns": "116156259",
+    "uei": "VK6PGKQ6CFN9",
+    "gsa_mas": "47QSWA22D0091",
+    "naics": ["541511"],
+    "phone": "304-906-8124",
+    "email": "lwang@techfocususa.com",
+    "website": "techfocususa.com",
+    "address": "1601 29th St Suite 1292, Boulder, CO 80301"
+  },
+  "positioning": {
+    "summary": [
+      "TechFocus LLC is a federal IT company specializing in AI/ML, data analytics, cloud computing, and cybersecurity.",
+      "As an SBA-certified 8(a) WOSB with an active GSA MAS contract, TechFocus brings the credentials, technical depth, and delivery experience to perform complex federal modernization and knowledge-management requirements.",
+      "The company can serve as prime contractor, supported by specialized subcontractors for warehousing/logistics and domain editorial support, providing an integrated solution across technical and operational task areas."
+    ],
+    "differentiators": [
+      "8(a) WOSB — immediate small-business set-aside eligibility",
+      "GSA MAS 47QSWA22D0091 — proven federal ordering and fulfillment capability",
+      "AI/ML core competency for mission modernization and analytics",
+      "FISMA/NIST/FedRAMP practitioners with ATO documentation capability",
+      "PhD-level technical leadership across AI, cloud, data systems, and cybersecurity",
+      "Research institution pedigree aligned with evidence-based public mission work"
+    ]
+  },
+  "technical_capabilities": {
+    "cloud_hosting_migration": [
+      "FedRAMP AWS/Azure deployments",
+      "cloud infrastructure planning",
+      "zero-downtime migration coordination",
+      "Terraform / CloudFormation IaC",
+      "containerized application management",
+      "24x7x365 uptime monitoring"
+    ],
+    "security_compliance": [
+      "FISMA Moderate",
+      "NIST 800-53 / 800-171",
+      "ATO documentation",
+      "ISSO support",
+      "incident response",
+      "continuous monitoring"
+    ],
+    "web_systems_cms": [
+      "Drupal 11",
+      "React",
+      "USWDS",
+      "REST/JSON APIs",
+      "Section 508 remediation",
+      "mobile app maintenance"
+    ],
+    "ai_ml_analytics": [
+      "ML model deployment",
+      "NLP",
+      "automated analytics dashboards",
+      "data pipeline architecture",
+      "AI-assisted compliance screening",
+      "engagement analytics"
+    ],
+    "project_management": [
+      "Agile/CMMI/PMBok aligned delivery",
+      "PPM lifecycle support",
+      "monthly CDRL reporting",
+      "risk registers",
+      "quality control planning"
+    ],
+    "content_and_dissemination": [
+      "technical writing",
+      "editorial management",
+      "eList distribution",
+      "conference logistics support",
+      "camera-ready delivery",
+      "hardcopy and digital dissemination"
+    ]
+  },
+  "key_personnel": [
+    {
+      "name": "Lijuan (Ellie) Wang, Ph.D.",
+      "role": "President & CEO / Contract-Project Manager",
+      "expertise": "Federal IT delivery, 8(a)/WOSB leadership, NREL research data systems, BD and contract strategy"
+    },
+    {
+      "name": "James Yang, Ph.D.",
+      "role": "Technical Lead / Product Lead",
+      "expertise": "AI/ML systems, cloud architecture, federal IT compliance, full-stack development"
+    },
+    {
+      "name": "Patrice Cuccia",
+      "role": "Operations Lead",
+      "expertise": "Technical writing, digital content management, outreach strategy, editorial workflows, style guides"
+    },
+    {
+      "name": "Zhen Qi, Ph.D.",
+      "role": "Data Systems Lead",
+      "expertise": "Research databases, data pipelines, analytics platforms, API integration, system architecture"
+    },
+    {
+      "name": "Hongyi Liu, Ph.D.",
+      "role": "Security & Compliance Lead / ISSO",
+      "expertise": "Cybersecurity, FISMA, NIST 800-53/800-171, ATO documentation, vulnerability management, incident response"
+    }
+  ],
+  "past_performance_highlights": [
+    {
+      "project": "SHIELD IDIQ",
+      "agency": "MDA / DoD",
+      "relevance": "Structured deliverable management; federal IT O&M"
+    },
+    {
+      "project": "FEDADC RFI",
+      "agency": "NAVSUP FLC Norfolk",
+      "relevance": "Prime contractor experience; IT modernization"
+    },
+    {
+      "project": "GSA MAS IT Services",
+      "agency": "Multiple Federal Agencies",
+      "relevance": "Research webstore fulfillment; federal IT services"
+    },
+    {
+      "project": "NREL Research Data Systems",
+      "agency": "Department of Energy",
+      "relevance": "Research knowledge systems; federal IT environment"
+    }
+  ]
+}

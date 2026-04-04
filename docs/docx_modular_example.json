@@ -1,0 +1,122 @@
+{
+  "document_type": "capability_response",
+  "template_version": "v1",
+  "meta": {
+    "title": "TechFocus Capability Response",
+    "subtitle": "Template Draft",
+    "prepared_by": "TechFocus LLC",
+    "opportunity_name": "PD&R Knowledge Management System Support",
+    "notice_id": "NOF-EXAMPLE-001",
+    "agency": "HUD",
+    "office": "PD&R",
+    "notice_type": "Sources Sought / NOF",
+    "posted_date": "",
+    "deadline": "",
+    "inactive_date": "",
+    "set_aside": "",
+    "naics_code": "",
+    "url": ""
+  },
+  "sections": [
+    {
+      "key": "executive_summary",
+      "title": "1. Executive Summary",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "[To be filled] Summarize customer need, TechFocus fit, and proposed value."}
+      ]
+    },
+    {
+      "key": "customer_need",
+      "title": "2. Customer Need and Opportunity Understanding",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "[To be filled] Describe the agency mission, pain points, and required outcomes."}
+      ]
+    },
+    {
+      "key": "solution_overview",
+      "title": "3. Solution Overview",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "bullet", "text": "[To be filled] Core solution pillar 1"},
+        {"type": "bullet", "text": "[To be filled] Core solution pillar 2"},
+        {"type": "bullet", "text": "[To be filled] Core solution pillar 3"}
+      ]
+    },
+    {
+      "key": "technical_approach",
+      "title": "4. Technical Approach",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "subheading", "text": "Architecture"},
+        {"type": "paragraph", "text": "[To be filled]"},
+        {"type": "subheading", "text": "Security and Compliance"},
+        {"type": "paragraph", "text": "[To be filled]"}
+      ]
+    },
+    {
+      "key": "corporate_capabilities",
+      "title": "5. Corporate Capabilities",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "[To be filled] Summarize qualifications, differentiators, and credentials."}
+      ]
+    },
+    {
+      "key": "past_performance",
+      "title": "6. Past Performance",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "bullet", "text": "[To be filled] Relevant project/example #1"},
+        {"type": "bullet", "text": "[To be filled] Relevant project/example #2"}
+      ]
+    },
+    {
+      "key": "staffing_and_key_personnel",
+      "title": "7. Staffing and Key Personnel",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "[To be filled] Describe proposed staffing model and key personnel."}
+      ]
+    },
+    {
+      "key": "tools_and_operational_support",
+      "title": "8. Tools and Operational Support",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "bullet", "text": "[To be filled] Monitoring / support"},
+        {"type": "bullet", "text": "[To be filled] Analytics / dashboarding"},
+        {"type": "bullet", "text": "[To be filled] Content / operations tooling"}
+      ]
+    },
+    {
+      "key": "points_of_contact_and_closing",
+      "title": "9. Points of Contact and Closing",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "[To be filled] Primary POC, technical POC, submitted-to, and closing statement."}
+      ]
+    }
+  ],
+  "contacts": {
+    "primary_poc": {
+      "name": "[Name]",
+      "title": "[Title]",
+      "email": "[Email]",
+      "phone": "[Phone]"
+    },
+    "technical_poc": {
+      "name": "[Name]",
+      "title": "[Title]",
+      "email": "[Email]",
+      "phone": "[Phone]"
+    },
+    "submitted_to": {
+      "name": "[Name]",
+      "email": "[Email]",
+      "organization": "[Organization]"
+    }
+  },
+  "appendices": []
+}

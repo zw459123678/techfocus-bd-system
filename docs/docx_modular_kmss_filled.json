@@ -1,0 +1,254 @@
+{
+  "document_type": "capability_statement",
+  "template_version": "v4",
+  "meta": {
+    "title": "CAPABILITY STATEMENT",
+    "subtitle": "HUD PD&R — Knowledge Management System and Services (KMSS)",
+    "banner": "Sources Sought Notice ID: NOF-3  |  Response Due: April 9, 2026, 2:00 PM EDT",
+    "prepared_by": "TechFocus LLC",
+    "opportunity_name": "HUD PD&R — Knowledge Management System and Services (KMSS)",
+    "notice_id": "NOF-3",
+    "agency": "HUD",
+    "office": "PD&R",
+    "notice_type": "Sources Sought Notice",
+    "posted_date": "",
+    "deadline": "April 9, 2026, 2:00 PM EDT",
+    "inactive_date": "",
+    "set_aside": "8(a) WOSB",
+    "naics_code": "541511",
+    "url": "",
+    "company_profile": {
+      "Company": "TechFocus LLC",
+      "CAGE": "8YU06",
+      "DUNS": "116156259",
+      "UEI": "VK6PGKQ6CFN9",
+      "GSA MAS": "47QSWA22D0091",
+      "Status": "SBA 8(a) Certified | WOSB",
+      "NAICS": "541511",
+      "Phone": "304-906-8124",
+      "Email": "lwang@techfocususa.com",
+      "Web": "techfocususa.com",
+      "Address": "1601 29th St Suite 1292, Boulder, CO 80301",
+      "POC": "Lijuan (Ellie) Wang, Ph.D. | President & CEO"
+    },
+    "submitted_to": {
+      "name": "Monica Brown",
+      "email": "monica.brown@hud.gov"
+    }
+  },
+  "sections": [
+    {
+      "key": "executive_summary",
+      "title": "Executive Summary",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "TechFocus LLC is a federal IT company specializing in AI/ML, data analytics, cloud computing, and cybersecurity. As an SBA-certified 8(a) WOSB with an active GSA MAS contract, TechFocus brings the credentials, technical depth, and delivery experience to perform the HUD PD&R KMSS requirement."},
+        {"type": "paragraph", "text": "Our CEO, Dr. Lijuan Wang, spent nearly a decade at the National Renewable Energy Laboratory (NREL) managing federal research data systems before founding TechFocus — a pedigree that uniquely equips our team to serve HUD's research-dissemination mission."},
+        {"type": "paragraph", "text": "TechFocus proposes to serve as prime contractor, supported by specialized subcontractors for warehousing/logistics and housing policy editorial work, providing HUD with a fully integrated solution across all five PWS task areas."},
+        {"type": "subheading", "text": "Core Advantages:"},
+        {"type": "bullet", "text": "8(a) WOSB — positioned for small business set-aside; immediate eligibility"},
+        {"type": "bullet", "text": "GSA MAS 47QSWA22D0091 — $6.5M+ FY2025 IT transaction volume"},
+        {"type": "bullet", "text": "AI/ML core competency — directly addresses PWS §5.5.4.2 Technological Advancement"},
+        {"type": "bullet", "text": "FISMA/NIST/FedRAMP practitioners — ATO support within 180-day milestone"},
+        {"type": "bullet", "text": "PhD-level technical leadership across AI, cloud, data systems, and cybersecurity"},
+        {"type": "bullet", "text": "Research institution pedigree (NREL/DoE) aligned with HUD's evidence-based mission"}
+      ]
+    },
+    {
+      "key": "technical_capability_matrix",
+      "title": "1. Technical Capability",
+      "type": "table_section",
+      "intro": "TechFocus's technical capabilities map directly to all five core KMSS task areas. The matrix below provides a structured alignment to the draft PWS requirements, followed by narrative detail on each capability area.",
+      "table": {
+        "headers": ["PWS Domain", "TechFocus Capability", "PWS Reference"],
+        "rows": [
+          ["Cloud Hosting & Migration", "FedRAMP AWS/Azure deployments; cloud infrastructure planning and zero-downtime migration", "§5.4 Contractor Cloud Hosting; §5.7.2 Migration to HUD Cloud"],
+          ["Security & Compliance", "FISMA Moderate, NIST 800-53/800-171, ATO documentation, ISSO designation, incident response", "§5.5.1 Security & Privacy; §5.7.6 Authority to Operate"],
+          ["Web Systems & CMS", "Drupal 11, React, USWDS, REST/JSON APIs, Section 508 remediation, mobile app maintenance", "§5.5.2–5.5.4 O&M; §5.7.3 System Consolidation & Redesign"],
+          ["AI/ML & Data Analytics", "ML model deployment, NLP, automated analytics dashboards, data pipeline architecture", "§5.5.4.2 Technological Advancement; §5.6.4 Analytics Dashboard"],
+          ["Project Management", "Agile/CMMI, PPM lifecycle, monthly CDRL reporting, risk registers, QCP development", "§5.6 Project Management; §6.1 Quality Control Plan"],
+          ["Cybersecurity", "Vulnerability scanning, supply chain risk (NIST 800-161), incident response, continuous monitoring", "§5.5.1.1 Incident Response; §1.3.2 Security Protocols"],
+          ["Content & Dissemination", "Technical writing, editorial management, eList distribution, conference logistics (via subcontractor)", "§5.2 Content Development; §5.3 Dissemination Services"],
+          ["GSA & Federal Contracting", "GSA MAS 47QSWA22D0091; $6.5M+ FY2025 IT transactions; order fulfillment at federal scale", "§5.3.1 Research Webstore; general contract vehicle"]
+        ]
+      },
+      "blocks": [
+        {"type": "subheading", "text": "1.1 Cloud Hosting, Migration, and Infrastructure (PWS §5.4 & §5.7.2)"},
+        {"type": "paragraph", "text": "TechFocus engineers have hands-on experience deploying and managing applications in FedRAMP-authorized AWS commercial and GovCloud environments. We will provide the 99.9%-SLA cloud hosting required during the temporary contractor cloud hosting period (up to 24 months) and will coordinate the subsequent migration to HUD-owned AWS infrastructure with zero data loss and no more than 8 cumulative hours of downtime."},
+        {"type": "paragraph", "text": "Specific capabilities: automated IaC deployments (Terraform, AWS CloudFormation); containerized application management (Docker, Kubernetes); CDN configuration for high-availability content delivery; 24x7x365 uptime monitoring; real-time performance dashboards meeting PWS §5.4.3; and structured coordination with HUD OCIO throughout migration. Cloud services will be operational within 10 calendar days of contract start."},
+        {"type": "subheading", "text": "1.2 Cybersecurity, Privacy, and Authority to Operate (PWS §5.5.1 & §5.7.6)"},
+        {"type": "paragraph", "text": "Security and compliance are foundational to TechFocus's delivery model. Our team is experienced with the full FISMA lifecycle: system categorization, security control selection and implementation (NIST SP 800-53), security assessment, and continuous monitoring. TechFocus will designate a qualified ISSO as the primary interface with HUD's Office of IT Security (OITS)."},
+        {"type": "paragraph", "text": "Within 180 days of contract start, TechFocus will deliver the complete provisional ATO documentation package required by HUD Handbook 2400.25, including: System Security Plan (SSP), Contingency Plan and Test, Business Impact Analysis (BIA), Privacy Impact Assessment (PIA), Disaster Recovery Plan, Vulnerability Scan documentation, Risk Assessment, POA&Ms, and all NIST SP 800-53 control implementation statements. Our incident response plan will be compliant with FISMA, TIC, ISO 27001, and US-CERT guidance and will be delivered within 30 calendar days of contract start."},
+        {"type": "subheading", "text": "1.3 Web Systems O&M and System Transformation (PWS §5.5.2–5.5.4 & §5.7.3)"},
+        {"type": "paragraph", "text": "TechFocus's development team is proficient in Drupal 11 CMS, React front-end development, USWDS (U.S. Web Design System), and decoupled/headless CMS architectures — precisely the stack described in PWS §5.7.3.1. We are prepared to assume full O&M of huduser.gov and hudexchange.info from contract start."},
+        {"type": "paragraph", "text": "Content operations: management of 2,000–3,000 annual content update requests; broken link monitoring and repair; PHP system updates (minimum 10 systems/year); mobile data application maintenance; mapping application updates (JavaScript/Google Maps/MapServer); Section 508 remediation; and operation of the Adobe Learn LMS including license renewal (October 2026)."},
+        {"type": "paragraph", "text": "System transformation timeline: Draft information architecture and visual design system delivered within 60 days of contract start; Final system within 30 days of Government comment; full production deployment of consolidated redesigned system within 330 days of contract start; legacy HUD Exchange Mura CMS decommissioned within the same timeframe."},
+        {"type": "subheading", "text": "1.4 AI/ML, Data Analytics, and Technological Advancement (PWS §5.5.4.2 & §5.6.4)"},
+        {"type": "paragraph", "text": "TechFocus's core competency in AI/ML is directly responsive to PWS §5.5.4.2, which requires identifying and proposing technology advancements for PD&R data systems. Within 90 days of each performance period start, TechFocus will deliver a structured report proposing specific AI/ML applications for Income Limits, Fair Market Rents, Qualified Census Tracts, and content management workflows."},
+        {"type": "paragraph", "text": "Specific AI applications proposed: NLP for content tagging and AAQ helpdesk response suggestions; ML models for user engagement prediction and content recommendation; automated anomaly detection in analytics dashboards; and AI-assisted Section 508 compliance screening during content ingestion. For the HUD Exchange Engagement Analytics Dashboard (PWS §5.6.4), TechFocus will operate and enhance the existing dashboard aggregating GA4, Adobe LMS, YouTube, and mailing list data — delivering quarterly reviews within the 30-day standard."},
+        {"type": "subheading", "text": "1.5 Content Development and Information Dissemination (PWS §5.2 & §5.3)"},
+        {"type": "paragraph", "text": "TechFocus will fulfill content development and dissemination requirements through a combination of in-house technical writers, led by Operations Lead Patrice Cuccia, and a specialized housing policy editorial subcontractor. All content will be professionally copyedited, Section 508 compliant, and delivered in camera-ready format."},
+        {"type": "paragraph", "text": "Annual content deliverables: up to 12 Evidence Matters articles (3 per quarterly publication); up to 96 PD&R Edge bi-weekly magazine articles (4 per issue, 1,000–1,250 words each); up to 15 case studies; up to 60 research eList messages; up to 100 PD&R Updates e-List messages; and web content for HUD Data and Research initiatives. All comment incorporation will be completed within the 7-calendar-day standard."},
+        {"type": "paragraph", "text": "Dissemination services: TechFocus will manage hardcopy mailing to approximately 25,000 Evidence Matters subscribers within 2 calendar days of GPO delivery; electronic dissemination within 1 business day of COR instruction; and direct mail distribution of 15,000 brochures annually through our logistics subcontractor."},
+        {"type": "subheading", "text": "1.6 Project Management (PWS §5.6)"},
+        {"type": "paragraph", "text": "TechFocus follows structured project management practices aligned with HUD's PPM lifecycle and CMMI/PMBok best practices. Our Contract/Project Manager, Dr. Lijuan Wang, will serve as the single point of accountability for all Government communications and deliverables, available 8:00 AM–4:30 PM ET, Monday–Friday."},
+        {"type": "paragraph", "text": "Key management deliverables: Draft MWP delivered at kickoff meeting; Final MWP within 7 calendar days of Government comment; updated MWP within 15 days of each new performance period. Monthly Progress Reports will include content update registers, security scan results, incident summaries, web engagement statistics, and print order metrics. Up to 24 ad hoc reports will be delivered within 3 calendar days of request."},
+        {"type": "paragraph", "text": "TechFocus understands and accepts the 3% invoice deduction disincentive structure across all performance standards. Our internal quality control processes — including pre-publication Section 508 validation, staged content review, and weekly performance tracking — are designed to prevent AQL breaches before they occur."}
+      ]
+    },
+    {
+      "key": "key_personnel",
+      "title": "2. Proposed Key Personnel",
+      "type": "table_section",
+      "intro": "TechFocus proposes nine core personnel supplemented by subcontractor staff. The three designated Key Personnel positions (per HUDAR 2452.237-70) are held by direct TechFocus employees. Full resumes are available upon request.",
+      "table": {
+        "headers": ["Name", "KMSS Role", "Relevant Expertise"],
+        "rows": [
+          ["Lijuan (Ellie) Wang, Ph.D.", "Contract/Project Manager (Key Personnel) — Primary POC", "Federal IT delivery, 8(a)/WOSB leadership, ~10 yrs NREL research data systems, BD and contract strategy"],
+          ["James Yang, Ph.D.", "Product Lead (Key Personnel) — Systems, security, transformation, development", "AI/ML systems, cloud architecture, federal IT compliance, full-stack development"],
+          ["Patrice Cuccia", "Operations Lead (Key Personnel) — Content, dissemination, user engagement", "Technical writing, digital content management, outreach strategy, editorial workflows, style guides"],
+          ["Zhen Qi, Ph.D.", "Data Systems Lead", "Research databases, data pipelines, analytics platforms, API integration, system architecture"],
+          ["Hongyi Liu, Ph.D.", "Security & Compliance Lead / ISSO", "Cybersecurity, FISMA, NIST 800-53/800-171, ATO documentation, vulnerability management, incident response"],
+          ["Brian Zhang", "Web Development Lead", "Full-stack (Drupal 11, React, USWDS), REST/JSON APIs, Section 508, mobile app development"],
+          ["Austin Ma", "Cloud Infrastructure Engineer", "AWS/Azure FedRAMP, DevSecOps, IaC (Terraform), cloud migration, 24x7 monitoring dashboards"],
+          ["Hsiao-Chien Wei", "Systems Engineer", "Web O&M, mobile/mapping applications, PHP systems, QA/testing, LMS administration"],
+          ["Premnath Shenoy", "Analytics & Operations Engineer", "Google Analytics 4, LMS analytics, engagement dashboards, automated reporting pipelines"]
+        ]
+      },
+      "blocks": [
+        {"type": "subheading", "text": "2.1 Key Personnel Designations (HUDAR 2452.237-70)"},
+        {"type": "paragraph", "text": "Contract/Project Manager: Dr. Lijuan (Ellie) Wang, Ph.D. — President & CEO; primary Government POC; lwang@techfocususa.com; 304-906-8124; available 8:00 AM – 4:30 PM ET Monday–Friday"},
+        {"type": "paragraph", "text": "Product Lead: Dr. James Yang, Ph.D. — responsible for website administration, security, design, transformation, and development of PD&R KMSS"},
+        {"type": "paragraph", "text": "Operations Lead: Patrice Cuccia — responsible for content development, information dissemination, and user engagement"},
+        {"type": "paragraph", "text": "Alternates are designated for each Key Personnel position to ensure continuity. All three Key Personnel and their alternates are direct TechFocus LLC employees, not employees of any subcontractor, in full compliance with PWS §4.5."}
+      ]
+    },
+    {
+      "key": "past_performance",
+      "title": "3. Past Performance and Relevant Experience",
+      "type": "table_section",
+      "intro": "TechFocus and its proposed team bring demonstrated federal IT performance directly relevant to the KMSS requirement. Verifiable POC information for each reference is available upon request.",
+      "table": {
+        "headers": ["Project", "Agency", "Scope", "KMSS Relevance"],
+        "rows": [
+          ["SHIELD IDIQ (HQ085926DF561)", "MDA / DoD", "IT services delivery; CDRL management (IMCP, Activity Reports, Profile Reports); ORBIT system compliance; post-award conference management", "Structured deliverable management; federal IT O&M"],
+          ["FEDADC RFI (N0018926RFEDADC)", "NAVSUP FLC Norfolk", "Full RFI response submitted March 27, 2026; prime contractor positioning; IT modernization and data analytics for Navy logistics", "Prime contractor experience; IT modernization"],
+          ["GSA MAS IT Services", "Multiple Federal Agencies", "$2M FY2023 → $4M FY2024 → $6.5M+ FY2025; TAA-compliant hardware and IT services; order fulfillment, customer account management", "Research webstore fulfillment; federal IT services"],
+          ["FUSRAP IT Support", "Army Corps / DoE", "Data systems and technical support for Formerly Utilized Sites Remedial Action Program; federal environmental data management", "Government data systems; O&M continuity"],
+          ["NREL Research Data Systems", "Dept. of Energy", "Nearly 10 years managing federal research data systems, transportation analytics platforms, and research dissemination infrastructure (CEO Dr. Wang, pre-TechFocus)", "Research knowledge systems; federal IT environment"]
+        ]
+      },
+      "blocks": [
+        {"type": "subheading", "text": "3.1 Performance Highlights"},
+        {"type": "highlight", "text": "SHIELD IDIQ (HQ085926DF561) — MDA"},
+        {"type": "paragraph", "text": "TechFocus was competitively awarded the SHIELD IDIQ and has successfully managed structured CDRL deliverables including the Integrated Master Control Plan, Contract Activity Reports, Contractor Profile Reports, and Proposal Submittal Reports. This demonstrates TechFocus's capacity for the structured deliverable management required across the 44 KMSS deliverables in PWS §6."},
+        {"type": "highlight", "text": "FEDADC RFI (N0018926RFEDADC) — NAVSUP FLC Norfolk"},
+        {"type": "paragraph", "text": "TechFocus submitted a complete RFI response by the March 27, 2026 deadline, positioning as prime contractor with a cybersecurity-cleared teaming partner. This confirms TechFocus's willingness and capacity to lead as prime on competitive federal IT acquisitions of this complexity."},
+        {"type": "highlight", "text": "GSA MAS IT Services — Multiple Agencies"},
+        {"type": "paragraph", "text": "TechFocus has generated $2M (FY2023), $4M (FY2024), and $6.5M+ (FY2025) in federal IT hardware and services through GSA MAS 47QSWA22D0091. This growth trajectory demonstrates organizational capacity, customer management discipline, TAA/FAR compliance, and order fulfillment operations at federal scale — directly relevant to the Research Webstore (PWS §5.3.1)."},
+        {"type": "highlight", "text": "NREL Research Data Systems — Department of Energy"},
+        {"type": "paragraph", "text": "CEO Dr. Lijuan Wang spent nearly a decade at NREL managing research data systems and supporting federal research dissemination activities under the direction of senior transportation researchers. This experience provides TechFocus leadership with direct, operational understanding of federal knowledge management systems — the core mission of the HUD PD&R KMSS contract."}
+      ]
+    },
+    {
+      "key": "teaming_strategy",
+      "title": "4. Teaming Strategy",
+      "type": "table_section",
+      "intro": "TechFocus's assessment of the KMSS requirement identifies three areas where subcontractor support strengthens overall performance without displacing TechFocus's dominance in the IT systems, cloud, security, and project management work that constitutes the majority of contract value and risk.",
+      "table": {
+        "headers": ["Partner", "Capability Gap Addressed", "Role on Team"],
+        "rows": [
+          ["Housing Policy Content Subcontractor (TBD)", "HUD program domain expertise; housing and community development policy knowledge; Evidence Matters and PD&R Edge editorial experience; case study research", "Subcontractor — Content Development & Editorial (§5.2)"],
+          ["Warehousing & Fulfillment Partner (TBD)", "186-pallet warehouse facility; order fulfillment (20,000–25,000 items/yr); direct mail distribution (15,000 brochures/yr); conference exhibit logistics for up to 10 exhibitions/yr", "Subcontractor — Logistics & Dissemination (§5.3.1, §5.1.3)"],
+          ["tCognition, Inc. (Pending HUBZone)", "Agentic AI/ML, additional cybersecurity depth; potential HUBZone set-aside credit; complementary federal IT services capabilities", "Subcontractor — AI Integration & Cybersecurity (§5.5.4.2)"]
+        ]
+      },
+      "blocks": [
+        {"type": "subheading", "text": "4.1 Prime/Sub Accountability and FAR 52.219-14 Compliance"},
+        {"type": "paragraph", "text": "TechFocus will serve as prime contractor and maintain full accountability to HUD for all deliverables. TechFocus personnel will perform the systems development, cloud infrastructure, security compliance, AI/ML advancement, analytics, and project management work — the dominant cost and effort drivers of this contract. Subcontractors will address content development, logistics, and housing policy domain specialization."},
+        {"type": "paragraph", "text": "TechFocus will comply with FAR 52.219-14 Limitations on Subcontracting. Our subcontracting plan, submitted with any proposal response, will document the percentage of work performed by TechFocus versus subcontractors, confirming that TechFocus performs the work required to qualify under this provision."},
+        {"type": "subheading", "text": "4.2 Transition-In Readiness"},
+        {"type": "paragraph", "text": "TechFocus is prepared to execute a full 45-day transition-in period meeting all PWS §5.1 standards without AQL relief:"},
+        {"type": "bullet", "text": "Days 1–5: Participate in Government kickoff meeting; initiate incumbent contact for asset transfer"},
+        {"type": "bullet", "text": "Day 7 (from kickoff): Deliver Draft Transition Plan including incumbent requests, meeting schedule, staffing plan, and website beta testing schedule"},
+        {"type": "bullet", "text": "Day 10: Establish cloud services and beta testing environment upon receipt of website assets from incumbent"},
+        {"type": "bullet", "text": "Day 15: Warehouse facility operational (186-pallet capacity, 48\" × 40\" pallets)"},
+        {"type": "bullet", "text": "Day 30: Secure hudexchange.info domain license in HUD's name; deliver incident response plan"},
+        {"type": "bullet", "text": "Day 45: Complete materials transfer from incumbent warehouse; full operational readiness"}
+      ]
+    },
+    {
+      "key": "key_differentiators",
+      "title": "5. Key Differentiators",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "The following attributes distinguish TechFocus from other potential offerors and represent specific value propositions for HUD's KMSS requirement:"},
+        {"type": "framed_item", "text": ["8(a) WOSB — Immediate Set-Aside Eligibility", "TechFocus LLC is SBA-certified 8(a) and WOSB. If HUD sets aside this procurement for small businesses, TechFocus is immediately eligible and competitive — reducing procurement risk and timeline for the Government while ensuring full compliance with socioeconomic goals."]},
+        {"type": "framed_item", "text": ["AI/ML Core Competency Aligned with PWS §5.5.4.2", "TechFocus's founding differentiator is AI/ML and data analytics expertise applied to federal environments. We will proactively identify and propose AI-driven improvements to Income Limits, Fair Market Rents, QCT data systems, and content workflows — not simply monitor technology as a checkbox activity."]},
+        {"type": "framed_item", "text": ["GSA MAS Contract Vehicle — Immediate Ordering Available", "TechFocus holds GSA MAS 47QSWA22D0091 with $6.5M+ FY2025 transaction volume. Our GSA experience ensures contractual readiness, streamlined ordering, and demonstrated compliance with federal procurement standards from day one."]},
+        {"type": "framed_item", "text": ["FISMA/ATO Track Record — 180-Day Milestone Achievable", "Our security team, led by a dedicated ISSO, has direct experience preparing ATO documentation packages for FISMA Moderate systems. TechFocus will deliver provisional ATO documentation within the 180-day milestone required by PWS §5.7.6, including SSP, BIA, Contingency Plan, PIAs, and all NIST SP 800-53 control evidence."]},
+        {"type": "framed_item", "text": ["National Laboratory Research Pedigree", "CEO Dr. Lijuan Wang managed federal research data systems at NREL for nearly a decade before founding TechFocus — an uncommon background that bridges the gap between HUD's research-dissemination mission and technical execution. We understand that this contract is not just about IT; it is about connecting evidence-based research to policymakers and practitioners."]},
+        {"type": "framed_item", "text": ["Rapid Transition-In Capability", "TechFocus will have sufficient personnel in place from contract day 1 to participate in the kickoff meeting, deliver a Draft Transition Plan within 7 calendar days, establish cloud services within 10 days, and secure a warehouse facility within 15 days — fully meeting all transition-in performance standards without AQL relief."]}
+      ]
+    },
+    {
+      "key": "market_capacity_confirmation",
+      "title": "6. Market Capacity Confirmation",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "paragraph", "text": "In direct response to the four Government capacity assessment criteria in the sources sought notice:"},
+        {"type": "subheading", "text": "Criterion 1: Scope and Scale Consistency"},
+        {"type": "paragraph", "text": "TechFocus has demonstrated capacity to support complex federal IT programs with multi-agency client bases, structured CDRL delivery, and growing contract volume ($6.5M+ FY2025). Our proposed nine-person core team, supported by specialized subcontractors, provides sufficient depth to sustain the 2,000–3,000 annual content update requests, 12 monthly progress reports, 44 formal deliverables, and concurrent system transformation activities required under KMSS."},
+        {"type": "subheading", "text": "Criterion 2: Corporate Financial, Human Capital, and Technical Resources"},
+        {"type": "paragraph", "text": "TechFocus maintains a team of nine technical professionals with three PhD-level leaders, an active GSA MAS contract vehicle, and the financial capacity to fund a 45-day transition period and initial cloud infrastructure establishment before first invoice payment. Our technical resources span cloud engineering, cybersecurity, AI/ML, web development, data systems, and content operations — covering the full KMSS technical footprint."},
+        {"type": "subheading", "text": "Criterion 3: Project Management Plan Capability"},
+        {"type": "paragraph", "text": "TechFocus follows structured project management practices aligned with HUD's PPM lifecycle (CMMI/PMBok foundation). Our SHIELD IDIQ performance demonstrates capability for structured CDRL deliverable management, schedule compliance, and coordinated Government reporting. TechFocus's Management Work Plan will specify workflows, staffing matrices, daily and monthly task cadences, risk registers, and communication protocols from day one."},
+        {"type": "subheading", "text": "Criterion 4: Performance-Based Service Acquisition"},
+        {"type": "paragraph", "text": "TechFocus is experienced with performance-based contracts and SLA-driven delivery models. We understand and accept the 3% invoice deduction disincentive structure specified in the KMSS Performance Requirements Summary. Our internal quality control processes — pre-publication Section 508 validation, staged content review, weekly performance tracking against AQL thresholds, and monthly QCP self-assessments — are specifically designed to prevent AQL breaches before they occur, not to manage them after the fact."},
+        {"type": "subheading", "text": "6.1 Technical Infrastructure Readiness"},
+        {"type": "bullet", "text": "FedRAMP-authorized cloud environment: Available within 10 calendar days of contract start; 99.9%+ SLA with financially backed penalty schedule"},
+        {"type": "bullet", "text": "Development environment: Drupal 11, React, USWDS, REST/JSON API tooling ready for immediate deployment"},
+        {"type": "bullet", "text": "Security tooling: Vulnerability scanning (Nessus/Tenable), SIEM integration, automated compliance reporting"},
+        {"type": "bullet", "text": "Analytics platform: GA4 integration, Adobe LMS analytics, custom dashboard development environment"},
+        {"type": "bullet", "text": "Content management: Editorial workflow tooling, Section 508 validation software, professional copyediting capacity"},
+        {"type": "bullet", "text": "Monitoring: 24x7x365 uptime monitoring with automated alerting and escalation procedures"}
+      ]
+    },
+    {
+      "key": "points_of_contact_and_closing",
+      "title": "7. Points of Contact and Closing",
+      "type": "rich_text",
+      "blocks": [
+        {"type": "subheading", "text": "Primary POC & Authority"},
+        {"type": "paragraph", "text": "Lijuan (Ellie) Wang, Ph.D."},
+        {"type": "paragraph", "text": "President & CEO, TechFocus LLC"},
+        {"type": "paragraph", "text": "CAGE: 8YU06  |  DUNS: 116156259"},
+        {"type": "paragraph", "text": "UEI: VK6PGKQ6CFN9"},
+        {"type": "paragraph", "text": "GSA MAS: 47QSWA22D0091"},
+        {"type": "paragraph", "text": "P: 304-906-8124"},
+        {"type": "paragraph", "text": "E: lwang@techfocususa.com"},
+        {"type": "paragraph", "text": "W: techfocususa.com"},
+        {"type": "paragraph", "text": "1601 29th St Suite 1292, Boulder, CO 80301"},
+        {"type": "subheading", "text": "Technical Verification POC"},
+        {"type": "paragraph", "text": "James Yang, Ph.D."},
+        {"type": "paragraph", "text": "Technical Lead, TechFocus LLC"},
+        {"type": "paragraph", "text": "Proposed Product Lead (Key Personnel)"},
+        {"type": "paragraph", "text": "E: [james.yang@techfocususa.com]"},
+        {"type": "paragraph", "text": "P: [direct phone]"},
+        {"type": "paragraph", "text": "Areas verifiable: AI/ML architecture, cloud migration, FISMA/ATO, Drupal/React development, Section 508"},
+        {"type": "subheading", "text": "Submitted to"},
+        {"type": "paragraph", "text": "Primary Contact"},
+        {"type": "paragraph", "text": "Monica Brown"},
+        {"type": "paragraph", "text": "monica.brown@hud.gov"},
+        {"type": "paragraph", "text": "Alternative Contact"},
+        {"type": "paragraph", "text": "Eric L. Taylor"},
+        {"type": "paragraph", "text": "eric.l.taylor@hud.gov"},
+        {"type": "paragraph", "text": "CPO: IT Operations Support Division; NOF"},
+        {"type": "paragraph", "text": "451 7th St SW, Washington, DC 20410"},
+        {"type": "paragraph", "text": "TechFocus LLC appreciates HUD's investment in modernizing the PD&R Knowledge Management System and remains fully committed to supporting HUD's mission of connecting research and policy to practice. As an 8(a) WOSB with deep AI/ML, cloud, and security expertise, TechFocus is uniquely positioned to modernize huduser.gov and hudexchange.info, achieve Authority to Operate, and deliver ongoing knowledge management services that advance evidence-based housing policy for the benefit of the American public."},
+        {"type": "paragraph", "text": "We welcome the opportunity to discuss our capabilities in further detail and look forward to the formal solicitation."},
+        {"type": "paragraph", "text": "TechFocus LLC  |  CAGE 8YU06  |  GSA MAS 47QSWA22D0091  |  8(a) WOSB  |  lwang@techfocususa.com  |  304-906-8124  |  techfocususa.com"}
+      ]
+    }
+  ]
+}
