@@ -127,6 +127,10 @@ def add_module7_contact_tables(document: Document):
         if idx == 0:
             r.bold = True
 
+    spacer = document.add_paragraph('')
+    spacer.paragraph_format.space_before = Pt(10)
+    spacer.paragraph_format.space_after = Pt(6)
+
 
 def add_module7_signature(document: Document):
     p = document.add_paragraph()
