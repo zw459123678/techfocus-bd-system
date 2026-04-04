@@ -24,7 +24,6 @@ HEADERS = [
     'set_aside',
     'posted_date',
     'deadline',
-    'recommendation',
     'go_type',
     'tier',
     'package_type',
@@ -63,7 +62,6 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> L
             COALESCE(set_aside, ''),
             COALESCE(posted_date::text, ''),
             COALESCE(deadline::text, ''),
-            COALESCE(last_recommendation, ''),
             COALESCE(go_type, ''),
             COALESCE(tier, ''),
             COALESCE(workflow_json, ''),
@@ -176,7 +174,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     go_pipeline_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME)
     go_rows = _fetch_rows(
         limit=limit,
-        where_sql="WHERE last_recommendation IN ('GO', 'WATCH') OR go_type IN ('GO_CAPTURE', 'GO_BID', 'GO_INTEL', 'WATCH')",
+        where_sql="WHERE go_type IN ('GO', 'WATCH')",
     )
     go_values = [HEADERS] + go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME, go_values)
