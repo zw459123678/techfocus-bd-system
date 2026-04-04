@@ -14,6 +14,7 @@ SCOPES = [
 
 SHEET_NAME = 'Opportunities'
 GO_PIPELINE_SHEET_NAME = 'GO Pipeline'
+DAILY_GO_SHEET_NAME = 'Daily GO'
 HEADERS = [
     'notice_id',
     'title',
@@ -24,6 +25,7 @@ HEADERS = [
     'set_aside',
     'posted_date',
     'deadline',
+    'score',
     'go_type',
     'tier',
     'package_type',
@@ -53,26 +55,28 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = ()) -> L
     cur = conn.cursor()
     query = f'''
         SELECT
-            notice_id,
-            COALESCE(title, ''),
-            COALESCE(agency, ''),
-            COALESCE(office, ''),
-            COALESCE(notice_type, ''),
-            COALESCE(naics_code, ''),
-            COALESCE(set_aside, ''),
-            COALESCE(posted_date::text, ''),
-            COALESCE(deadline::text, ''),
-            COALESCE(go_type, ''),
-            COALESCE(tier, ''),
-            COALESCE(workflow_json, ''),
-            COALESCE(workflow_status, ''),
-            COALESCE(proposal_status, ''),
-            COALESCE(submission_status, ''),
-            COALESCE(url, ''),
-            COALESCE(last_processed_at::text, '')
+            opportunities.notice_id,
+            COALESCE(opportunities.title, ''),
+            COALESCE(opportunities.agency, ''),
+            COALESCE(opportunities.office, ''),
+            COALESCE(opportunities.notice_type, ''),
+            COALESCE(opportunities.naics_code, ''),
+            COALESCE(opportunities.set_aside, ''),
+            COALESCE(opportunities.posted_date::text, ''),
+            COALESCE(opportunities.deadline::text, ''),
+            COALESCE(scores.total_score::text, ''),
+            COALESCE(opportunities.go_type, ''),
+            COALESCE(opportunities.tier, ''),
+            COALESCE(opportunities.workflow_json, ''),
+            COALESCE(opportunities.workflow_status, ''),
+            COALESCE(opportunities.proposal_status, ''),
+            COALESCE(opportunities.submission_status, ''),
+            COALESCE(opportunities.url, ''),
+            COALESCE(opportunities.last_processed_at::text, '')
         FROM opportunities
+        LEFT JOIN opportunity_scores scores ON scores.notice_id = opportunities.notice_id
         {where_sql}
-        ORDER BY last_processed_at DESC NULLS LAST, created_at DESC NULLS LAST
+        ORDER BY opportunities.last_processed_at DESC NULLS LAST, opportunities.created_at DESC NULLS LAST
         LIMIT %s
     '''
     cur.execute(query, (*params, limit))
@@ -179,6 +183,23 @@ def sync_opportunities(limit: int = 5000) -> int:
     go_values = [HEADERS] + go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME, go_values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, go_pipeline_sheet_id, len(HEADERS))
+
+    daily_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, DAILY_GO_SHEET_NAME)
+    daily_go_rows = _fetch_rows(
+        limit=limit,
+        where_sql="""
+            WHERE go_type = 'GO'
+              AND last_run_id = (
+                  SELECT run_id
+                  FROM pipeline_runs
+                  ORDER BY started_at DESC NULLS LAST
+                  LIMIT 1
+              )
+        """,
+    )
+    daily_go_values = [HEADERS] + daily_go_rows
+    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, DAILY_GO_SHEET_NAME, daily_go_values)
+    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
 
     return len(rows)
 
