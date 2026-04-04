@@ -3,6 +3,20 @@ from urllib.parse import quote_plus
 import requests
 
 
+def fetch_opportunity_details(headers, opp_id, timeout=60):
+    if not opp_id:
+        return None
+    url = f'https://sam.gov/api/prod/opps/v2/opportunities/{opp_id}'
+    try:
+        res = requests.get(url, headers=headers, timeout=timeout)
+    except Exception:
+        return None
+    if res.status_code != 200:
+        return None
+    payload = res.json() or {}
+    return payload.get('data2') or payload.get('data') or payload
+
+
 def fetch_query_matrix_results(headers, target_naics, query_bundles, set_aside_variants, results_per_query):
     naics_query = ','.join(target_naics)
     raw_results = []

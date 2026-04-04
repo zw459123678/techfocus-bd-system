@@ -18,6 +18,7 @@ from app.win_probability import compute_win_probability
 from app.classification_policy import classify_with_policy
 from app.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.sam_fetcher import fetch_query_matrix_results
+from app.sam_fetcher import fetch_opportunity_details
 from app.email_policy import decide_go_email_action
 from app.workflow_persistence import persist_rule_filtered_result
 from app.pipeline_helpers import (
@@ -85,6 +86,10 @@ def extract_pdf_text(filepath):
 
 def process_single_opportunity(r):
     try:
+        if not r.get('_detail_record'):
+            detail_record = fetch_opportunity_details(HEADERS, r.get('_id'))
+            if detail_record:
+                r['_detail_record'] = detail_record
         context = build_processing_context(
             r,
             clean_html_text,

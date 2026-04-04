@@ -1,5 +1,42 @@
 from typing import Dict
 
+
+def _extract_detail_naics(detail_record):
+    if not isinstance(detail_record, dict):
+        return None
+    naics = detail_record.get('naics')
+    if not isinstance(naics, list):
+        return None
+    values = []
+    for item in naics:
+        if isinstance(item, dict):
+            code = item.get('code')
+            if isinstance(code, list):
+                values.extend([str(v).strip() for v in code if str(v).strip()])
+            elif code:
+                values.append(str(code).strip())
+            elif item.get('id'):
+                values.append(str(item.get('id')).strip())
+        elif item:
+            values.append(str(item).strip())
+    return values or None
+
+
+def _extract_detail_set_aside(detail_record):
+    if not isinstance(detail_record, dict):
+        return None
+    solicitation = detail_record.get('solicitation')
+    if isinstance(solicitation, dict):
+        for key in ('typeOfSetAsideDescription', 'setAside', 'typeOfSetAside', 'setAsideCode'):
+            value = solicitation.get(key)
+            if value:
+                return value
+    for key in ('typeOfSetAsideDescription', 'setAside', 'typeOfSetAside', 'setAsideCode'):
+        value = detail_record.get(key)
+        if value:
+            return value
+    return None
+
 from app.opportunity_model import build_opportunity_model, build_snapshot_from_model
 from app.types import ProcessingContextResult
 
@@ -7,6 +44,17 @@ from app.types import ProcessingContextResult
 def build_processing_context(record: Dict, clean_html_text, extract_contact, first_nonempty, normalize_date, evaluate_record):
     opp_id = record.get('_id')
     notice_id = record.get('solicitationNumber') or opp_id
+
+    detail_record = record.get('_detail_record') if isinstance(record.get('_detail_record'), dict) else None
+    if detail_record:
+        detail_naics = _extract_detail_naics(detail_record)
+        if detail_naics and not record.get('naicsCode') and not record.get('naics'):
+            record['naics'] = detail_naics
+        detail_set_aside = _extract_detail_set_aside(detail_record)
+        if detail_set_aside and not any(record.get(k) for k in ('typeOfSetAsideDescription', 'setAside', 'typeOfSetAside', 'setAsideCode')):
+            record['typeOfSetAsideDescription'] = detail_set_aside
+        if detail_record.get('description') and not record.get('description') and not record.get('descriptions'):
+            record['description'] = detail_record.get('description')
     
     orgs = record.get('organizationHierarchy') or []
     agency = next((o.get('name') for o in orgs if o.get('level') == 1), record.get('department'))
@@ -19,6 +67,8 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
     
     rule_eval = evaluate_record(record)
     raw_desc = record.get('descriptions', [{}])[0].get('content', '') if record.get('descriptions') else ''
+    if not raw_desc and detail_record:
+        raw_desc = detail_record.get('description', '') or ''
     desc = clean_html_text(raw_desc)
     poc_name, poc_email = extract_contact(record)
     
