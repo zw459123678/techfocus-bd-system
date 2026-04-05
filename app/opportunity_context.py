@@ -41,7 +41,7 @@ from app.opportunity_model import build_opportunity_model, build_snapshot_from_m
 from app.types import ProcessingContextResult
 
 
-def build_processing_context(record: Dict, clean_html_text, extract_contact, first_nonempty, normalize_date, evaluate_record):
+def build_processing_context(record: Dict, clean_html_text, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, evaluate_record):
     opp_id = record.get('_id')
     notice_id = record.get('solicitationNumber') or opp_id
 
@@ -71,6 +71,8 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         raw_desc = detail_record.get('description', '') or ''
     desc = clean_html_text(raw_desc)
     poc_name, poc_email = extract_contact(record)
+    contact_details = extract_contact_details(record)
+    contact_address = extract_contact_address(record)
     
     deadline = normalize_date(first_nonempty(record.get('responseDate'), record.get('responseDeadLine'), record.get('responseDeadline')))
     inactive_date = normalize_date(first_nonempty(record.get('archiveDate')))
@@ -97,6 +99,8 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         updated_date,
         contract_type,
         place_of_performance,
+        contact_address,
+        contact_details,
     )
     return ProcessingContextResult({
         'title': record.get('title'),
@@ -109,6 +113,8 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, fir
         'desc': desc,
         'poc_name': poc_name,
         'poc_email': poc_email,
+        'contact_details': contact_details,
+        'contact_address': contact_address,
         'deadline': deadline,
         'inactive_date': inactive_date,
         'posted_date': posted_date,

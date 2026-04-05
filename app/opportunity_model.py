@@ -49,12 +49,17 @@ def build_opportunity_model(
     updated_date: str,
     contract_type: str,
     place_of_performance: Any,
+    contact_address: str = '',
+    contact_details: List[Dict[str, Any]] = None,
 ):
     opp_id = record.get('_id')
     solicitation_number = normalize_scalar(record.get('solicitationNumber'))
     opportunity_id = f"sam:{opp_id}"
     sam_url = f"https://sam.gov/opp/{opp_id}/view"
     source_status, pipeline_status = _normalize_status(rule_eval)
+    contact_details = contact_details or []
+    primary_contact = contact_details[0] if len(contact_details) > 0 else {}
+    secondary_contact = contact_details[1] if len(contact_details) > 1 else {}
 
     return {
         'opportunity_id': opportunity_id,
@@ -81,6 +86,12 @@ def build_opportunity_model(
         'contacts': {
             'primary_name': normalize_scalar(poc_name),
             'primary_email': normalize_scalar(poc_email),
+            'primary_phone': normalize_scalar(primary_contact.get('phone')),
+            'secondary_name': normalize_scalar(secondary_contact.get('name')),
+            'secondary_email': normalize_scalar(secondary_contact.get('email')),
+            'secondary_phone': normalize_scalar(secondary_contact.get('phone')),
+            'contact_address': normalize_scalar(contact_address),
+            'all': contact_details,
         },
         'attachments': [],
         'links': {
@@ -191,8 +202,13 @@ def build_snapshot_from_model(opportunity: Dict[str, Any]) -> Dict[str, Any]:
         'description': normalize_scalar(opportunity.get('normalized_description')),
         'contract_type': normalize_scalar(opportunity.get('parsed_requirements', {}).get('contract_type')),
         'place_of_performance': normalize_scalar(opportunity.get('place_of_performance')),
+        'contact_address': normalize_scalar(opportunity.get('contacts', {}).get('contact_address')),
         'poc_name': normalize_scalar(opportunity.get('contacts', {}).get('primary_name')),
         'poc_email': normalize_scalar(opportunity.get('contacts', {}).get('primary_email')),
+        'poc_phone': normalize_scalar(opportunity.get('contacts', {}).get('primary_phone')),
+        'poc2_name': normalize_scalar(opportunity.get('contacts', {}).get('secondary_name')),
+        'poc2_email': normalize_scalar(opportunity.get('contacts', {}).get('secondary_email')),
+        'poc2_phone': normalize_scalar(opportunity.get('contacts', {}).get('secondary_phone')),
         'url': normalize_scalar(opportunity.get('links', {}).get('sam')),
         'status': opportunity.get('pipeline_status', 'rule_passed').replace('_', '-').title(),
         'canonical': opportunity,

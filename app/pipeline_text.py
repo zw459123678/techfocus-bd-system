@@ -36,16 +36,51 @@ def clean_html_text(raw_text):
     return text.strip()
 
 
-def extract_contact(record):
+def _extract_contacts_list(record):
     contacts = record.get('pointOfContact') or record.get('pointOfContacts') or []
     if isinstance(contacts, dict):
         contacts = [contacts]
+    return contacts if isinstance(contacts, list) else []
+
+
+def extract_contact(record):
+    contacts = _extract_contacts_list(record)
     if contacts:
         contact = contacts[0] or {}
         name = first_nonempty(contact.get('fullName'), contact.get('name'))
         email = first_nonempty(contact.get('email'), contact.get('emailAddress'))
         return name, email
     return '', ''
+
+
+def extract_contact_details(record):
+    contacts = _extract_contacts_list(record)
+    normalized = []
+    for contact in contacts[:2]:
+        if not isinstance(contact, dict):
+            continue
+        normalized.append({
+            'name': first_nonempty(contact.get('fullName'), contact.get('name')),
+            'email': first_nonempty(contact.get('email'), contact.get('emailAddress')),
+            'phone': first_nonempty(contact.get('phone'), contact.get('telephoneNumber'), contact.get('mobilePhone')),
+            'title': first_nonempty(contact.get('title')),
+            'type': first_nonempty(contact.get('type')),
+        })
+    while len(normalized) < 2:
+        normalized.append({'name': '', 'email': '', 'phone': '', 'title': '', 'type': ''})
+    return normalized
+
+
+def extract_contact_address(record):
+    pop = record.get('placeOfPerformance') or {}
+    if not isinstance(pop, dict):
+        return first_nonempty(record.get('placeOfPerformanceText'))
+    city = first_nonempty((pop.get('city') or {}).get('name'))
+    state = first_nonempty((pop.get('state') or {}).get('name'), (pop.get('state') or {}).get('code'))
+    zip_code = first_nonempty(pop.get('zip'))
+    country = first_nonempty((pop.get('country') or {}).get('name'), (pop.get('country') or {}).get('code'))
+    parts = [p for p in [city, state, zip_code, country] if p]
+    return ', '.join(parts) or first_nonempty(record.get('placeOfPerformanceText'))
 
 
 def compute_content_hash(payload):

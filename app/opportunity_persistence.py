@@ -7,8 +7,8 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
     cur.execute(
         '''
         INSERT INTO opportunities 
-        (notice_id, opportunity_id, source, source_record_id, solicitation_number, title, agency, subagency, office, notice_type, naics_code, psc_code, set_aside, posted_date, updated_date, deadline, inactive_date, description, raw_description, normalized_description, contract_type, place_of_performance, poc_name, poc_email, attachments_json, links_json, parsed_requirements_json, workflow_json, canonical_json, source_status, pipeline_status, assigned_to, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
+        (notice_id, opportunity_id, source, source_record_id, solicitation_number, title, agency, subagency, office, notice_type, naics_code, psc_code, set_aside, posted_date, updated_date, deadline, inactive_date, description, raw_description, normalized_description, contract_type, place_of_performance, contact_address, poc_name, poc_email, poc_phone, poc2_name, poc2_email, poc2_phone, attachments_json, links_json, parsed_requirements_json, workflow_json, canonical_json, source_status, pipeline_status, assigned_to, url, status, go_type, tier, effort_level, workflow_status, proposal_status, submission_status, first_seen_at, last_seen_at, last_run_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, %s)
         ON CONFLICT (notice_id) DO UPDATE SET
             opportunity_id = EXCLUDED.opportunity_id,
             source = EXCLUDED.source,
@@ -30,8 +30,13 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
             normalized_description = EXCLUDED.normalized_description,
             contract_type = EXCLUDED.contract_type,
             place_of_performance = EXCLUDED.place_of_performance,
+            contact_address = EXCLUDED.contact_address,
             poc_name = EXCLUDED.poc_name,
             poc_email = EXCLUDED.poc_email,
+            poc_phone = EXCLUDED.poc_phone,
+            poc2_name = EXCLUDED.poc2_name,
+            poc2_email = EXCLUDED.poc2_email,
+            poc2_phone = EXCLUDED.poc2_phone,
             attachments_json = EXCLUDED.attachments_json,
             links_json = EXCLUDED.links_json,
             parsed_requirements_json = EXCLUDED.parsed_requirements_json,
@@ -72,8 +77,13 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
             canonical.get('normalized_description'),
             snapshot['contract_type'],
             snapshot['place_of_performance'],
+            snapshot.get('contact_address'),
             snapshot['poc_name'],
             snapshot['poc_email'],
+            snapshot.get('poc_phone'),
+            snapshot.get('poc2_name'),
+            snapshot.get('poc2_email'),
+            snapshot.get('poc2_phone'),
             json.dumps(canonical.get('attachments', [])),
             json.dumps(canonical.get('links', {})),
             json.dumps(canonical.get('parsed_requirements', {})),

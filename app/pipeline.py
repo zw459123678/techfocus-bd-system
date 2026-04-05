@@ -45,7 +45,7 @@ from app.final_state_persistence import (
     write_final_opportunity_json,
 )
 from app.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record, get_db_conn
-from app.pipeline_text import clean_html_text, compute_content_hash, extract_contact, first_nonempty, normalize_date, normalize_win_probability_value
+from app.pipeline_text import clean_html_text, compute_content_hash, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, normalize_win_probability_value
 from app.run_digest import build_run_digest
 from app.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
 
@@ -94,6 +94,8 @@ def process_single_opportunity(r):
             r,
             clean_html_text,
             extract_contact,
+            extract_contact_details,
+            extract_contact_address,
             first_nonempty,
             normalize_date,
             evaluate_record,

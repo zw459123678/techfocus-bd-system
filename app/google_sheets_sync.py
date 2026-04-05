@@ -12,11 +12,12 @@ SCOPES = [
     'https://www.googleapis.com/auth/drive',
 ]
 
-SHEET_NAME = 'Opportunities'
-GO_PIPELINE_SHEET_NAME = 'GO Pipeline'
-DAILY_GO_SHEET_NAME = 'Daily GO'
+SHEET_NAME = 'sam机会筛选'
+ALL_GO_SHEET_NAME = '所有go'
+ALL_OPPORTUNITIES_SHEET_NAME = '所有机会'
 HEADERS = [
     'notice_id',
+    'url',
     'title',
     'agency',
     'office',
@@ -34,6 +35,13 @@ HEADERS = [
     'workflow_status',
     'proposal_status',
     'submission_status',
+    'contact_address',
+    'poc_name',
+    'poc_email',
+    'poc_phone',
+    'poc2_name',
+    'poc2_email',
+    'poc2_phone',
     'url',
     'last_processed_at',
 ]
@@ -58,6 +66,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
     query = f'''
         SELECT
             opportunities.notice_id,
+            COALESCE(opportunities.url, ''),
             COALESCE(opportunities.title, ''),
             COALESCE(opportunities.agency, ''),
             COALESCE(opportunities.office, ''),
@@ -87,7 +96,13 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
             COALESCE(opportunities.workflow_status, ''),
             COALESCE(opportunities.proposal_status, ''),
             COALESCE(opportunities.submission_status, ''),
-            COALESCE(opportunities.url, ''),
+            COALESCE(opportunities.contact_address, ''),
+            COALESCE(opportunities.poc_name, ''),
+            COALESCE(opportunities.poc_email, ''),
+            COALESCE(opportunities.poc_phone, ''),
+            COALESCE(opportunities.poc2_name, ''),
+            COALESCE(opportunities.poc2_email, ''),
+            COALESCE(opportunities.poc2_phone, ''),
             COALESCE(opportunities.last_processed_at::text, '')
         FROM opportunities
         LEFT JOIN opportunity_scores scores ON scores.notice_id = opportunities.notice_id
@@ -137,7 +152,7 @@ def _write_values(service, spreadsheet_id: str, sheet_name: str, values: Sequenc
     body = {'values': values}
     service.spreadsheets().values().clear(
         spreadsheetId=spreadsheet_id,
-        range=f'{sheet_name}!A:Z',
+        range=f'{sheet_name}!A:AZ',
         body={},
     ).execute()
     service.spreadsheets().values().update(
@@ -185,39 +200,36 @@ def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int
 def sync_opportunities(limit: int = 5000) -> int:
     service = _build_service()
 
-    opportunities_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME)
-    rows = _fetch_rows(limit=limit)
-    values = [HEADERS] + rows
-    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, values)
-    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, opportunities_sheet_id, len(HEADERS))
-
-    go_pipeline_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME)
-    go_rows = _fetch_rows(
-        limit=limit,
-        where_sql="WHERE go_type IN ('GO', 'WATCH')",
-        order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
-    )
-    go_values = [HEADERS] + go_rows
-    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, GO_PIPELINE_SHEET_NAME, go_values)
-    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, go_pipeline_sheet_id, len(HEADERS))
-
-    daily_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, DAILY_GO_SHEET_NAME)
+    daily_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME)
     daily_go_rows = _fetch_rows(
         limit=limit,
         where_sql="""
             WHERE go_type = 'GO'
-              AND last_run_id = (
-                  SELECT run_id
-                  FROM pipeline_runs
-                  ORDER BY started_at DESC NULLS LAST
-                  LIMIT 1
-              )
+              AND (opportunities.deadline IS NULL OR opportunities.deadline >= CURRENT_DATE)
+              AND (opportunities.inactive_date IS NULL OR opportunities.inactive_date >= CURRENT_DATE)
+              AND opportunities.notice_type NOT IN ('award_notice')
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     daily_go_values = [HEADERS] + daily_go_rows
-    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, DAILY_GO_SHEET_NAME, daily_go_values)
+    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, daily_go_values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
+
+    all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
+    go_rows = _fetch_rows(
+        limit=limit,
+        where_sql="WHERE go_type = 'GO'",
+        order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
+    )
+    go_values = [HEADERS] + go_rows
+    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME, go_values)
+    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_go_sheet_id, len(HEADERS))
+
+    all_opportunities_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME)
+    rows = _fetch_rows(limit=limit)
+    values = [HEADERS] + rows
+    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME, values)
+    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_opportunities_sheet_id, len(HEADERS))
 
     return len(rows)
 
