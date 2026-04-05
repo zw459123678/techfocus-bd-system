@@ -1,7 +1,7 @@
 from typing import Dict
 
-from app.knowledge_router import assemble_capability_assets
-from app.past_performance_router import render_experience_summary, select_relevant_experience
+from app.knowledge.knowledge_router import assemble_capability_assets
+from app.knowledge.past_performance_router import render_experience_summary, select_relevant_experience
 from app.prompt_router import build_prompt_context
 from app.proposals.proposal_strategy_router import route_proposal_strategy
 

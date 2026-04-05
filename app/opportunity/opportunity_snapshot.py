@@ -1,7 +1,7 @@
 from typing import Dict
 
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
-from app.types import OpportunitySnapshotResult
+from app.common.types import OpportunitySnapshotResult
 
 
 def build_opportunity_snapshot(record: Dict, rule_eval: Dict, desc: str, poc_name: str, poc_email: str, deadline: str, posted_date: str, updated_date: str, contract_type: str, place_of_performance, opp_id: str) -> Dict:

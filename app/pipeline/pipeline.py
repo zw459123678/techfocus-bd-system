@@ -8,17 +8,17 @@ import warnings
 import subprocess
 import sys
 from dotenv import load_dotenv
-from app.ai_scoring import score_opportunity
-from app.emailing import send_go_package, send_summary_email
-from app.config import PIPELINE_MAX_WORKERS
+from app.scoring.ai_scoring import score_opportunity
+from app.integrations.emailing import send_go_package, send_summary_email
+from app.common.config import PIPELINE_MAX_WORKERS
 from app.rules.rule_engine import evaluate_record, classify_opportunity, load_rules
 from app.opportunity.opportunity_scoring import score_opportunity_dimensions
 from app.rules.hard_rule_engine import evaluate_hard_rules
-from app.win_probability import compute_win_probability
+from app.scoring.win_probability import compute_win_probability
 from app.rules.classification_policy import classify_with_policy
 from app.pipeline.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
-from app.sam_fetcher import fetch_query_matrix_results
-from app.sam_fetcher import fetch_opportunity_details
+from app.integrations.sam_fetcher import fetch_query_matrix_results
+from app.integrations.sam_fetcher import fetch_opportunity_details
 from app.email_policy import decide_go_email_action
 from app.workflow.workflow_persistence import persist_rule_filtered_result
 from app.pipeline.pipeline_helpers import (
@@ -31,7 +31,7 @@ from app.pipeline.pipeline_helpers import (
 )
 from app.opportunity.opportunity_snapshot import build_opportunity_snapshot
 from app.opportunity.opportunity_persistence import persist_opportunity
-from app.run_history import persist_run_history
+from app.reporting_pkg.run_history import persist_run_history
 from app.opportunity.opportunity_context import build_processing_context
 from app.opportunity.opportunity_model import update_model_attachments, update_model_classification, update_model_requirements
 from app.rules.rule_filter_handler import handle_rule_filtered
@@ -46,8 +46,8 @@ from app.final_state_persistence import (
 )
 from app.pipeline.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record, get_db_conn
 from app.pipeline.pipeline_text import clean_html_text, compute_content_hash, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, normalize_win_probability_value
-from app.run_digest import build_run_digest
-from app.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
+from app.reporting_pkg.run_digest import build_run_digest
+from app.integrations.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
 
 import urllib3
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")
@@ -299,7 +299,7 @@ def process_daily():
     print("\nGenerating final report files...")
     report_env = os.environ.copy()
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
-    subprocess.run([sys.executable, "-m", "app.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
+    subprocess.run([sys.executable, "-m", "app.reporting_pkg.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
     summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats)
 

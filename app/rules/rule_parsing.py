@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
-from app.naics_utils import format_naics_candidates
+from app.common.naics_utils import format_naics_candidates
 
 
 def _norm(value: Any) -> str:

@@ -38,7 +38,7 @@ def _extract_detail_set_aside(detail_record):
     return None
 
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
-from app.types import ProcessingContextResult
+from app.common.types import ProcessingContextResult
 
 
 def build_processing_context(record: Dict, clean_html_text, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, evaluate_record):

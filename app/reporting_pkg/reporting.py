@@ -5,7 +5,7 @@ import psycopg2
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from app.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
+from app.reporting_pkg.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
 
 
 def display_go_type(value):

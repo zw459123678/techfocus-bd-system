@@ -5,7 +5,7 @@ import re
 import html
 from typing import Iterable, Optional
 
-from app.config import AUTO_EMAIL_GO, DOWNLOADS_DIR, FROM_EMAIL, RESEND_API_KEY, TO_EMAIL
+from app.common.config import AUTO_EMAIL_GO, DOWNLOADS_DIR, FROM_EMAIL, RESEND_API_KEY, TO_EMAIL
 
 
 def clean_description_text(raw_desc):

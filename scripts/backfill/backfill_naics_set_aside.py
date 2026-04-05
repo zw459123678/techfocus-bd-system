@@ -10,7 +10,7 @@ if REPO_ROOT not in sys.path:
 
 from app.pipeline.pipeline_config import HEADERS
 from app.pipeline.pipeline_runtime import get_db_conn
-from app.sam_fetcher import fetch_opportunity_details
+from app.integrations.sam_fetcher import fetch_opportunity_details
 
 
 def _extract_naics(detail_record) -> str:

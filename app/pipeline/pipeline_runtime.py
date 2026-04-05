@@ -3,7 +3,7 @@ import time
 
 import psycopg2
 
-from app.config import POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER
+from app.common.config import POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER
 
 
 def get_db_conn(retries=1, retry_delay_seconds=0):

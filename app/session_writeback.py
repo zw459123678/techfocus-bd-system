@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from typing import Dict, Optional
 
-from app.config import DOC_GEN_MODE, SESSION_WRITEBACK_DIR, SESSION_WRITEBACK_STRICT
+from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_DIR, SESSION_WRITEBACK_STRICT
 
 
 ALLOWED_DOC_KEYS = {

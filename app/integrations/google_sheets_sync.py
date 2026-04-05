@@ -4,7 +4,7 @@ from typing import List, Sequence
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 
-from app.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
+from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
 from app.pipeline.pipeline_runtime import get_db_conn
 
 SCOPES = [

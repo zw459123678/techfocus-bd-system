@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict, List, Tuple
 
-from app.value_normalizer import normalize_scalar
+from app.common.value_normalizer import normalize_scalar
 
 
 def _as_list(value: Any) -> List[str]:

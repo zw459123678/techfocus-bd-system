@@ -10,7 +10,7 @@ if REPO_ROOT not in sys.path:
 
 import psycopg2
 from app.opportunity.opportunity_model import build_snapshot_from_model
-from app.value_normalizer import normalize_scalar
+from app.common.value_normalizer import normalize_scalar
 
 
 def fetch_details(source_record_id):

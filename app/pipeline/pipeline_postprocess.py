@@ -1,6 +1,6 @@
 from app.opportunity.opportunity_model import update_model_classification, update_model_scoring
-from app.score_persistence import persist_score
-from app.types import ScoredOpportunity
+from app.scoring.score_persistence import persist_score
+from app.common.types import ScoredOpportunity
 
 
 def score_and_classify_opportunity(r, rule_eval, hard_eval, score, requirements, opportunity, notice_id, classify_with_policy, score_opportunity_dimensions, compute_win_probability, load_rules, normalize_win_probability_value):

@@ -7,7 +7,7 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import psycopg2
-from app.naics_utils import format_naics_candidates
+from app.common.naics_utils import format_naics_candidates
 
 
 def best_effort_naics(raw_description, normalized_description, canonical_json):

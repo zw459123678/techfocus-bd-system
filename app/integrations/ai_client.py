@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 
 import requests
 
-from app.config import AI_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL
+from app.common.config import AI_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL
 
 warnings.filterwarnings(
     "ignore",

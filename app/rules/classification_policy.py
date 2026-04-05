@@ -1,7 +1,7 @@
 from typing import Dict
 
 from app.rules.rule_engine import load_rules
-from app.types import ClassificationResult
+from app.common.types import ClassificationResult
 
 
 ACTIVE_BID_TYPES = {'solicitation'}

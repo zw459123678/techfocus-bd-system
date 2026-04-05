@@ -12,7 +12,7 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
-from app.ai_client import generate_json
+from app.integrations.ai_client import generate_json
 
 
 PROMPT_TEMPLATE = """You are a senior federal BD / capture manager for an IT services GovCon.

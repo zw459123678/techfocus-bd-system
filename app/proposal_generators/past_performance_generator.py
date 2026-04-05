@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-from app.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_json, generate_text
 
 
 def generate_past_performance_section(assets: Dict) -> str:

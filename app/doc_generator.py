@@ -10,7 +10,7 @@ FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financia
 
 from dotenv import load_dotenv
 
-from app.past_performance_router import render_experience_summary, select_relevant_experience
+from app.knowledge.past_performance_router import render_experience_summary, select_relevant_experience
 from app.proposals.proposal_assets import build_proposal_assets
 from app.proposal_generators.executive_summary_generator import generate_executive_summary
 from app.proposal_generators.technical_approach_generator import generate_technical_approach
@@ -25,7 +25,7 @@ from app.proposal_generators.capability_summary_generator import generate_capabi
 from app.proposal_generators.past_performance_generator import generate_past_performance_section
 from app.proposal_generators.interest_notice_generator import generate_interest_notice
 from app.proposal_generators.capability_statement_generator import generate_capability_statement
-from app.config import DOC_GEN_MODE
+from app.common.config import DOC_GEN_MODE
 from app.session_writeback import resolve_docs_source, write_session_writeback_template
 
 load_dotenv()

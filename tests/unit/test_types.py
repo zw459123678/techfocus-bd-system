@@ -1,4 +1,4 @@
-from app.types import ScoredOpportunity
+from app.common.types import ScoredOpportunity
 
 
 def test_scored_opportunity_as_dict_round_trip():

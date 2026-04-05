@@ -1,7 +1,7 @@
 from typing import Any, Dict
 
 from app.rules.rule_engine import load_rules
-from app.past_performance_router import select_relevant_experience
+from app.knowledge.past_performance_router import select_relevant_experience
 
 
 CAPABILITY_KEYWORDS = {
