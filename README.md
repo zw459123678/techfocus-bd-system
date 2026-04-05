@@ -4,45 +4,45 @@
 
 ```text
 app/
-  pipeline.py           # main SAM.gov ingestion + scoring pipeline
-  reporting.py          # markdown/xlsx report generation
-  emailing.py           # Resend email sending + cleanup
-  doc_generator.py      # generated draft documents for GO/WATCH items
-  proposal_docx.py      # styled Word output via python-docx
-  rule_engine.py        # hard filters / rule scoring
-  workflow.py           # proposal routing, packaging, validation, review helpers
-  requirement_extractor.py # requirement and response-signal extraction
-  past_performance_router.py # relevant experience / staffing retrieval
-  compliance_mapper.py  # requirement-to-response mapping
-  submission_modes.py   # submission mode decision logic
-  review_policy.py      # review intensity / required section policy
-  artifact_manifest.py  # package provenance / manifest generation
-  persistence.py        # DB persistence helpers for generated artifacts
-  email_policy.py       # outbound GO email decision policy
-  workflow_persistence.py # workflow state derivation + persistence
-  score_persistence.py # AI/rule score persistence
-  pipeline_helpers.py   # small pipeline step helpers to keep orchestration lean
-  db/
-    init_db.py          # schema initialization
-    upgrade_db.py       # schema upgrades
+  pipeline/            # ingestion orchestration, runtime helpers, text helpers
+  opportunity/         # opportunity normalization, scoring, persistence models
+  rules/               # rule parsing, rule scoring, classification logic
+  workflow/            # submission packaging, workflow state, outcome helpers
+  proposals/           # proposal/docx/package assembly helpers
+  proposal_generators/ # content generators for specific proposal sections
+  db/                  # schema initialization and upgrades
+  reporting.py         # markdown/xlsx report generation
+  emailing.py          # Resend email sending + cleanup
+  doc_generator.py     # generated draft documents for GO/WATCH items
+  google_sheets_sync.py # Google Sheets export/sync
+  stage_validation.py  # deterministic stage/package validation harness
 scripts/
-  run_daily_capture.py  # compatibility wrapper to scripts/pipeline/run_daily_capture.py
-  generate_report.py    # compatibility wrapper to scripts/pipeline/generate_report.py
-  init_db.py            # compatibility wrapper to scripts/admin/init_db.py
-  upgrade_db.py         # compatibility wrapper to scripts/admin/upgrade_db.py
-  send_test_email.py    # send one sample GO email
-  pipeline/             # ingestion/reporting/sync entrypoints
-  admin/                # database/admin helpers
-  workflow/             # workflow transition helpers
-  analysis/             # exploratory analysis helpers
-  knowledge/            # knowledge derivation helpers
-tests/                  # test / debug scripts
-docs/                   # architecture notes
-knowledges/             # rules, resumes, company knowledge, financial summaries
-downloads/              # fetched opportunity files and generated docs
-outputs/reports/        # daily markdown + xlsx reports
-knowledges/rules_config.json  # editable business rules for hard filtering
+  pipeline/            # ingestion/reporting/sync entrypoints
+  admin/               # database/admin helpers
+  workflow/            # workflow transition helpers
+  analysis/            # exploratory analysis helpers
+  knowledge/           # knowledge derivation helpers
+  backfill/            # historical repair/reprocessing helpers
+  docx/                # docx reconstruction/render helpers
+  email/               # manual email/document send helpers
+  integrations/        # external integration helpers
+  *.py                 # thin compatibility wrappers for common operator commands
+tests/
+  unit/                # automated pytest suite
+  manual/              # manual/live debug scripts
+docs/                  # architecture notes
+knowledges/            # rules, resumes, company knowledge, financial summaries
+downloads/             # fetched opportunity files and related source artifacts
+outputs/               # generated reports, proposals, submissions, validation output
+tmp/                   # scratch / temporary repo-local artifacts
 ```
+
+## Current architecture notes
+
+- The app layer has been reorganized into focused subpackages (`pipeline`, `opportunity`, `rules`, `workflow`, `proposals`).
+- Operator scripts are now categorized under `scripts/` by purpose rather than collecting all utilities at the repo root.
+- Top-level script wrappers remain for convenience, but implementation should generally live in the category folders.
+- Temporary/debug artifacts should go under `tmp/` instead of the repository root.
 
 ## Rules config
 
@@ -155,6 +155,7 @@ Manual sync:
 Current default sheet tabs:
 
 ```text
-Opportunities
-GO Pipeline
+sam机会筛选
+所有go
+所有机会
 ```

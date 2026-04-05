@@ -14,8 +14,16 @@ This directory contains operator-facing and maintenance scripts.
 - email helpers: `scripts/email/` (`send_custom_docx_email.py`, `send_updated_daily_reports.py`)
 - external integrations: `scripts/integrations/` (`sync_google_sheet.py`)
 
-Compatibility wrappers remain at the top level for common operator commands. They should stay as thin pass-through entrypoints into the categorized modules above.
+Compatibility wrappers remain at the top level for common operator commands. They are intentionally thin pass-through entrypoints into the categorized modules above.
 Less-common/manual utilities may live only in their category directories if there is no strong need for a root-level shortcut.
+
+## Suggested navigation
+
+- Want the daily ingestion/report flow? Start in `scripts/pipeline/` and `app/pipeline/`.
+- Want scoring / hard-filter logic? Start in `app/rules/` and `app/opportunity/`.
+- Want package assembly / submission artifacts? Start in `app/workflow/`, `app/proposals/`, and `app/proposal_generators/`.
+- Want historical repair jobs? Start in `scripts/backfill/`.
+- Want external exports or syncs? Start in `scripts/integrations/` and `app/google_sheets_sync.py`.
 
 ## Temp / scratch artifacts
 
