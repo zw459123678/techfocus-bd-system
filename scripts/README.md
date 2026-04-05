@@ -9,8 +9,13 @@ This directory contains operator-facing and maintenance scripts.
 - workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
 - analysis / investigation: `scripts/analysis/` (`score_with_ai.py`, `analyze_pdf.py`, `query_all.py`)
 - knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)
+- backfills / historical repair: `scripts/backfill/` (`backfill_naics.py`, `backfill_contacts.py`, `reclassify_go_types.py`)
+- docx utilities: `scripts/docx/` (`docx_render_from_json.py`)
+- email helpers: `scripts/email/` (`send_custom_docx_email.py`, `send_updated_daily_reports.py`)
+- external integrations: `scripts/integrations/` (`sync_google_sheet.py`)
 
 Compatibility wrappers remain at the top level for common operator commands. They should stay as thin pass-through entrypoints into the categorized modules above.
+Less-common/manual utilities may live only in their category directories if there is no strong need for a root-level shortcut.
 
 ## Temp / scratch artifacts
 

@@ -67,7 +67,7 @@ That file controls things like:
 ./venv/bin/python scripts/upgrade_db.py
 ./venv/bin/python scripts/run_daily_capture.py
 ./venv/bin/python scripts/generate_report.py
-./venv/bin/python scripts/send_test_email.py
+./venv/bin/python scripts/email/send_test_email.py
 ./venv/bin/python scripts/analysis/validate_docx_stages.py
 ./venv/bin/python -m pytest
 ```
@@ -149,7 +149,7 @@ GOOGLE_SHEETS_SPREADSHEET_ID=your_spreadsheet_id
 Manual sync:
 
 ```bash
-./venv/bin/python scripts/sync_google_sheet.py
+./venv/bin/python scripts/integrations/sync_google_sheet.py
 ```
 
 Current default sheet tabs:
