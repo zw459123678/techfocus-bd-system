@@ -84,7 +84,8 @@ Manual live probes:
 ./venv/bin/python tests/manual/test_gemini.py
 ```
 
-Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, and `scripts/knowledge/`, with top-level wrappers preserved for convenience.
+Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, `scripts/knowledge/`, `scripts/backfill/`, `scripts/email/`, and `scripts/integrations/`, with top-level wrappers preserved for convenience.
+See `docs/REPO_MAP.md` for the current repository map and common call chains.
 
 ## Repo hygiene
 

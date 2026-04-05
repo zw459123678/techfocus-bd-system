@@ -1,0 +1,176 @@
+# Repository Map
+
+This document is the quick orientation guide for the current repository layout.
+
+## High-level structure
+
+```text
+app/                 core runtime code
+scripts/             operator entrypoints and maintenance utilities
+tests/               automated and manual validation
+docs/                architecture and development notes
+knowledges/          business rules, staff profiles, company knowledge
+downloads/           fetched source artifacts from opportunities
+outputs/             generated reports, proposals, and submissions
+tmp/                 repo-local temporary/debug artifacts
+```
+
+## `app/` map
+
+### `app/pipeline/`
+Daily ingestion and orchestration flow.
+
+Key modules:
+- `pipeline.py` — main daily run orchestration (`process_daily`)
+- `pipeline_config.py` — query bundles, target NAICS, runtime knobs
+- `pipeline_helpers.py` — document generation/package helper glue
+- `pipeline_postprocess.py` — score/classify/update follow-up helpers
+- `pipeline_runtime.py` — DB connections, run bookkeeping, runtime dirs
+- `pipeline_text.py` — normalization, text cleanup, contact extraction
+
+### `app/opportunity/`
+Opportunity-centric data shaping and persistence.
+
+Key modules:
+- `opportunity_context.py` — build processing context from raw SAM records
+- `opportunity_model.py` — canonical opportunity model + snapshot builders
+- `opportunity_persistence.py` — write opportunity rows to Postgres
+- `opportunity_result.py` — result metadata / recommendation helpers
+- `opportunity_scoring.py` — dimension scoring orchestration
+- `opportunity_snapshot.py` — JSON snapshot generation
+
+### `app/rules/`
+Business rules, hard filtering, and recommendation logic.
+
+Key modules:
+- `rule_engine.py` — top-level record evaluation entrypoint
+- `rule_parsing.py` — field extraction and rule-oriented normalization
+- `rule_scoring.py` — rule-based score contributions
+- `rule_classification.py` — GO/WATCH/NO-GO and tier logic
+- `rule_evaluation_helpers.py` — strategic/watch helper logic
+- `rule_filter_handler.py` — filtered-record handling
+- `classification_policy.py` — policy helpers for classification behavior
+- `hard_rule_engine.py` — hard-block style gating rules
+
+### `app/workflow/`
+Submission packaging and workflow state handling.
+
+Key modules:
+- `workflow.py` — submission package assembly and validation checks
+- `workflow_persistence.py` — persist workflow transitions/state
+- `state_machine.py` — workflow transition logic
+- `submission_modes.py` — submission mode decisions
+- `outcome_helpers.py` — workflow/outcome support helpers
+
+### `app/proposals/`
+Proposal and artifact assembly helpers.
+
+Key modules:
+- `proposal_docx.py` — DOCX generation
+- `proposal_cleanup.py` — generated content cleanup/enrichment
+- `proposal_assets.py` — proposal asset selection/building
+- `proposal_strategy_router.py` — package/proposal routing strategy
+- `package_sections.py` — package section manifests and body resolution
+- `artifact_orchestrator.py` — top-level artifact bundle creation
+- `artifact_manifest.py` — manifest generation
+
+### Other top-level `app/` modules
+These remain as standalone modules because they are already reasonably scoped or act as cross-cutting services:
+
+- `doc_generator.py`
+- `google_sheets_sync.py`
+- `emailing.py`
+- `reporting.py`
+- `review_policy.py`
+- `requirement_extractor.py`
+- `sam_fetcher.py`
+- `session_writeback_flow.py`
+- `stage_validation.py`
+- `config.py`
+
+## `scripts/` map
+
+### `scripts/pipeline/`
+Operational ingestion/reporting entrypoints.
+- `run_daily_capture.py`
+- `generate_report.py`
+- `sync_sam.py`
+- `sync_sam_v2.py`
+
+### `scripts/admin/`
+Database/bootstrap helpers.
+- `init_db.py`
+- `upgrade_db.py`
+
+### `scripts/workflow/`
+Operator workflow state updates.
+- `mark_reviewed.py`
+- `mark_ready_to_send.py`
+- `mark_submitted.py`
+- `mark_lost.py`
+- `mark_won.py`
+- `log_outcome.py`
+
+### `scripts/analysis/`
+Exploratory and validation utilities.
+- `query_all.py`
+- `query_results.py`
+- `score_with_ai.py`
+- `analyze_pdf.py`
+- `validate_docx_stages.py`
+- session writeback helpers
+
+### `scripts/knowledge/`
+Knowledge extraction and indexing.
+- `extract_staff_profiles.py`
+- `index_resumes.py`
+
+### `scripts/backfill/`
+Historical repair jobs.
+- contact backfills
+- NAICS / set-aside backfills
+- inactive date backfill
+- GO-type reclassification
+
+### `scripts/docx/`
+DOCX reconstruction/render utilities.
+
+### `scripts/email/`
+Manual email/document send helpers.
+
+### `scripts/integrations/`
+External sync helpers such as Google Sheets.
+
+## Typical call chains
+
+### Daily run
+```text
+scripts/pipeline/run_daily_capture.py
+  -> app.pipeline.pipeline.process_daily()
+  -> app.rules.rule_engine / app.opportunity.*
+  -> app.proposals.* + app.workflow.workflow
+  -> app.google_sheets_sync
+  -> app.reporting / app.emailing
+```
+
+### Google Sheets sync
+```text
+scripts/integrations/sync_google_sheet.py
+  -> app.google_sheets_sync
+  -> app.pipeline.pipeline_runtime.get_db_conn()
+```
+
+### Stage validation
+```text
+scripts/analysis/validate_docx_stages.py
+  -> app.stage_validation
+  -> app.pipeline.pipeline_helpers
+  -> app.workflow.workflow + app.proposals.proposal_docx
+```
+
+## Practical navigation tips
+
+- If you are debugging opportunity evaluation, start at `app/pipeline/pipeline.py` and `app/rules/rule_engine.py`.
+- If you are debugging package output, start at `app/pipeline/pipeline_helpers.py`, `app/workflow/workflow.py`, and `app/proposals/proposal_docx.py`.
+- If you are debugging Sheets export, start at `app/google_sheets_sync.py`.
+- If you are debugging script behavior, prefer the categorized implementation under `scripts/<category>/` over the top-level wrapper.

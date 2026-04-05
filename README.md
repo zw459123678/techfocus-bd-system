@@ -133,6 +133,7 @@ Recommended workflow:
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
 - Prefer `tests/manual/` only for intentional live-provider checks.
 - Runtime configuration is centralized in `app/config.py`.
+- See `docs/REPO_MAP.md` for the current repository map and main call chains.
 - See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
 
 ## Google Sheets sync
