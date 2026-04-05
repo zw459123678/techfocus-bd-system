@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / '.env')
 
 
@@ -22,7 +22,7 @@ def _get_int(name: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class DatabaseSettings:
-    host: str = os.getenv('POSTGRES_HOST', 'localhost')
+    host: str = os.getenv('POSTGRES_HOST', '127.0.0.1')
     port: str = os.getenv('POSTGRES_PORT', '5432')
     dbname: str = os.getenv('POSTGRES_DB', 'sam_opportunities')
     user: str = os.getenv('POSTGRES_USER', 'techfocus')

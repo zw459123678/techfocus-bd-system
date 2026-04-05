@@ -38,3 +38,5 @@ htmlcov/
 
 # Raw knowledge sources
 knowledges/resume_raw/
+
+secrets/
