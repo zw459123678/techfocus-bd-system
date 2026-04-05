@@ -69,7 +69,7 @@ That file controls things like:
 ./venv/bin/python scripts/generate_report.py
 ./venv/bin/python scripts/email/send_test_email.py
 ./venv/bin/python scripts/analysis/validate_docx_stages.py
-./venv/bin/python -m pytest
+./venv/bin/python -m pytest -q tests/unit
 ```
 
 If your environment is named `.venv` instead of `venv` (or vice versa), use the included launcher:
@@ -117,7 +117,7 @@ Recommended workflow:
 
 ```bash
 ./venv/bin/python -m pip install -r requirements-dev.txt
-./venv/bin/python -m pytest
+./venv/bin/python -m pytest -q tests/unit
 ```
 
 ## Environment and local development
@@ -132,7 +132,7 @@ Recommended workflow:
   - `session_writeback` lets you provide hand-authored / session-authored docs from `SESSION_WRITEBACK_DIR` without changing the default provider flow.
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
 - Prefer `tests/manual/` only for intentional live-provider checks.
-- Runtime configuration is centralized in `app/config.py`.
+- Runtime configuration is centralized in `app/common/config.py`.
 - See `docs/REPO_MAP.md` for the current repository map and main call chains.
 - See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
 
@@ -160,3 +160,9 @@ sam机会筛选
 所有go
 所有机会
 ```
+
+## Secrets and local-only files
+
+- Copy `.env.example` to `.env`; do not commit populated `.env` files.
+- Keep Google service-account JSON files under a local-only path such as `secrets/`, then point `GOOGLE_SERVICE_ACCOUNT_FILE` at that absolute path.
+- `tests/manual/` scripts hit live external services and may require real credentials; prefer `tests/unit/` for routine validation.

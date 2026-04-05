@@ -23,7 +23,7 @@ Less-common/manual utilities may live only in their category directories if ther
 - Want scoring / hard-filter logic? Start in `app/rules/` and `app/opportunity/`.
 - Want package assembly / submission artifacts? Start in `app/workflow/`, `app/proposals/`, and `app/proposal_generators/`.
 - Want historical repair jobs? Start in `scripts/backfill/`.
-- Want external exports or syncs? Start in `scripts/integrations/` and `app/google_sheets_sync.py`.
+- Want external exports or syncs? Start in `scripts/integrations/` and `app/integrations/google_sheets_sync.py`.
 
 ## Temp / scratch artifacts
 

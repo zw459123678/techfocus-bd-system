@@ -65,14 +65,14 @@ docker compose up -d db
 ```
 
 Default local settings are aligned with `.env.example` and `docker-compose.yml`.
-Core runtime settings are centralized in `app/config.py`.
+Core runtime settings are centralized in `app/common/config.py`.
 
 ## Tests
 
 Automated regression tests:
 
 ```bash
-./venv/bin/python -m pytest
+./venv/bin/python -m pytest -q tests/unit
 ./venv/bin/python scripts/analysis/validate_docx_stages.py
 ```
 
@@ -90,3 +90,9 @@ See `docs/REPO_MAP.md` for the current repository map and common call chains.
 ## Repo hygiene
 
 Generated downloads, reports, env files, and virtual environments are intentionally ignored by git.
+
+## Secrets hygiene
+
+- Do not put real API keys into tracked docs or committed fixtures.
+- Keep `.env` local-only.
+- Prefer storing Google service-account JSON under `secrets/` or another ignored local directory, then reference it with an absolute `GOOGLE_SERVICE_ACCOUNT_FILE` path.
