@@ -22,6 +22,8 @@ venv/
 downloads/
 outputs/
 logs/
+tmp/
+scratch/
 run_output.log
 out.json
 tmp_*

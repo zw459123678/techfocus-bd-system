@@ -10,7 +10,13 @@ This directory contains operator-facing and maintenance scripts.
 - analysis / investigation: `scripts/analysis/` (`score_with_ai.py`, `analyze_pdf.py`, `query_all.py`)
 - knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)
 
-Compatibility wrappers remain at the top level for common operator commands.
+Compatibility wrappers remain at the top level for common operator commands. They should stay as thin pass-through entrypoints into the categorized modules above.
+
+## Temp / scratch artifacts
+
+- put ad-hoc investigation output under `tmp/`
+- use `scratch/` only for larger manual experiments that should stay grouped but remain untracked
+- avoid dropping `tmp_*`, `out.json`, or `run_output.log` files at repo root
 
 ## Notable script
 

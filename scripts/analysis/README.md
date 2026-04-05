@@ -5,7 +5,7 @@ Exploratory or investigative scripts for PDFs, query inspection, AI scoring expe
 ## Stage validation
 
 `validate_docx_stages.py` runs a deterministic regression check across GO_BID, GO_CAPTURE, WATCH, and GO_INTEL stage routing.
-It stubs document generation inputs, builds the corresponding submission/docx artifacts, and writes a JSON report under `tmp_stage_validation/`.
+It stubs document generation inputs, builds the corresponding submission/docx artifacts, and writes a JSON report under `tmp/tmp_stage_validation/`.
 
 Usage:
 

@@ -151,7 +151,7 @@ def validate_stage_outputs(results: List[Dict]) -> List[str]:
 
 def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Dict:
     repo_root_path = Path(repo_root)
-    validation_root = Path(output_dir) if output_dir else repo_root_path / 'tmp_stage_validation'
+    validation_root = Path(output_dir) if output_dir else repo_root_path / 'tmp' / 'tmp_stage_validation'
     validation_root.mkdir(parents=True, exist_ok=True)
 
     results: List[Dict] = []
