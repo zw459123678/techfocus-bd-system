@@ -1,7 +1,7 @@
 from typing import Dict, Optional
 
-from app.state_machine import can_transition
-from app.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
+from app.workflow.state_machine import can_transition
+from app.workflow.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
 
 
 def derive_workflow_state(classification: Dict, submission_package: Optional[Dict], recommendation: str) -> Dict:

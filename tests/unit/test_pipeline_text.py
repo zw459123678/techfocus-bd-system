@@ -1,4 +1,4 @@
-from app.pipeline_text import clean_html_text, compute_content_hash, extract_contact, normalize_win_probability_value
+from app.pipeline.pipeline_text import clean_html_text, compute_content_hash, extract_contact, normalize_win_probability_value
 
 
 def test_clean_html_text_strips_basic_html_and_entities():

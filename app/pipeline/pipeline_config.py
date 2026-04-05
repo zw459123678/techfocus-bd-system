@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from app.rule_engine import get_core_naics
+from app.rules.rule_engine import get_core_naics
 
 
 HEADERS = {

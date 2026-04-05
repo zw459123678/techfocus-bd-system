@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.opportunity_model import build_opportunity_model, build_snapshot_from_model
+from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
 from app.types import OpportunitySnapshotResult
 
 

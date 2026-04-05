@@ -2,7 +2,7 @@ from pathlib import Path
 
 from docx import Document
 
-from app.proposal_docx import _expand_text_blocks, build_proposal_docx
+from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx
 
 
 def test_expand_text_blocks_cleans_markdown_and_bullets():

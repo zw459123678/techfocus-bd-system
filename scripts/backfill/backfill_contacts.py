@@ -1,7 +1,7 @@
-from app.pipeline_runtime import get_db_conn
-from app.pipeline_config import HEADERS
+from app.pipeline.pipeline_runtime import get_db_conn
+from app.pipeline.pipeline_config import HEADERS
 from app.sam_fetcher import fetch_opportunity_details
-from app.pipeline_text import extract_contact_details, extract_contact_address, extract_contact
+from app.pipeline.pipeline_text import extract_contact_details, extract_contact_address, extract_contact
 
 
 def main(limit: int = 100):

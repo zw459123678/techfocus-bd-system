@@ -1,4 +1,4 @@
-from app.classification_policy import classify_with_policy
+from app.rules.classification_policy import classify_with_policy
 
 
 def test_classify_with_policy_promotes_live_solicitation_go_to_go_bid():

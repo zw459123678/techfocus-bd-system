@@ -1,8 +1,8 @@
 import json
 import os
 
-from app.opportunity_model import update_model_workflow, write_canonical_opportunity_json
-from app.workflow_persistence import derive_workflow_state, persist_workflow_state
+from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
+from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 
 
 def persist_final_opportunity_state(cur, notice_id, opportunity, classification, submission_package, recommendation, content_hash, run_id, existing_workflow_status):

@@ -1,4 +1,4 @@
-from app.opportunity_scoring import score_opportunity_dimensions
+from app.opportunity.opportunity_scoring import score_opportunity_dimensions
 
 
 def test_score_opportunity_dimensions_caps_non_it_named_platform_work():

@@ -1,4 +1,4 @@
-from app.hard_rule_engine import evaluate_hard_rules
+from app.rules.hard_rule_engine import evaluate_hard_rules
 
 
 def test_hard_rules_no_go_for_named_product_procurement():

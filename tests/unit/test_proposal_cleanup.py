@@ -1,4 +1,4 @@
-from app.proposal_cleanup import clean_generated_docs, clean_generated_text, enrich_opportunity_header_fields
+from app.proposals.proposal_cleanup import clean_generated_docs, clean_generated_text, enrich_opportunity_header_fields
 
 
 def test_enrich_opportunity_header_fields_backfills_core_metadata():

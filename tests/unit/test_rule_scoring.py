@@ -1,6 +1,6 @@
 from datetime import date
 
-from app.rule_scoring import apply_base_signals, apply_exclusion_and_timing
+from app.rules.rule_scoring import apply_base_signals, apply_exclusion_and_timing
 
 
 SCORING = {

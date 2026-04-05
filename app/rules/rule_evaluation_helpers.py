@@ -1,6 +1,6 @@
 from typing import Dict, List, Tuple
 
-from app.rule_parsing import keyword_matches
+from app.rules.rule_parsing import keyword_matches
 
 
 CAPTURE_LIKE_NOTICE_TYPES = {

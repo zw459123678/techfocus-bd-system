@@ -1,6 +1,6 @@
-from app.proposal_strategy_router import route_proposal_strategy
+from app.proposals.proposal_strategy_router import route_proposal_strategy
 from app.types import SubmissionPackageResult
-from app.workflow import assemble_submission_package, build_submission_email, run_validation_checks
+from app.workflow.workflow import assemble_submission_package, build_submission_email, run_validation_checks
 
 
 def test_submission_package_result_as_dict_round_trip():

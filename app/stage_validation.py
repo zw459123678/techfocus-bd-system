@@ -5,8 +5,8 @@ from typing import Dict, List, Optional
 
 from docx import Document
 
-import app.pipeline_helpers as pipeline_helpers
-from app.pipeline_helpers import generate_docs_and_package
+import app.pipeline.pipeline_helpers as pipeline_helpers
+from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
 STAGE_VALIDATION_SAMPLES: List[Dict] = [

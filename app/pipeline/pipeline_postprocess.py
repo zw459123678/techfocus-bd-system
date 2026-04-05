@@ -1,4 +1,4 @@
-from app.opportunity_model import update_model_classification, update_model_scoring
+from app.opportunity.opportunity_model import update_model_classification, update_model_scoring
 from app.score_persistence import persist_score
 from app.types import ScoredOpportunity
 

@@ -1,4 +1,4 @@
-from app.rule_parsing import collect_text, extract_deadline, extract_notice_type, keyword_matches
+from app.rules.rule_parsing import collect_text, extract_deadline, extract_notice_type, keyword_matches
 
 
 def test_collect_text_normalizes_and_merges_description_fields():

@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.rule_engine import load_rules
+from app.rules.rule_engine import load_rules
 from app.past_performance_router import select_relevant_experience
 
 

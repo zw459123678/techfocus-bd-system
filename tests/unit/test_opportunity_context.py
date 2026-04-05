@@ -1,4 +1,4 @@
-from app.opportunity_context import build_processing_context
+from app.opportunity.opportunity_context import build_processing_context
 
 
 def test_build_processing_context_returns_expected_shape():

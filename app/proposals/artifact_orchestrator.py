@@ -1,5 +1,5 @@
 from app.go_email_handler import handle_go_email
-from app.opportunity_result import update_run_stats_for_recommendation
+from app.opportunity.opportunity_result import update_run_stats_for_recommendation
 from app.persistence import persist_artifact_files, persist_generated_docs
 
 

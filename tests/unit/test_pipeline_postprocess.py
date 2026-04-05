@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from app.final_state_persistence import write_final_opportunity_json
-from app.pipeline_postprocess import score_and_classify_opportunity
+from app.pipeline.pipeline_postprocess import score_and_classify_opportunity
 
 
 def test_score_and_classify_opportunity_merges_scores_and_builds_reasoning():

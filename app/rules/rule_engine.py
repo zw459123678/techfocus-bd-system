@@ -3,15 +3,15 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from app.rule_evaluation_helpers import (
+from app.rules.rule_evaluation_helpers import (
     CAPTURE_LIKE_NOTICE_TYPES,
     apply_strategic_rules,
     collect_keyword_signals,
     collect_watch_reasons,
     determine_rule_disposition,
 )
-from app.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
-from app.rule_parsing import (
+from app.rules.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
+from app.rules.rule_parsing import (
     _norm,
     collect_text as _collect_text,
     extract_agency as _extract_agency,
@@ -21,7 +21,7 @@ from app.rule_parsing import (
     extract_set_aside as _extract_set_aside,
     keyword_matches as _keyword_matches,
 )
-from app.rule_scoring import apply_base_signals, apply_exclusion_and_timing
+from app.rules.rule_scoring import apply_base_signals, apply_exclusion_and_timing
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')

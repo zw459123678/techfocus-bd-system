@@ -9,7 +9,7 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import psycopg2
-from app.opportunity_model import build_snapshot_from_model
+from app.opportunity.opportunity_model import build_snapshot_from_model
 from app.value_normalizer import normalize_scalar
 
 

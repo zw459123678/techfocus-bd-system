@@ -6,10 +6,10 @@ from typing import Dict, List, Optional, Tuple
 import requests
 
 from app.doc_generator import generate_go_docs, write_generated_docs
-from app.proposal_docx import build_proposal_docx
-from app.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
+from app.proposals.proposal_docx import build_proposal_docx
+from app.proposals.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
 from app.requirement_extractor import extract_requirements
-from app.workflow import assemble_submission_package
+from app.workflow.workflow import assemble_submission_package
 
 
 def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str], List[Dict]]:

@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Dict, Tuple
 
 from app.doc_generator import build_session_writeback_seed
-from app.pipeline_helpers import generate_docs_and_package
-from app.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
+from app.pipeline.pipeline_helpers import generate_docs_and_package
+from app.proposals.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
 from app.session_writeback import load_session_writeback_docs, write_session_writeback_template
 
 

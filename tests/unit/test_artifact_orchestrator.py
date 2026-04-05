@@ -1,4 +1,4 @@
-from app.artifact_orchestrator import create_artifacts_bundle
+from app.proposals.artifact_orchestrator import create_artifacts_bundle
 
 
 class DummyCur:

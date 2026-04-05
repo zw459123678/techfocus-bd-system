@@ -1,7 +1,7 @@
 import os
 from typing import Dict, List, Tuple
 
-from app.package_sections import get_section_manifest, placeholder_for_package, resolve_section_body
+from app.proposals.package_sections import get_section_manifest, placeholder_for_package, resolve_section_body
 
 from docx import Document
 from docx.enum.section import WD_SECTION_START

@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.rule_engine import load_rules
+from app.rules.rule_engine import load_rules
 from app.types import ClassificationResult
 
 

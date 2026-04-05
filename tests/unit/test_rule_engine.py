@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
-from app.rule_engine import evaluate_record
-from app.rule_parsing import extract_notice_type
+from app.rules.rule_engine import evaluate_record
+from app.rules.rule_parsing import extract_notice_type
 
 
 def _iso_date(days_from_now: int) -> str:

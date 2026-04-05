@@ -1,5 +1,5 @@
-from app.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
-from app.rule_engine import load_rules
+from app.rules.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
+from app.rules.rule_engine import load_rules
 
 
 def test_determine_go_type_for_live_solicitation_go():

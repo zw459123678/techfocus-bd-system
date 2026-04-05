@@ -1,4 +1,4 @@
-from app.rule_evaluation_helpers import apply_strategic_rules, collect_keyword_signals, collect_watch_reasons, determine_rule_disposition
+from app.rules.rule_evaluation_helpers import apply_strategic_rules, collect_keyword_signals, collect_watch_reasons, determine_rule_disposition
 
 
 def test_collect_keyword_signals_finds_include_and_exclude_matches():

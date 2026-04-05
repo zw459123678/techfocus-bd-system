@@ -1,4 +1,4 @@
-from app.opportunity_snapshot import build_opportunity_snapshot
+from app.opportunity.opportunity_snapshot import build_opportunity_snapshot
 
 
 def test_build_opportunity_snapshot_returns_expected_shape():
