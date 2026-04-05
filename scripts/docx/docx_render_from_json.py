@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -432,6 +432,6 @@ def render(json_path: str, output_path: str):
 
 if __name__ == '__main__':
     if len(sys.argv) < 3:
-        print('Usage: python scripts/docx_render_from_json.py <input.json> <output.docx>')
+        print('Usage: python scripts/docx/docx_render_from_json.py <input.json> <output.docx>')
         raise SystemExit(1)
     render(sys.argv[1], sys.argv[2])

@@ -14,6 +14,7 @@ def build_opportunity_snapshot(record: Dict, rule_eval: Dict, desc: str, poc_nam
         poc_name,
         poc_email,
         deadline,
+        '',
         posted_date,
         updated_date,
         contract_type,

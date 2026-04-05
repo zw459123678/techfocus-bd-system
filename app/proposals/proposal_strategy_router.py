@@ -66,7 +66,7 @@ def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict
     elif go_type == 'GO_INTEL':
         package_type = 'intel_only' if tier != 'FAST_BID' else 'capture_response'
     elif go_type == 'WATCH':
-        package_type = 'capability_statement' if is_sources_sought_like else 'opportunity_light'
+        package_type = 'opportunity_light'
     elif go_type == 'NO_GO':
         package_type = 'archive_only'
 

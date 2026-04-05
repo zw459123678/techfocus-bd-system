@@ -2,7 +2,7 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -20,6 +20,6 @@ def main(docx_path: str, subject: str, body: str):
 
 if __name__ == '__main__':
     if len(sys.argv) < 4:
-        print('Usage: python scripts/send_custom_docx_email.py <docx_path> <subject> <body>')
+        print('Usage: python scripts/email/send_custom_docx_email.py <docx_path> <subject> <body>')
         raise SystemExit(1)
     main(sys.argv[1], sys.argv[2], sys.argv[3])

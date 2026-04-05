@@ -41,7 +41,16 @@ from app.opportunity.opportunity_model import build_opportunity_model, build_sna
 from app.common.types import ProcessingContextResult
 
 
-def build_processing_context(record: Dict, clean_html_text, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, evaluate_record):
+def build_processing_context(
+    record: Dict,
+    clean_html_text,
+    extract_contact,
+    extract_contact_details=None,
+    extract_contact_address=None,
+    first_nonempty=None,
+    normalize_date=None,
+    evaluate_record=None,
+):
     opp_id = record.get('_id')
     notice_id = record.get('solicitationNumber') or opp_id
 
@@ -71,8 +80,8 @@ def build_processing_context(record: Dict, clean_html_text, extract_contact, ext
         raw_desc = detail_record.get('description', '') or ''
     desc = clean_html_text(raw_desc)
     poc_name, poc_email = extract_contact(record)
-    contact_details = extract_contact_details(record)
-    contact_address = extract_contact_address(record)
+    contact_details = extract_contact_details(record) if callable(extract_contact_details) else []
+    contact_address = extract_contact_address(record) if callable(extract_contact_address) else ''
     
     deadline = normalize_date(first_nonempty(record.get('responseDate'), record.get('responseDeadLine'), record.get('responseDeadline')))
     inactive_date = normalize_date(first_nonempty(record.get('archiveDate')))
