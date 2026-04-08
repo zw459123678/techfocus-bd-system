@@ -64,6 +64,14 @@ def build_processing_context(
             record['typeOfSetAsideDescription'] = detail_set_aside
         if detail_record.get('description') and not record.get('description') and not record.get('descriptions'):
             record['description'] = detail_record.get('description')
+        if detail_record.get('pointOfContact') and not record.get('pointOfContact') and not record.get('pointOfContacts'):
+            record['pointOfContact'] = detail_record.get('pointOfContact')
+        if detail_record.get('pointOfContacts') and not record.get('pointOfContacts') and not record.get('pointOfContact'):
+            record['pointOfContacts'] = detail_record.get('pointOfContacts')
+        if detail_record.get('placeOfPerformance') and not record.get('placeOfPerformance'):
+            record['placeOfPerformance'] = detail_record.get('placeOfPerformance')
+        if detail_record.get('placeOfPerformanceText') and not record.get('placeOfPerformanceText'):
+            record['placeOfPerformanceText'] = detail_record.get('placeOfPerformanceText')
     
     orgs = record.get('organizationHierarchy') or []
     agency = next((o.get('name') for o in orgs if o.get('level') == 1), record.get('department'))

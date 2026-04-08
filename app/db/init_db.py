@@ -75,7 +75,9 @@ def init_db():
             last_email_sent_at TIMESTAMP,
             last_email_hash TEXT,
             last_email_type TEXT,
-            last_recommendation TEXT
+            last_recommendation TEXT,
+            go_first_detected_at TIMESTAMP,
+            go_last_changed_at TIMESTAMP
         )
     ''')
 

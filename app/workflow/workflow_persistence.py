@@ -29,6 +29,11 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
     if not can_transition(existing_workflow_status, workflow_status):
         workflow_status = existing_workflow_status or workflow_status
 
+    cur.execute("SELECT last_recommendation FROM opportunities WHERE notice_id = %s", (notice_id,))
+    existing_row = cur.fetchone() or (None,)
+    previous_recommendation = existing_row[0]
+    is_go_change = previous_recommendation != 'GO' and recommendation == 'GO'
+
     cur.execute(
         '''
         UPDATE opportunities
@@ -41,7 +46,15 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
             effort_level = %s,
             workflow_status = %s,
             proposal_status = %s,
-            submission_status = %s
+            submission_status = %s,
+            go_first_detected_at = CASE
+                WHEN %s = 'GO' THEN COALESCE(go_first_detected_at, CURRENT_TIMESTAMP)
+                ELSE go_first_detected_at
+            END,
+            go_last_changed_at = CASE
+                WHEN %s THEN CURRENT_TIMESTAMP
+                ELSE go_last_changed_at
+            END
         WHERE notice_id = %s
         ''',
         (
@@ -54,6 +67,8 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
             workflow_status,
             derived_state.get('proposal_status', 'not_started'),
             derived_state.get('submission_status', 'not_submitted'),
+            recommendation,
+            is_go_change,
             notice_id,
         )
     )

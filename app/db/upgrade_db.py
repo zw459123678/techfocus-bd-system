@@ -97,6 +97,8 @@ def upgrade_db():
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_hash TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_type TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_recommendation TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS go_first_detected_at TIMESTAMP",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS go_last_changed_at TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS inactive_date DATE",
     ]:
         cur.execute(statement)
