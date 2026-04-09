@@ -37,8 +37,8 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
         '',
         'Executive Summary:',
         f"- GO candidates this run: {run_stats['go_candidates']}",
-        f"- New or upgraded GO: {run_stats['new_goes']}",
-        f"- Materially updated GO: {run_stats['updated_goes']}",
+        f"- New GO first detected: {run_stats['new_goes']}",
+        f"- Material GO updates re-emailed: {run_stats['updated_goes']}",
         f"- Unchanged GO skipped: {run_stats['unchanged_goes']}",
         f'- Rule-WATCH: {len(rule_watches)}',
         f"- NO-GO: {run_stats['no_gos']}",
@@ -47,16 +47,16 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
         '',
         'Recommended action:',
     ]
-    if run_stats['new_goes'] > 0 or run_stats['updated_goes'] > 0:
-        lines.append('- Review newly actionable GO items first; at least one item warranted outbound notification.')
+    if run_stats['new_goes'] > 0:
+        lines.append('- Review newly detected GO items first; at least one item crossed into GO for the first time today.')
     elif run_stats['go_candidates'] > 0:
-        lines.append('- No newly actionable GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.')
+        lines.append('- No first-detected GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.')
     else:
         lines.append('- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.')
     lines.append('')
     lines.append('GO pipeline actions:')
-    lines.append(f"- New/upgraded GO emailed: {run_stats['new_goes']}")
-    lines.append(f"- Materially updated GO emailed: {run_stats['updated_goes']}")
+    lines.append(f"- New GO first detected and emailed: {run_stats['new_goes']}")
+    lines.append(f"- Material GO updates re-emailed: {run_stats['updated_goes']}")
     lines.append(f"- Unchanged GO skipped: {run_stats['unchanged_goes']}")
     lines.append(f"- Total GO emails sent: {run_stats['go_emails_sent']}")
     lines.append('')

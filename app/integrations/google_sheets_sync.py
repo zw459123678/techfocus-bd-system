@@ -207,10 +207,7 @@ def sync_opportunities(limit: int = 5000) -> int:
               AND (opportunities.deadline IS NULL OR opportunities.deadline >= CURRENT_DATE)
               AND (opportunities.inactive_date IS NULL OR opportunities.inactive_date >= CURRENT_DATE)
               AND opportunities.notice_type NOT IN ('award_notice')
-              AND (
-                    opportunities.first_seen_at >= CURRENT_DATE
-                    OR opportunities.go_last_changed_at >= CURRENT_DATE
-              )
+              AND opportunities.go_first_detected_at >= CURRENT_DATE
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )

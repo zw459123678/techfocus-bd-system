@@ -283,8 +283,8 @@ def process_daily():
     
     print("\n--- Summary Report ---")
     print(f"GO candidates this run: {RUN_STATS['go_candidates']}")
-    print(f"New or upgraded GO this run: {RUN_STATS['new_goes']}")
-    print(f"Materially updated GO this run: {RUN_STATS['updated_goes']}")
+    print(f"New GO first detected this run: {RUN_STATS['new_goes']}")
+    print(f"Material GO updates re-emailed this run: {RUN_STATS['updated_goes']}")
     print(f"Unchanged GO skipped this run: {RUN_STATS['unchanged_goes']}")
     if new_goes:
         for title, reason, url in new_goes:
@@ -318,7 +318,7 @@ def process_daily():
     ]
 
     send_summary_email(
-        f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Updated GO: {RUN_STATS['updated_goes']} | GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | GO-INTEL: {classification_counts.get('GO_INTEL', 0)}",
+        f"SAM.gov Daily BD Digest — New GO: {RUN_STATS['new_goes']} | Re-emailed GO updates: {RUN_STATS['updated_goes']} | GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | GO-INTEL: {classification_counts.get('GO_INTEL', 0)}",
         "\n".join(summary_lines),
         summary_attachments,
     )
