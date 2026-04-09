@@ -13,7 +13,7 @@ from app.requirement_extractor import extract_requirements
 from app.workflow.workflow import assemble_submission_package
 
 
-def _requests_get_with_retry(url: str, headers: Dict, verify=False, timeout: int = 60, attempts: int = 3, delay_seconds: int = 2):
+def _requests_get_with_retry(url: str, headers: Dict, verify=True, timeout: int = 60, attempts: int = 3, delay_seconds: int = 2):
     last_error = None
     for attempt in range(1, attempts + 1):
         try:
@@ -27,10 +27,18 @@ def _requests_get_with_retry(url: str, headers: Dict, verify=False, timeout: int
     raise last_error
 
 
+def _requests_get_with_tls_fallback(url: str, headers: Dict, timeout: int = 60, attempts: int = 3, delay_seconds: int = 2):
+    try:
+        return _requests_get_with_retry(url, headers=headers, verify=True, timeout=timeout, attempts=attempts, delay_seconds=delay_seconds)
+    except requests.exceptions.SSLError as first_exc:
+        print(f"TLS-verified fetch failed for {url}: {first_exc}; falling back to verify=False")
+        return _requests_get_with_retry(url, headers=headers, verify=False, timeout=timeout, attempts=attempts, delay_seconds=delay_seconds)
+
+
 def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str], List[Dict]]:
     res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
     try:
-        attach_res = _requests_get_with_retry(res_url, headers=headers, verify=False, timeout=60)
+        attach_res = _requests_get_with_tls_fallback(res_url, headers=headers, timeout=60)
     except requests.exceptions.RequestException:
         return '', [], []
     pdf_text = ''
@@ -55,10 +63,9 @@ def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extrac
             if att.get('mimeType') != '.pdf':
                 continue
             try:
-                pdf_req = _requests_get_with_retry(
+                pdf_req = _requests_get_with_tls_fallback(
                     down_url,
                     headers={'User-Agent': headers['User-Agent'], 'Accept': '*/*'},
-                    verify=False,
                     timeout=120,
                 )
             except requests.exceptions.RequestException:

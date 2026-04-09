@@ -4,7 +4,7 @@ This directory contains operator-facing and maintenance scripts.
 
 ## Categories
 
-- pipeline runners: `scripts/pipeline/` (`run_daily_capture.py`, `generate_report.py`, `sync_sam.py`)
+- pipeline runners: `scripts/pipeline/` (`run_daily_capture.py`, `generate_report.py`)
 - database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `_operator_db.py`)
 - workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
 - analysis / investigation: `scripts/analysis/` (`score_with_ai.py`, `analyze_pdf.py`, `query_all.py`)
@@ -62,6 +62,15 @@ Examples:
 ./venv/bin/python -m scripts.integrations.sync_google_sheet
 ./venv/bin/python -m scripts.backfill.backfill_go_first_detected_at
 ```
+
+## Legacy scripts
+
+The following scripts are retained mainly for historical/debug reference and are not the primary maintained ingestion path:
+
+- `scripts/pipeline/sync_sam.py`
+- `scripts/pipeline/sync_sam_v2.py`
+
+Prefer `scripts.pipeline.run_daily_capture` for the maintained daily workflow.
 
 This avoids import-path drift that can happen with direct `python path/to/file.py` execution.
 

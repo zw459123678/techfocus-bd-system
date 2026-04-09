@@ -18,4 +18,8 @@ fi
 
 export PYTHONWARNINGS="ignore"
 
+echo "[$(date '+%Y-%m-%d %H:%M:%S %z')] Starting daily capture"
+echo "Working directory: $ROOT"
+echo "Python: $PYTHON"
+
 exec "$PYTHON" -m scripts.pipeline.run_daily_capture "$@"

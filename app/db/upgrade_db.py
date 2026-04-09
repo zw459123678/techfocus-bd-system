@@ -1,11 +1,8 @@
-import psycopg2
+from app.pipeline.pipeline_runtime import get_db_conn
 
 
 def upgrade_db():
-    conn = psycopg2.connect(
-        dbname="sam_opportunities", user="techfocus", password="techfocus_pass",
-        host="localhost", port="5432"
-    )
+    conn = get_db_conn(retries=6, retry_delay_seconds=5)
     cur = conn.cursor()
 
     cur.execute('''

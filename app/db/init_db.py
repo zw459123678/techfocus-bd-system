@@ -1,24 +1,11 @@
-import time
-
-import psycopg2
+from app.pipeline.pipeline_runtime import get_db_conn
 
 
 def init_db():
-    for i in range(5):
-        try:
-            conn = psycopg2.connect(
-                dbname="sam_opportunities",
-                user="techfocus",
-                password="techfocus_pass",
-                host="localhost",
-                port="5432"
-            )
-            break
-        except Exception as e:
-            print(f"Waiting for DB... {e}")
-            time.sleep(2)
-    else:
-        print("Failed to connect to database.")
+    try:
+        conn = get_db_conn(retries=5, retry_delay_seconds=2)
+    except Exception as e:
+        print(f"Failed to connect to database: {e}")
         return
 
     cur = conn.cursor()
