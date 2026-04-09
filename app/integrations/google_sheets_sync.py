@@ -1,5 +1,8 @@
 import os
+from datetime import date
 from typing import List, Sequence
+
+from app.go_visibility_policy import can_surface_go_today
 
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
@@ -89,7 +92,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
                 ),
                 ''
             ),
-            COALESCE(opportunities.go_type, ''),
+            COALESCE(opportunities.last_recommendation, opportunities.go_type, ''),
             COALESCE(opportunities.tier, ''),
             COALESCE(opportunities.workflow_json, ''),
             COALESCE(opportunities.workflow_status, ''),
@@ -114,6 +117,27 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
     cur.close()
     conn.close()
     return [[_to_cell(value) for value in row] for row in rows]
+
+
+def _filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:
+    today_str = date.today().isoformat()
+    filtered = []
+    for row in rows:
+        notice_type = row[5]
+        deadline_text = row[9]
+        inactive_date_text = row[10]
+        recommendation = row[13]
+        first_detected_today = True
+        allowed, _reason = can_surface_go_today(
+            notice_type=notice_type,
+            deadline_text=deadline_text,
+            inactive_date_text=inactive_date_text,
+            first_detected_today=first_detected_today,
+            recommendation=recommendation,
+        )
+        if allowed:
+            filtered.append(row)
+    return filtered
 
 
 def _to_cell(value) -> str:
@@ -203,14 +227,12 @@ def sync_opportunities(limit: int = 5000) -> int:
     daily_go_rows = _fetch_rows(
         limit=limit,
         where_sql="""
-            WHERE go_type = 'GO'
-              AND (opportunities.deadline IS NULL OR opportunities.deadline >= CURRENT_DATE)
-              AND (opportunities.inactive_date IS NULL OR opportunities.inactive_date >= CURRENT_DATE)
-              AND opportunities.notice_type NOT IN ('award_notice')
-              AND opportunities.go_first_detected_at >= CURRENT_DATE
+            WHERE opportunities.go_first_detected_at >= CURRENT_DATE
+              AND COALESCE(opportunities.last_recommendation, '') = 'GO'
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
+    daily_go_rows = _filter_daily_go_rows(daily_go_rows)
     daily_go_values = [HEADERS] + daily_go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, daily_go_values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
@@ -218,7 +240,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
     go_rows = _fetch_rows(
         limit=limit,
-        where_sql="WHERE go_type = 'GO'",
+        where_sql="WHERE COALESCE(opportunities.last_recommendation, opportunities.go_type, '') = 'GO'",
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     go_values = [HEADERS] + go_rows

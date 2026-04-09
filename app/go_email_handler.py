@@ -1,4 +1,4 @@
-def handle_go_email(cur, title, opp_id, target_dir, proposal_docx_path, docs, ai_reason, notice_id, content_hash, existing_recommendation, existing_email_hash, run_id, run_stats, decide_go_email_action, send_go_package, persist_run_history, package_type=None):
+def handle_go_email(cur, title, opp_id, target_dir, proposal_docx_path, docs, ai_reason, notice_id, content_hash, existing_recommendation, existing_email_hash, run_id, run_stats, decide_go_email_action, send_go_package, persist_run_history, package_type=None, notice_type=None, deadline_text=None, inactive_date_text=None):
     allowed_package_types = {'full_proposal', 'fast_bid', 'capture_response', 'opportunity_light', 'capability_statement'}
     normalized_package_type = (package_type or '').strip().lower()
     if normalized_package_type not in allowed_package_types:
@@ -10,6 +10,9 @@ def handle_go_email(cur, title, opp_id, target_dir, proposal_docx_path, docs, ai
         existing_recommendation,
         existing_email_hash,
         content_hash,
+        notice_type,
+        deadline_text,
+        inactive_date_text,
     )
     emailed = False
     if should_email:

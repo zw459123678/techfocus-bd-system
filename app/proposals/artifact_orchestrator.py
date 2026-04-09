@@ -124,6 +124,9 @@ def create_artifacts_bundle(
                 send_go_package,
                 persist_run_history,
                 final_package_type,
+                rule_eval.get('notice_type'),
+                deadline,
+                rule_eval.get('inactive_date') or context.get('inactive_date'),
             )
 
     if recommendation != 'GO':
