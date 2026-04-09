@@ -18,4 +18,4 @@ fi
 
 export PYTHONWARNINGS="ignore"
 
-exec "$PYTHON" "$ROOT/scripts/run_daily_capture.py" "$@"
+exec "$PYTHON" -m scripts.pipeline.run_daily_capture "$@"
