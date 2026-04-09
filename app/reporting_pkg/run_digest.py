@@ -29,7 +29,7 @@ def _fetch_rows(get_db_conn_fn, fetcher, label):
         return []
 
 
-def build_run_digest(get_db_conn_fn, run_id, run_stats, rule_watches, query_stats):
+def build_run_digest(get_db_conn_fn, run_id, run_stats, rule_watches, query_stats, visibility_diagnostics=None):
     classification_counts = load_classification_counts(get_db_conn_fn, run_id)
     top_go_rows = _fetch_rows(get_db_conn_fn, fetch_top_go_rows, 'GO opportunities')
     top_watch_rows = _fetch_rows(get_db_conn_fn, fetch_top_watch_rows, 'WATCH opportunities')
@@ -44,6 +44,7 @@ def build_run_digest(get_db_conn_fn, run_id, run_stats, rule_watches, query_stat
         classification_counts=classification_counts,
         model_version='bd_100_v1',
         policy_version='classification_policy_v1',
+        visibility_diagnostics=visibility_diagnostics,
     )
     append_ranked_items(summary_lines, 'Top GO candidates this run (sorted by score):', top_go_rows)
     append_ranked_items(summary_lines, 'Top AI WATCH items to monitor (sorted by score):', top_watch_rows)

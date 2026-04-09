@@ -73,7 +73,7 @@ Automated regression tests:
 
 ```bash
 ./venv/bin/python -m pytest -q tests/unit
-./venv/bin/python scripts/analysis/validate_docx_stages.py
+./venv/bin/python -m scripts.analysis.validate_docx_stages
 ```
 
 Manual live probes:
@@ -85,7 +85,9 @@ Manual live probes:
 ```
 
 Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, `scripts/knowledge/`, `scripts/backfill/`, `scripts/email/`, and `scripts/integrations/`, with top-level wrappers preserved for convenience.
+Prefer module-style invocation (`python -m scripts...`) over direct file execution to avoid import-path drift.
 See `docs/REPO_MAP.md` for the current repository map and common call chains.
+See `docs/GO_VISIBILITY_RULES.md` for the shared GO email / daily-sheet visibility policy.
 
 ## Repo hygiene
 

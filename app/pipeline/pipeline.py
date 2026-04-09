@@ -48,6 +48,7 @@ from app.pipeline.pipeline_runtime import ensure_run_record, ensure_runtime_dirs
 from app.pipeline.pipeline_text import clean_html_text, compute_content_hash, extract_contact, extract_contact_details, extract_contact_address, first_nonempty, normalize_date, normalize_win_probability_value
 from app.reporting_pkg.run_digest import build_run_digest
 from app.integrations.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
+from app.go_visibility_diagnostics import compute_go_visibility_diagnostics
 
 import urllib3
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")
@@ -301,7 +302,8 @@ def process_daily():
     report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
     subprocess.run([sys.executable, "-m", "app.reporting_pkg.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
 
-    summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats)
+    visibility_diagnostics = compute_go_visibility_diagnostics()
+    summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats, visibility_diagnostics)
 
     summary_lines.append("Artifact locations:")
     summary_lines.append(f"- Reports: {RUN_REPORTS_DIR}")

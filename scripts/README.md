@@ -40,11 +40,29 @@ Reads PDF resumes from `knowledges/resume_raw/` and writes structured JSON capab
 Suggested usage:
 
 ```bash
-./venv/bin/python scripts/extract_staff_profiles.py
+./venv/bin/python -m scripts.knowledge.extract_staff_profiles
 ```
 
 Requirements:
 - `.env` with `GEMINI_API_KEY`
 - raw resume PDFs present under `knowledges/resume_raw/`
+
+## Invocation convention
+
+Prefer module-style entrypoints:
+
+```bash
+./venv/bin/python -m scripts.<category>.<script_name>
+```
+
+Examples:
+
+```bash
+./venv/bin/python -m scripts.pipeline.run_daily_capture
+./venv/bin/python -m scripts.integrations.sync_google_sheet
+./venv/bin/python -m scripts.backfill.backfill_go_first_detected_at
+```
+
+This avoids import-path drift that can happen with direct `python path/to/file.py` execution.
 
 Because it processes potentially sensitive staffing material, review outputs before wider use.

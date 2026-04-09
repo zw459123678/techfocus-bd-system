@@ -27,8 +27,9 @@ def _parse_requirements(value):
     }
 
 
-def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classification_counts=None, model_version='bd_100_v1', policy_version='classification_policy_v1'):
+def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classification_counts=None, model_version='bd_100_v1', policy_version='classification_policy_v1', visibility_diagnostics=None):
     classification_counts = classification_counts or {}
+    visibility_diagnostics = visibility_diagnostics or {}
     lines = [
         'SAM.gov Daily BD Digest',
         f'Run ID: {run_id}',
@@ -53,6 +54,15 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
         lines.append('- No first-detected GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.')
     else:
         lines.append('- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.')
+    lines.append('')
+    lines.append('GO visibility diagnostics:')
+    lines.append(f"- First-detected GO rows today: {visibility_diagnostics.get('first_detected_go_total', 0)}")
+    lines.append(f"- Daily-sheet visible GO rows today: {visibility_diagnostics.get('daily_visible_go_total', 0)}")
+    lines.append(f"- Blocked by past deadline: {visibility_diagnostics.get('blocked_deadline_past', 0)}")
+    lines.append(f"- Blocked by past inactive date: {visibility_diagnostics.get('blocked_inactive_date_past', 0)}")
+    lines.append(f"- Blocked by excluded notice type: {visibility_diagnostics.get('blocked_excluded_notice_type', 0)}")
+    lines.append(f"- Blocked by non-GO status: {visibility_diagnostics.get('blocked_not_go', 0)}")
+    lines.append(f"- Blocked by other policy reasons: {visibility_diagnostics.get('blocked_other', 0)}")
     lines.append('')
     lines.append('GO pipeline actions:')
     lines.append(f"- New GO first detected and emailed: {run_stats['new_goes']}")

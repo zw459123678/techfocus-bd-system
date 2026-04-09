@@ -63,12 +63,12 @@ That file controls things like:
 
 ```bash
 ./venv/bin/python -m pip install -r requirements-dev.txt
-./venv/bin/python scripts/init_db.py
-./venv/bin/python scripts/upgrade_db.py
-./venv/bin/python scripts/run_daily_capture.py
-./venv/bin/python scripts/generate_report.py
-./venv/bin/python scripts/email/send_test_email.py
-./venv/bin/python scripts/analysis/validate_docx_stages.py
+./venv/bin/python -m scripts.admin.init_db
+./venv/bin/python -m scripts.admin.upgrade_db
+./venv/bin/python -m scripts.pipeline.run_daily_capture
+./venv/bin/python -m scripts.pipeline.generate_report
+./venv/bin/python -m scripts.email.send_test_email
+./venv/bin/python -m scripts.analysis.validate_docx_stages
 ./venv/bin/python -m pytest -q tests/unit
 ```
 
@@ -150,7 +150,7 @@ GOOGLE_SHEETS_SPREADSHEET_ID=your_spreadsheet_id
 Manual sync:
 
 ```bash
-./venv/bin/python scripts/integrations/sync_google_sheet.py
+./venv/bin/python -m scripts.integrations.sync_google_sheet
 ```
 
 Current default sheet tabs:
@@ -160,6 +160,8 @@ sam机会筛选
 所有go
 所有机会
 ```
+
+See `docs/GO_VISIBILITY_RULES.md` for the shared email + daily-sheet GO visibility policy.
 
 ## Secrets and local-only files
 
