@@ -1,11 +1,5 @@
-import psycopg2
+from scripts._operator_db import get_db_conn
 import json
-
-def get_db_conn():
-    return psycopg2.connect(
-        dbname="sam_opportunities", user="techfocus", password="techfocus_pass",
-        host="localhost", port="5432"
-    )
 
 try:
     conn = get_db_conn()

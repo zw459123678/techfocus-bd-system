@@ -9,10 +9,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-import psycopg2
+from scripts._operator_db import get_db_conn
 
 def main():
-    conn = psycopg2.connect(dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432')
+    conn = get_db_conn()
     cur = conn.cursor()
     cur.execute("SELECT notice_id, source_record_id FROM opportunities WHERE coalesce(trim(agency), '') = '' LIMIT 200")
     rows = cur.fetchall()

@@ -8,7 +8,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-import psycopg2
+from scripts._operator_db import get_db_conn
 from app.opportunity.opportunity_model import build_snapshot_from_model
 from app.common.value_normalizer import normalize_scalar
 
@@ -25,7 +25,7 @@ def fetch_details(source_record_id):
 
 
 def main():
-    conn = psycopg2.connect(dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432')
+    conn = get_db_conn()
     cur = conn.cursor()
     
     cur.execute("""

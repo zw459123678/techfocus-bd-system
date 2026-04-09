@@ -1,3 +1,8 @@
+"""Manual/debug-only helper for one-off attachment download inspection.
+
+Prefer the maintained pipeline flow for production ingestion.
+"""
+
 import requests
 import fitz
 import os
