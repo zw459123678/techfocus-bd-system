@@ -1,4 +1,6 @@
 import os
+import socket
+import time
 from datetime import date
 from typing import List, Sequence
 
@@ -51,6 +53,25 @@ HEADERS = [
 
 def is_enabled() -> bool:
     return bool(GOOGLE_SERVICE_ACCOUNT_FILE and GOOGLE_SHEETS_SPREADSHEET_ID)
+
+
+def _with_retry(label: str, func, attempts: int = 2, delay_seconds: int = 3):
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return func()
+        except socket.timeout as exc:
+            last_error = exc
+        except Exception as exc:
+            message = str(exc).lower()
+            if 'timed out' not in message and 'timeout' not in message and 'temporarily unavailable' not in message:
+                raise
+            last_error = exc
+        if attempt >= attempts:
+            break
+        print(f'Google Sheets {label} timed out ({attempt}/{attempts}); retrying in {delay_seconds}s...')
+        time.sleep(delay_seconds)
+    raise last_error
 
 
 def _build_service():
@@ -156,7 +177,10 @@ def _to_cell(value) -> str:
 
 
 def _ensure_sheet(service, spreadsheet_id: str, title: str):
-    spreadsheet = service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()
+    spreadsheet = _with_retry(
+        f'get sheet metadata for {title}',
+        lambda: service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute(),
+    )
     sheets = spreadsheet.get('sheets', [])
     for sheet in sheets:
         props = sheet.get('properties', {})
@@ -164,7 +188,10 @@ def _ensure_sheet(service, spreadsheet_id: str, title: str):
             return props.get('sheetId')
 
     body = {'requests': [{'addSheet': {'properties': {'title': title}}}]}
-    resp = service.spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body=body).execute()
+    resp = _with_retry(
+        f'create sheet {title}',
+        lambda: service.spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body=body).execute(),
+    )
     replies = resp.get('replies', [])
     if replies:
         return replies[0].get('addSheet', {}).get('properties', {}).get('sheetId')
@@ -173,17 +200,23 @@ def _ensure_sheet(service, spreadsheet_id: str, title: str):
 
 def _write_values(service, spreadsheet_id: str, sheet_name: str, values: Sequence[Sequence[str]]):
     body = {'values': values}
-    service.spreadsheets().values().clear(
-        spreadsheetId=spreadsheet_id,
-        range=f'{sheet_name}!A:AZ',
-        body={},
-    ).execute()
-    service.spreadsheets().values().update(
-        spreadsheetId=spreadsheet_id,
-        range=f'{sheet_name}!A1',
-        valueInputOption='RAW',
-        body=body,
-    ).execute()
+    _with_retry(
+        f'clear values for {sheet_name}',
+        lambda: service.spreadsheets().values().clear(
+            spreadsheetId=spreadsheet_id,
+            range=f'{sheet_name}!A:AZ',
+            body={},
+        ).execute(),
+    )
+    _with_retry(
+        f'update values for {sheet_name}',
+        lambda: service.spreadsheets().values().update(
+            spreadsheetId=spreadsheet_id,
+            range=f'{sheet_name}!A1',
+            valueInputOption='RAW',
+            body=body,
+        ).execute(),
+    )
 
 
 def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int):
@@ -214,10 +247,13 @@ def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int
             }
         },
     ]
-    service.spreadsheets().batchUpdate(
-        spreadsheetId=spreadsheet_id,
-        body={'requests': requests},
-    ).execute()
+    _with_retry(
+        f'format sheet {sheet_id}',
+        lambda: service.spreadsheets().batchUpdate(
+            spreadsheetId=spreadsheet_id,
+            body={'requests': requests},
+        ).execute(),
+    )
 
 
 def sync_opportunities(limit: int = 5000) -> int:
