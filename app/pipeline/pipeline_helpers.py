@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import time
 from typing import Dict, List, Optional, Tuple
 
 import requests
@@ -12,9 +13,26 @@ from app.requirement_extractor import extract_requirements
 from app.workflow.workflow import assemble_submission_package
 
 
+def _requests_get_with_retry(url: str, headers: Dict, verify=False, timeout: int = 60, attempts: int = 3, delay_seconds: int = 2):
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return requests.get(url, headers=headers, verify=verify, timeout=timeout)
+        except requests.exceptions.RequestException as exc:
+            last_error = exc
+            if attempt >= attempts:
+                break
+            print(f"Attachment fetch failed ({attempt}/{attempts}) for {url}: {exc}; retrying in {delay_seconds}s...")
+            time.sleep(delay_seconds)
+    raise last_error
+
+
 def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extract_pdf_text_func) -> Tuple[str, List[str], List[Dict]]:
     res_url = f"https://sam.gov/api/prod/opps/v3/opportunities/{opp_id}/resources"
-    attach_res = requests.get(res_url, headers=headers, verify=False)
+    try:
+        attach_res = _requests_get_with_retry(res_url, headers=headers, verify=False, timeout=60)
+    except requests.exceptions.RequestException:
+        return '', [], []
     pdf_text = ''
     downloaded_files: List[str] = []
     attachments: List[Dict] = []
@@ -36,7 +54,15 @@ def fetch_attachment_text(opp_id: str, headers: Dict, downloads_dir: str, extrac
             })
             if att.get('mimeType') != '.pdf':
                 continue
-            pdf_req = requests.get(down_url, headers={'User-Agent': headers['User-Agent'], 'Accept': '*/*'}, verify=False)
+            try:
+                pdf_req = _requests_get_with_retry(
+                    down_url,
+                    headers={'User-Agent': headers['User-Agent'], 'Accept': '*/*'},
+                    verify=False,
+                    timeout=120,
+                )
+            except requests.exceptions.RequestException:
+                continue
             if pdf_req.status_code == 200:
                 path = os.path.join(downloads_dir, f"{opp_id}_{name}")
                 with open(path, 'wb') as f:

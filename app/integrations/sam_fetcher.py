@@ -1,6 +1,21 @@
+import time
 from urllib.parse import quote_plus
 
 import requests
+
+
+def _requests_get_with_retry(url, headers, timeout=60, attempts=3, delay_seconds=2):
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return requests.get(url, headers=headers, timeout=timeout)
+        except requests.exceptions.RequestException as exc:
+            last_error = exc
+            if attempt >= attempts:
+                break
+            print(f'SAM fetch failed ({attempt}/{attempts}) for {url}: {exc}; retrying in {delay_seconds}s...')
+            time.sleep(delay_seconds)
+    raise last_error
 
 
 def fetch_opportunity_details(headers, opp_id, timeout=60):
@@ -8,8 +23,8 @@ def fetch_opportunity_details(headers, opp_id, timeout=60):
         return None
     url = f'https://sam.gov/api/prod/opps/v2/opportunities/{opp_id}'
     try:
-        res = requests.get(url, headers=headers, timeout=timeout)
-    except Exception:
+        res = _requests_get_with_retry(url, headers=headers, timeout=timeout)
+    except requests.exceptions.RequestException:
         return None
     if res.status_code != 200:
         return None
@@ -37,8 +52,8 @@ def fetch_query_matrix_results(headers, target_naics, query_bundles, set_aside_v
 
             print(f'Querying bundle [{bundle_name}] variant [{variant_label}] ...')
             try:
-                res = requests.get(url, headers=headers, timeout=60)
-            except Exception as e:
+                res = _requests_get_with_retry(url, headers=headers, timeout=60)
+            except requests.exceptions.RequestException as e:
                 print(f'Query failed for bundle [{bundle_name}] variant [{variant_label}]: {e}')
                 query_stats.append((bundle_name, variant_label, 0, 0))
                 continue

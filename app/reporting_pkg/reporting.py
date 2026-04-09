@@ -1,10 +1,10 @@
 import json
 import os
 
-import psycopg2
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
+from app.pipeline.pipeline_runtime import get_db_conn
 from app.reporting_pkg.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
 
 
@@ -57,7 +57,7 @@ def format_win_probability(label, value):
 
 
 def main():
-    conn = psycopg2.connect(dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432')
+    conn = get_db_conn(retries=6, retry_delay_seconds=5)
     cur = conn.cursor()
     rows = fetch_opportunity_rows(cur)
 

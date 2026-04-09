@@ -1,17 +1,15 @@
 import os
 import sys
 
-import psycopg2
-
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
+from app.pipeline.pipeline_runtime import get_db_conn as runtime_get_db_conn
+
 
 def get_db_conn():
-    return psycopg2.connect(
-        dbname='sam_opportunities', user='techfocus', password='techfocus_pass', host='localhost', port='5432'
-    )
+    return runtime_get_db_conn(retries=6, retry_delay_seconds=5)
 
 
 def add_user_action(cur, notice_id: str, action: str, owner: str, notes: str = ''):
