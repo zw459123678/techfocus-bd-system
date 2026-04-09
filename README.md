@@ -162,6 +162,7 @@ sam机会筛选
 ```
 
 See `docs/GO_VISIBILITY_RULES.md` for the shared email + daily-sheet GO visibility policy.
+See `docs/GO_OPERATOR_CHEATSHEET.md` for the short operator-facing summary.
 
 ## Secrets and local-only files
 
