@@ -3,6 +3,20 @@ from app.opportunity.opportunity_result import update_run_stats_for_recommendati
 from app.persistence import persist_artifact_files, persist_generated_docs
 
 
+def _is_fail_open_artifact_error(exc) -> bool:
+    message = str(exc).lower()
+    return any(token in message for token in [
+        'resourceexhausted',
+        'quota exceeded',
+        'exceeded your current quota',
+        'generate_requests_per_model_per_day',
+        '429',
+        'throttled',
+        'rate limit',
+        'rate-limits',
+    ])
+
+
 def create_artifacts_bundle(
     cur,
     context,
@@ -76,58 +90,64 @@ def create_artifacts_bundle(
     is_material_go_update = False
 
     if recommendation in {'GO', 'WATCH'}:
-        docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
-            repo_root,
-            target_dir,
-            notice_id,
-            title,
-            agency,
-            r.get('subTier'),
-            office,
-            rule_eval.get('naics_code', ''),
-            rule_eval.get('set_aside', ''),
-            deadline,
-            f"https://sam.gov/opp/{opp_id}/view",
-            desc,
-            classification,
-            recommendation,
-            score,
-            ai_reason,
-            suggested_next_step,
-            requirements,
-            folder_name,
-        )
-        final_package_type = (submission_package or {}).get('package_type')
-        persist_generated_docs(cur, notice_id, written_docs)
-        persist_artifact_files(cur, notice_id, [
-            submission_package.get('metadata_path'),
-            submission_package.get('checklist_path'),
-            submission_package.get('manifest_path'),
-        ])
-
-        if recommendation == 'GO':
-            is_new_or_upgraded_go, is_material_go_update = handle_go_email(
-                cur,
-                title,
-                opp_id,
+        try:
+            docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
+                repo_root,
                 target_dir,
-                proposal_docx_path,
-                docs,
-                ai_reason,
                 notice_id,
-                content_hash,
-                existing_recommendation,
-                existing_email_hash,
-                run_id,
-                run_stats,
-                decide_go_email_action,
-                send_go_package,
-                persist_run_history,
-                final_package_type,
-                rule_eval.get('notice_type'),
+                title,
+                agency,
+                r.get('subTier'),
+                office,
+                rule_eval.get('naics_code', ''),
+                rule_eval.get('set_aside', ''),
                 deadline,
-                rule_eval.get('inactive_date') or context.get('inactive_date'),
+                f"https://sam.gov/opp/{opp_id}/view",
+                desc,
+                classification,
+                recommendation,
+                score,
+                ai_reason,
+                suggested_next_step,
+                requirements,
+                folder_name,
             )
+            final_package_type = (submission_package or {}).get('package_type')
+            persist_generated_docs(cur, notice_id, written_docs)
+            persist_artifact_files(cur, notice_id, [
+                submission_package.get('metadata_path'),
+                submission_package.get('checklist_path'),
+                submission_package.get('manifest_path'),
+            ])
+
+            if recommendation == 'GO':
+                is_new_or_upgraded_go, is_material_go_update = handle_go_email(
+                    cur,
+                    title,
+                    opp_id,
+                    target_dir,
+                    proposal_docx_path,
+                    docs,
+                    ai_reason,
+                    notice_id,
+                    content_hash,
+                    existing_recommendation,
+                    existing_email_hash,
+                    run_id,
+                    run_stats,
+                    decide_go_email_action,
+                    send_go_package,
+                    persist_run_history,
+                    final_package_type,
+                    rule_eval.get('notice_type'),
+                    deadline,
+                    rule_eval.get('inactive_date') or context.get('inactive_date'),
+                )
+        except Exception as exc:
+            if not _is_fail_open_artifact_error(exc):
+                raise
+            print(f'Artifact generation skipped for {notice_id} due to fail-open AI/artifact error: {exc}')
+            persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'artifact-generation-skipped')
 
     if recommendation != 'GO':
         persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'no-go-or-watch')
