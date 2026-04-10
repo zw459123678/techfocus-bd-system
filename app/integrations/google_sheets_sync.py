@@ -34,6 +34,7 @@ HEADERS = [
     'inactive_date',
     'score',
     'score_detail',
+    'reason',
     'go_type',
     'tier',
     'package_type',
@@ -113,6 +114,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
                 ),
                 ''
             ),
+            COALESCE(scores.reason, ''),
             COALESCE(opportunities.last_recommendation, opportunities.go_type, ''),
             COALESCE(opportunities.tier, ''),
             COALESCE(opportunities.workflow_json, ''),
