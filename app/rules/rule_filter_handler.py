@@ -19,13 +19,15 @@ def handle_rule_filtered(cur, context, record, run_id, run_stats, compute_conten
         'query_set_aside_variant': record.get('_query_set_aside_variant', []),
     })
     recommendation = 'WATCH' if disposition == 'watch' else 'NO-GO'
+    combined_reason = '; '.join(rule_eval.get('reasons', []))
+
     persist_rule_filtered_result(cur, notice_id, content_hash, recommendation, run_id)
 
     if disposition == 'watch':
         run_stats['watches'] += 1
-        print(f"Rule-watch: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
-        return ('RULE_WATCH', title, '; '.join(rule_eval.get('reasons', [])), f'https://sam.gov/opp/{opp_id}/view')
+        print(f"Rule-watch: {title} :: {combined_reason}")
+        return ('RULE_WATCH', title, combined_reason, f'https://sam.gov/opp/{opp_id}/view')
 
     run_stats['no_gos'] += 1
-    print(f"Rule-rejected: {title} :: {'; '.join(rule_eval.get('reasons', []))}")
+    print(f"Rule-rejected: {title} :: {combined_reason}")
     return None

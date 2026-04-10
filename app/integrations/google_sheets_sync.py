@@ -130,7 +130,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
             COALESCE(opportunities.poc2_phone, ''),
             COALESCE(opportunities.last_processed_at::text, '')
         FROM opportunities
-        LEFT JOIN opportunity_scores scores ON scores.notice_id = opportunities.notice_id
+        JOIN opportunity_scores scores ON scores.notice_id = opportunities.notice_id
         {where_sql}
         {order_sql or 'ORDER BY opportunities.last_processed_at DESC NULLS LAST, opportunities.created_at DESC NULLS LAST'}
         LIMIT %s
@@ -149,7 +149,7 @@ def _filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:
         notice_type = row[5]
         deadline_text = row[9]
         inactive_date_text = row[10]
-        recommendation = row[13]
+        recommendation = row[14]
         first_detected_today = True
         allowed, _reason = can_surface_go_today(
             notice_type=notice_type,
@@ -267,6 +267,7 @@ def sync_opportunities(limit: int = 5000) -> int:
         where_sql="""
             WHERE opportunities.go_first_detected_at >= CURRENT_DATE
               AND COALESCE(opportunities.last_recommendation, '') = 'GO'
+              AND COALESCE(scores.total_score, 0) > 0
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
@@ -278,7 +279,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
     go_rows = _fetch_rows(
         limit=limit,
-        where_sql="WHERE COALESCE(opportunities.last_recommendation, opportunities.go_type, '') = 'GO'",
+        where_sql="WHERE COALESCE(opportunities.last_recommendation, opportunities.go_type, '') = 'GO' AND COALESCE(scores.total_score, 0) > 0",
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     go_values = [HEADERS] + go_rows
@@ -286,7 +287,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_go_sheet_id, len(HEADERS))
 
     all_opportunities_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME)
-    rows = _fetch_rows(limit=limit)
+    rows = _fetch_rows(limit=limit, where_sql="WHERE COALESCE(scores.total_score, 0) > 0")
     values = [HEADERS] + rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME, values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_opportunities_sheet_id, len(HEADERS))
