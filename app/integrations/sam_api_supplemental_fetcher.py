@@ -19,10 +19,10 @@ DEFAULT_USER_AGENT = (
 
 SUPPLEMENTAL_ENABLED = os.getenv('SAM_SUPPLEMENTAL_ENABLED', 'true').strip().lower() in {'1', 'true', 'yes', 'on'}
 SUPPLEMENTAL_API_KEY = os.getenv('SAM_API_KEY', '').strip()
-SUPPLEMENTAL_TIMEOUT = int(os.getenv('SAM_SUPPLEMENTAL_TIMEOUT_SECONDS', '30') or '30')
+SUPPLEMENTAL_TIMEOUT = int(os.getenv('SAM_SUPPLEMENTAL_TIMEOUT_SECONDS', '10') or '10')
 SUPPLEMENTAL_PAGE_SIZE = min(int(os.getenv('SAM_SUPPLEMENTAL_PAGE_SIZE', '1000') or '1000'), 1000)
 SUPPLEMENTAL_MAX_PAGES = max(int(os.getenv('SAM_SUPPLEMENTAL_MAX_PAGES', '2') or '2'), 1)
-SUPPLEMENTAL_MAX_WORKERS = max(int(os.getenv('SAM_SUPPLEMENTAL_MAX_WORKERS', str(min(4, max(1, PIPELINE_MAX_WORKERS)))) or '4'), 1)
+SUPPLEMENTAL_MAX_WORKERS = max(int(os.getenv('SAM_SUPPLEMENTAL_MAX_WORKERS', '1') or '1'), 1)
 SUPPLEMENTAL_BASE_DELAY = float(os.getenv('SAM_SUPPLEMENTAL_BASE_DELAY_SECONDS', '1.2') or '1.2')
 SUPPLEMENTAL_POSTED_FROM = os.getenv('SAM_SUPPLEMENTAL_POSTED_FROM', '2026-01-01').strip()
 SUPPLEMENTAL_POSTED_TO = os.getenv('SAM_SUPPLEMENTAL_POSTED_TO', '').strip()
@@ -35,6 +35,7 @@ SUPPLEMENTAL_KEYWORDS = [
         'artificial intelligence,data analytics,data engineering,cloud,software development,systems integration,cybersecurity,zero trust,vulnerability assessment,digital modernization,platform engineering,devsecops,systems engineering,mission support,mission software,it support services,help desk,enterprise it,network operations,infrastructure support,service desk,grc,rmf,ato,automation,business intelligence,program management support,pmo support,technical writing'
     ).split(',') if v.strip()
 ]
+SUPPLEMENTAL_MAX_COMBOS = max(int(os.getenv('SAM_SUPPLEMENTAL_MAX_COMBOS', '4') or '4'), 1)
 
 
 def is_enabled() -> bool:
@@ -149,17 +150,24 @@ def _send_request(params: Dict[str, object], attempts: int = 3) -> Dict:
             if response.status_code == 429:
                 retry_after = _parse_retry_after_header(response.headers.get('Retry-After', ''))
                 body = response.text[:500]
-                if attempt >= attempts:
-                    raise RuntimeError(f'SAM supplemental fetch hit 429: wait={retry_after}s body={body}')
-                print(f'SAM supplemental fetch hit 429; waiting {retry_after}s before retry {attempt}/{attempts} ...')
-                time.sleep(retry_after)
-                continue
+                print(f'SAM supplemental fetch hit 429 quota/limit; skipping supplemental request immediately. retry_after={retry_after}s body={body}')
+                return {}
             if response.status_code >= 400:
                 body = response.text[:500]
                 raise RuntimeError(f'SAM supplemental fetch failed with {response.status_code}: {body}')
             return _safe_json(response)
         except Exception as exc:
             last_error = exc
+            message = str(exc).lower()
+            if '429' in message or 'quota' in message or 'throttled' in message:
+                print(f'SAM supplemental fetch got throttled; skipping supplemental request immediately: {exc}')
+                return {}
+            if isinstance(exc, requests.exceptions.Timeout):
+                print(f'SAM supplemental fetch timed out; skipping supplemental request immediately: {exc}')
+                return {}
+            if isinstance(exc, requests.exceptions.ConnectionError):
+                print(f'SAM supplemental fetch connection error; skipping supplemental request immediately: {exc}')
+                return {}
             if attempt >= attempts:
                 break
             backoff = min(2 ** attempt, 15)
@@ -286,6 +294,7 @@ def fetch_supplemental_results() -> Tuple[List[Dict], List[Tuple[str, str, int, 
     for keyword in keywords:
         for set_aside in set_asides:
             combos.append((keyword, set_aside))
+    combos = combos[:SUPPLEMENTAL_MAX_COMBOS]
 
     unique_results: Dict[str, Dict] = {}
     all_stats: List[Tuple[str, str, int, int]] = []
