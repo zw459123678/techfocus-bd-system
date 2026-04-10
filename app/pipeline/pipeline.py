@@ -19,6 +19,7 @@ from app.rules.classification_policy import classify_with_policy
 from app.pipeline.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.integrations.sam_fetcher import fetch_query_matrix_results
 from app.integrations.sam_fetcher import fetch_opportunity_details
+from app.integrations.sam_api_supplemental_fetcher import fetch_supplemental_results, is_enabled as supplemental_fetch_enabled
 from app.email_policy import decide_go_email_action
 from app.workflow.workflow_persistence import persist_rule_filtered_result
 from app.pipeline.pipeline_helpers import (
@@ -260,10 +261,56 @@ def process_daily():
         SET_ASIDE_VARIANTS,
         RESULTS_PER_QUERY,
     )
-    ensure_run_record(get_db_conn, RUN_ID, len(raw_results), len(results))
+
+    supplemental_results = []
+    supplemental_stats = []
+    if supplemental_fetch_enabled():
+        try:
+            supplemental_results, supplemental_stats = fetch_supplemental_results()
+            print(f"Fetched {len(supplemental_results)} supplemental SAM API opportunities.")
+        except Exception as e:
+            print(f"Supplemental SAM API fetch failed: {e}")
+    else:
+        print("Supplemental SAM API fetch disabled or missing SAM_API_KEY.")
+
+    merged_results = {}
+    for record in results:
+        opp_id = record.get('_id') or record.get('solicitationNumber')
+        if opp_id:
+            merged_results[opp_id] = record
+
+    supplemental_new = 0
+    for record in supplemental_results:
+        opp_id = record.get('_id') or record.get('solicitationNumber')
+        if not opp_id:
+            continue
+        existing = merged_results.get(opp_id)
+        if not existing:
+            merged_results[opp_id] = record
+            supplemental_new += 1
+            continue
+        for field in ('_query_bundle', '_query_set_aside_variant'):
+            existing.setdefault(field, [])
+            for value in record.get(field, []):
+                if value not in existing[field]:
+                    existing[field].append(value)
+        if not existing.get('_detail_record') and record.get('_detail_record'):
+            existing['_detail_record'] = record.get('_detail_record')
+        if not existing.get('description') and record.get('description'):
+            existing['description'] = record.get('description')
+        for key in ('typeOfSetAsideDescription', 'setAsideCode', 'publishDate', 'postedDate', 'responseDate', 'responseDeadline', 'responseDeadLine', 'archiveDate', 'noticeType', 'type', 'fullParentPathName', 'department', 'office', 'naicsCode', 'naics', 'uiLink', 'placeOfPerformance', 'placeOfPerformanceText'):
+            if not existing.get(key) and record.get(key):
+                existing[key] = record.get(key)
+
+    results = list(merged_results.values())
+    query_stats = list(query_stats) + [('supplemental_total', 'all', len(supplemental_results), supplemental_new)] + list(supplemental_stats)
+
+    ensure_run_record(get_db_conn, RUN_ID, len(raw_results) + len(supplemental_results), len(results))
     print(f"Run ID: {RUN_ID}")
-    print(f"Fetched {len(raw_results)} raw opportunities across query matrix.")
-    print(f"Unique opportunities after dedupe: {len(results)}")
+    print(f"Fetched {len(raw_results)} raw opportunities across primary query matrix.")
+    print(f"Fetched {len(supplemental_results)} raw opportunities across supplemental API fetch.")
+    print(f"Supplemental unique adds after merge: {supplemental_new}")
+    print(f"Unique opportunities after merged dedupe: {len(results)}")
     
     ensure_runtime_dirs(DOWNLOADS_DIR, RUN_DOWNLOADS_DIR, RUN_REPORTS_DIR)
     
