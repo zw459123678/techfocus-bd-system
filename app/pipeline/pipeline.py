@@ -344,10 +344,7 @@ def process_daily():
         for title, reason, url in rule_watches[:10]:
             print(f"- {title}\n  URL: {url}\n  Rule Watch Reason: {reason}")
 
-    print("\nGenerating final report files...")
-    report_env = os.environ.copy()
-    report_env['REPORTS_DIR'] = RUN_REPORTS_DIR
-    subprocess.run([sys.executable, "-m", "app.reporting_pkg.reporting"], cwd=REPO_ROOT, env=report_env, check=False)
+    print("\nSkipping final report file generation (temporarily disabled).")
 
     visibility_diagnostics = compute_go_visibility_diagnostics()
     summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats, visibility_diagnostics)
