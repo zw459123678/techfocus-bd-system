@@ -68,12 +68,31 @@ def _openai_generate(prompt: str, json_mode: bool = False) -> str:
     return ((data.get('choices') or [{}])[0].get('message') or {}).get('content', '').strip()
 
 
+def _is_retryable_gemini_quota_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return any(token in message for token in [
+        'quota exceeded',
+        'resourceexhausted',
+        '429',
+        'rate limit',
+        'rate-limits',
+        'generate_requests_per_model_per_day',
+        'retry in',
+    ])
+
+
 def generate_text(prompt: str, provider: Optional[str] = None) -> str:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
     if active_provider == 'openai':
         return _openai_generate(prompt, json_mode=False)
     if active_provider == 'gemini':
-        return _gemini_generate(prompt)
+        try:
+            return _gemini_generate(prompt)
+        except Exception as exc:
+            if OPENAI_API_KEY and _is_retryable_gemini_quota_error(exc):
+                print(f'Gemini unavailable ({exc}); falling back to OpenAI for text generation.')
+                return _openai_generate(prompt, json_mode=False)
+            raise
     raise ValueError(f'Unsupported AI provider: {active_provider}')
 
 
@@ -82,7 +101,14 @@ def generate_json(prompt: str, provider: Optional[str] = None) -> Dict[str, Any]
     if active_provider == 'openai':
         text = _openai_generate(prompt, json_mode=True)
     elif active_provider == 'gemini':
-        text = _gemini_generate(prompt)
+        try:
+            text = _gemini_generate(prompt)
+        except Exception as exc:
+            if OPENAI_API_KEY and _is_retryable_gemini_quota_error(exc):
+                print(f'Gemini unavailable ({exc}); falling back to OpenAI for JSON generation.')
+                text = _openai_generate(prompt, json_mode=True)
+            else:
+                raise
     else:
         raise ValueError(f'Unsupported AI provider: {active_provider}')
     return json.loads(_strip_code_fence(text))

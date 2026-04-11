@@ -100,6 +100,24 @@ RPA_SOLICITATION_TERMS = [
     'robotic process automation', 'rpa bot', 'bot development', 'bot delivery'
 ]
 
+IT_SERVICE_OVERRIDE_TERMS = [
+    'it support services',
+    'technology transformation',
+    'cloud applications',
+    'custom development',
+    'data services',
+    'cybersecurity',
+    'zero trust',
+    'systems/software engineering',
+    'software engineering',
+    'operations & maintenance',
+    'development, modernization, and enhancement',
+    'integration and deployment',
+    'end user support',
+    'network support',
+    'service desk',
+]
+
 ONSITE_PERCENT_RE = re.compile(r'\b(\d{1,3})\s*%\s*(?:remote\s*/\s*)?onsite\b|\bonsite\s*(\d{1,3})\s*%')
 
 
@@ -175,9 +193,14 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requi
         flags['notice_stage_flags'].extend(sorted(set(timing_hits))[:6])
         watch_reasons.append('Capture-shaping milestones present; timing must be assessed carefully')
 
+    it_service_override_hits = _match_terms(combined_text, IT_SERVICE_OVERRIDE_TERMS)
+
     for label, terms in NON_IT_FIELD_TERMS.items():
         matched = _match_terms(combined_text, terms)
         if matched:
+            if label == 'medical_clinical' and it_service_override_hits:
+                watch_reasons.append('Medical/clinical keywords present, but overridden by strong primary IT services / transformation scope')
+                continue
             flags['non_it_work_type'].append({'label': label, 'terms': matched[:5]})
 
     product_hits = _match_terms(combined_text, PRODUCT_PROCUREMENT_TERMS)

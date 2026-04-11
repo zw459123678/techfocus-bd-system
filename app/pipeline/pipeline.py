@@ -166,7 +166,7 @@ def process_single_opportunity(r):
         hard_eval = evaluate_hard_rules(r, rule_eval, requirements)
 
         # Step 4: Score with AI
-        score = score_opportunity(title, desc, pdf_text, {
+        score_context = {
             'rule_score': rule_eval.get('rule_score', 0),
             'score_breakdown': rule_eval.get('score_breakdown', {}),
             'notice_type': rule_eval.get('notice_type'),
@@ -176,7 +176,12 @@ def process_single_opportunity(r):
             'hard_disposition': hard_eval.get('hard_disposition'),
             'hard_reasons': hard_eval.get('hard_reasons', []),
             'requirements': requirements,
-        })
+        }
+        score = score_opportunity(title, desc, pdf_text, score_context)
+        if title == 'HUD Technology Transformation Next Generation Program':
+            print(f"HUD DEBUG score_context: {score_context}")
+            print(f"HUD DEBUG score_opportunity output: {score}")
+            print(f"HUD DEBUG requirements: {requirements}")
         
         result = None
         if score:
@@ -198,6 +203,10 @@ def process_single_opportunity(r):
             opportunity = scored['opportunity']
             recommendation = scored['recommendation']
             classification = scored['classification']
+            if title == 'HUD Technology Transformation Next Generation Program':
+                print(f"HUD DEBUG scored recommendation: {recommendation}")
+                print(f"HUD DEBUG scored classification: {classification}")
+                print(f"HUD DEBUG merged score: {scored['score']}")
 
             persist_scored_opportunity(cur, notice_id, rule_eval, scored)
             conn.commit()
@@ -345,6 +354,7 @@ def process_daily():
             print(f"- {title}\n  URL: {url}\n  Rule Watch Reason: {reason}")
 
     print("\nSkipping final report file generation (temporarily disabled).")
+    print("Report files attached to summary email may be stale until final report generation is re-enabled.")
 
     visibility_diagnostics = compute_go_visibility_diagnostics()
     summary_lines, classification_counts = build_run_digest(get_db_conn, RUN_ID, RUN_STATS, rule_watches, query_stats, visibility_diagnostics)
@@ -372,7 +382,7 @@ def process_daily():
     if google_sheets_sync_enabled():
         try:
             synced_count = sync_opportunities()
-            print(f"Google Sheets sync complete: {synced_count} rows updated.")
+            print(f"Google Sheets sync complete: {synced_count} rows updated to spreadsheet {os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip(chr(34))} tabs [sam机会筛选, 所有go, 所有机会].")
         except Exception as e:
             print(f"Google Sheets sync failed: {e}")
     else:

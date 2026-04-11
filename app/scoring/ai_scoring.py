@@ -15,6 +15,45 @@ warnings.filterwarnings(
 from app.integrations.ai_client import generate_json
 
 
+HIGH_FIT_TERMS = [
+    'technology transformation',
+    'digital transformation',
+    'digital modernization',
+    'modernization',
+    'next generation',
+    'transformation program',
+    'technology transformation next generation',
+    'enterprise it',
+    'hrsm',
+    'human resource service management',
+    'solution',
+    'platform',
+    'analytics',
+    'software',
+    'automation',
+    'data platform',
+    'data management',
+]
+
+NEGATIVE_NON_IT_TERMS = [
+    'construction',
+    'hvac',
+    'plumbing',
+    'roofing',
+    'facility renovation',
+    'radiological',
+    'medical supplies',
+    'hardware procurement',
+    'equipment purchase',
+    'camera installation',
+    'access control installation',
+]
+
+NAMED_PLATFORM_TERMS = [
+    'uipath', 'medialab', 'archibus', 'planon', 'fm:systems', 'servicenow', 'salesforce', 'oracle', 'workday'
+]
+
+
 PROMPT_TEMPLATE = """You are a senior federal BD / capture manager for an IT services GovCon.
 
 Company sweet spot:
@@ -82,6 +121,121 @@ def _normalize_response(payload):
     return payload
 
 
+def _fallback_score(title, description, pdf_text, rule_context=None):
+    rule_context = rule_context or {}
+    title_text = (title or '').lower()
+    description_text = (description or '').lower()
+    pdf_text_lower = (pdf_text or '').lower()
+    text = ' '.join([title_text, description_text, pdf_text_lower]).lower()
+    matched_keywords = rule_context.get('matched_keywords', []) or []
+    notice_type = str(rule_context.get('notice_type', '') or '').lower()
+    past_due = bool(rule_context.get('is_past_due'))
+    hard_disposition = str(rule_context.get('hard_disposition', '') or '').upper().strip()
+
+    has_high_fit = any(term in text for term in HIGH_FIT_TERMS)
+    has_high_fit_title = any(term in title_text for term in HIGH_FIT_TERMS)
+    hard_no_go = hard_disposition == 'NO_GO'
+    past_due_solicitation = past_due and notice_type == 'solicitation'
+    negative_non_it_hits = [term for term in NEGATIVE_NON_IT_TERMS if term in text]
+    has_non_it = bool(negative_non_it_hits)
+    has_named_platform = any(term in text for term in NAMED_PLATFORM_TERMS)
+    strong_it_primary_scope = sum(1 for term in [
+        'it support services',
+        'technology transformation',
+        'cloud applications',
+        'custom development',
+        'data services',
+        'cybersecurity',
+        'zero trust',
+        'systems/software engineering',
+        'software engineering',
+        'operations & maintenance',
+        'development, modernization, and enhancement',
+        'integration and deployment',
+        'end user support',
+        'network support',
+        'service desk',
+    ] if term in text) >= 3
+
+    recommendation = 'WATCH'
+    win_probability = 'Low'
+    reason_bits = []
+    risks = []
+    missing_capabilities = []
+    suggested_next_step = 'Review attachments and validate fit manually before outreach.'
+    core_work_type = 'it_services_capture'
+    is_true_it_opportunity = True
+    platform_dependency = 'none'
+    mandatory_blockers = []
+
+    if hard_no_go or past_due_solicitation:
+        recommendation = 'NO-GO'
+        win_probability = 'Low'
+        if hard_no_go:
+            reason_bits.append('Rule context indicates a hard blocker.')
+            mandatory_blockers.append('rule-context blocker')
+        else:
+            reason_bits.append('Opportunity is a past-due solicitation.')
+            mandatory_blockers.append('past-due solicitation')
+    elif has_non_it and not strong_it_primary_scope:
+        recommendation = 'NO-GO'
+        win_probability = 'Low'
+        is_true_it_opportunity = False
+        core_work_type = 'non_it_or_field_work'
+        reason_bits.append('Fallback scoring detected likely non-core field/construction/hardware work.')
+        risks.append('Core work appears outside primary IT services sweet spot')
+    elif has_non_it and strong_it_primary_scope:
+        recommendation = 'WATCH'
+        win_probability = 'Low'
+        core_work_type = 'mixed_scope_it_services'
+        reason_bits.append('Fallback scoring detected some non-IT support elements, but the primary scope is still strong IT transformation / enterprise support work.')
+        risks.append('Scope includes mixed support elements; review for incidental non-IT work')
+        suggested_next_step = 'Review the PWS to confirm the primary labor mix is still centered on enterprise IT transformation and support services.'
+    elif (has_high_fit or has_high_fit_title) and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+        recommendation = 'GO'
+        win_probability = 'Low'
+        core_work_type = 'early_capture_it_transformation'
+        reason_bits.append('Fallback scoring detected a high-fit early capture IT transformation / platform / solution signal.')
+        risks.append('AI provider unavailable; fallback decision is conservative')
+        risks.append('Early-stage capture with limited certainty')
+        suggested_next_step = 'Review the notice and attachments, then prepare a short capture response or capability brief.'
+    elif has_high_fit_title:
+        recommendation = 'WATCH'
+        win_probability = 'Low'
+        core_work_type = 'high_fit_title_signal_review'
+        reason_bits.append('Fallback scoring detected a strong transformation / modernization signal in the title, so it should remain reviewable even without full AI scoring.')
+        risks.append('AI provider unavailable; title-driven fallback kept this from being auto-rejected')
+        suggested_next_step = 'Manually review the notice details and attachments to confirm whether this should be upgraded to GO capture.'
+    elif matched_keywords or notice_type in {'sources_sought', 'rfi'}:
+        recommendation = 'WATCH'
+        win_probability = 'Low'
+        core_work_type = 'early_signal_review'
+        reason_bits.append('Fallback scoring found some capture signals, but not enough confidence for GO.')
+        risks.append('AI provider unavailable; deeper qualification still needed')
+    else:
+        recommendation = 'NO-GO'
+        win_probability = 'Low'
+        reason_bits.append('Fallback scoring did not find enough evidence of a strong IT-services fit.')
+
+    if has_named_platform:
+        platform_dependency = 'mandatory_named_platform'
+        missing_capabilities.append('Named platform ecosystem / authorization may be required')
+        risks.append('Platform-specific delivery risk')
+
+    return _normalize_response({
+        'recommendation': recommendation,
+        'win_probability': win_probability,
+        'reason': ' '.join(reason_bits).strip() or 'Fallback scoring applied because the primary AI provider was unavailable.',
+        'risks': sorted(set(risks)),
+        'missing_capabilities': sorted(set(missing_capabilities)),
+        'suggested_next_step': suggested_next_step,
+        'core_work_type': core_work_type,
+        'is_true_it_opportunity': is_true_it_opportunity,
+        'platform_dependency': platform_dependency,
+        'mandatory_blockers': sorted(set(mandatory_blockers)),
+    })
+
+
 def score_opportunity(title, description, pdf_text, rule_context=None):
     rule_context = rule_context or {}
     prompt = PROMPT_TEMPLATE.format(
@@ -94,4 +248,6 @@ def score_opportunity(title, description, pdf_text, rule_context=None):
         return _normalize_response(generate_json(prompt))
     except Exception as e:
         print(f'Error calling configured AI provider: {e}')
-        return None
+        fallback = _fallback_score(title, description, pdf_text, rule_context)
+        print(f'Using local fallback scoring for: {title}')
+        return fallback

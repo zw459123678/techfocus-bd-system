@@ -26,6 +26,22 @@ from app.rules.rule_scoring import apply_base_signals, apply_exclusion_and_timin
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
 
+HIGH_FIT_CAPTURE_TERMS = [
+    'technology transformation',
+    'digital transformation',
+    'digital modernization',
+    'enterprise it',
+    'human resource service management',
+    'hrsm',
+    'solution',
+    'platform',
+    'analytics',
+    'software',
+    'automation',
+    'data platform',
+    'data management',
+]
+
 _DEFAULT_RULES = {
     'naics': {
         'core': ['541511', '541512', '541513', '541519', '541330', '541715', '518210'],
@@ -237,10 +253,12 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
 
     capture_like_notice = notice_type in CAPTURE_LIKE_NOTICE_TYPES
     has_signal = bool(matched_keywords or preferred_agency or preferred_set_aside or naics_match)
+    high_fit_capture_signal = capture_like_notice and any(term in text for term in HIGH_FIT_CAPTURE_TERMS)
 
     passes = not hard_reject and (
         rule_score >= scoring['minimum_pass_score']
         or (capture_like_notice and has_signal)
+        or high_fit_capture_signal
         or (is_past_due and has_signal)
     )
     if strict_required and not naics_match and not capture_like_notice:
@@ -259,6 +277,9 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         rule_score,
         scoring.get('watch_score_floor', 1),
     )
+    if rule_disposition == 'watch' and high_fit_capture_signal:
+        rule_disposition = 'pass'
+        reasons.append('High-fit capture signal: allow downstream AI scoring/classification instead of early WATCH filter')
 
     return {
         'passes': passes,
@@ -278,4 +299,5 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         'notice_type': notice_type,
         'deadline_date': deadline_date.isoformat() if deadline_date else None,
         'is_past_due': is_past_due,
+        'high_fit_capture_signal': high_fit_capture_signal,
     }

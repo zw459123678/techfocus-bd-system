@@ -13,6 +13,11 @@ CAPABILITY_KEYWORDS = {
     'mission_software': ['software development', 'application development', 'mission software', 'digital modernization'],
 }
 
+HIGH_FIT_FALLBACK_MARKERS = [
+    'fallback scoring detected a high-fit early capture',
+    'strong transformation / modernization signal in the title',
+]
+
 SERVICES_TERMS = ['service', 'services', 'support', 'engineering', 'operations', 'management', 'integration', 'analytics', 'development', 'idiq', 'task order']
 NEGATIVE_CONTRACT_TERMS = ['brand name', 'cots', 'license', 'licensing', 'subscription', 'renewal', 'hardware', 'equipment', 'supply']
 HIGH_COMPETITION_TERMS = ['multiple award contract', 'mac', 'seaport', 'gwac', 'stratus', 'enterprise']
@@ -82,6 +87,8 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     is_true_it_opportunity = ai_score.get('is_true_it_opportunity', True)
     platform_dependency = _lower(ai_score.get('platform_dependency'))
     mandatory_blockers = ai_score.get('mandatory_blockers', []) or []
+    ai_reason = _lower(ai_score.get('reason'))
+    high_fit_fallback_signal = any(marker in ai_reason for marker in HIGH_FIT_FALLBACK_MARKERS)
 
     capability_hits = max(_count_capability_hits(text), min(6, len(matched_keywords)))
     capability_fit = min(capability_max, capability_hits * max(1, capability_max // 6) + (1 if 'software' in text or 'it' in text else 0))
@@ -180,6 +187,13 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         capability_fit = max(0, capability_fit - blocker_penalty)
         competition_risk = max(0, competition_risk - min(4, len(mandatory_blockers) * 2))
 
+    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+        capability_fit = max(capability_fit, max(5, capability_max // 3))
+        contract_type_fit = max(contract_type_fit, max(5, contract_type_max // 2))
+        strategic_value = max(strategic_value, max(7, strategic_max - 1))
+        timing_actionability = max(timing_actionability, max(5, timing_max // 2))
+        accessibility = max(accessibility, max(6, accessibility_max // 3))
+
     total_score = capability_fit + accessibility + agency_fit + competition_risk + timing_actionability + contract_type_fit + strategic_value
 
     if total_score >= int(win_policy.get('high_min_total_score', 85)):
@@ -191,6 +205,10 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     else:
         win_probability = 'Low'
         win_probability_value = float(win_policy.get('low_value', 0.25))
+
+    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+        win_probability = 'Low'
+        win_probability_value = max(win_probability_value, float(win_policy.get('low_value', 0.25)))
 
     if not is_true_it_opportunity:
         win_probability = 'Low'

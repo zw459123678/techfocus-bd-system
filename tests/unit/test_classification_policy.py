@@ -50,6 +50,23 @@ def test_classify_with_policy_archives_hard_no_go():
     assert result["workflow_status"] == "ARCHIVED"
 
 
+def test_classify_with_policy_promotes_high_fit_capture_signal_even_with_medium_low_win_prob():
+    result = classify_with_policy(
+        {
+            "notice_type": "sources_sought",
+            "is_past_due": False,
+            "title": "HUD Technology Transformation Next Generation Program",
+            "description": "Technology transformation and enterprise IT modernization support services",
+        },
+        {"hard_disposition": "PASS"},
+        {"total_score": 54, "win_probability_value": 0.25, "timing_actionability": 5, "reason": "Strong fit for digital transformation and enterprise IT"},
+        "GO",
+    )
+
+    assert result["go_type"] == "GO_CAPTURE"
+    assert result["classification_basis"]["high_fit_capture_signal"] is True
+
+
 def test_classify_with_policy_returns_classification_basis_payload():
     result = classify_with_policy(
         {"notice_type": "solicitation", "is_past_due": False},

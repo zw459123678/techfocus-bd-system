@@ -67,3 +67,23 @@ def test_evaluate_record_keeps_past_due_sources_sought_reviewable_when_signal_is
     assert result["score_breakdown"]["notice_type_adjustment"] > 0
     assert result["score_breakdown"]["time_filter"] < 0
     assert any("still reviewable" in reason.lower() for reason in result["reasons"])
+
+
+def test_evaluate_record_allows_high_fit_capture_signal_to_bypass_early_watch_filter():
+    record = {
+        "title": "HUD Technology Transformation Next Generation Program",
+        "description": "Sources sought for enterprise IT digital transformation and platform modernization support.",
+        "naicsCode": "541512",
+        "department": "HOUSING AND URBAN DEVELOPMENT, DEPARTMENT OF",
+        "office": "CPO : CHICAGO OPERATIONS BRANCH",
+        "noticeType": "Sources Sought",
+        "responseDeadLine": _iso_date(20),
+    }
+
+    result = evaluate_record(record)
+
+    assert result["notice_type"] == "sources_sought"
+    assert result["passes"] is True
+    assert result["high_fit_capture_signal"] is True
+    assert result["rule_disposition"] == "pass"
+    assert any("strategic watch" in reason.lower() for reason in result["reasons"])
