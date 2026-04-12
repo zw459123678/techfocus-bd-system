@@ -24,7 +24,7 @@ scripts/
   integrations/        # external integration helpers
 tests/
   unit/                # automated pytest suite
-  manual/              # manual/live debug scripts
+  live/                # manual/live probe scripts
 docs/                  # architecture notes
 knowledge_base/        # rules, resumes, company knowledge, and reusable data assets
 downloads/             # fetched opportunity files and related source artifacts
@@ -107,7 +107,7 @@ logs/launchd-daily-capture.err.log
 
 This repo now treats `tests/unit/` as the automated pytest suite.
 
-The `tests/manual/` files are manual/debug scripts for live API exploration and should not be treated as stable regression tests.
+The `tests/live/` files are manual/debug probe scripts for live API exploration and should not be treated as stable regression tests.
 
 Recommended workflow:
 
@@ -127,7 +127,7 @@ Recommended workflow:
   - Default `DOC_GEN_MODE=provider` leaves the main pipeline unchanged.
   - `session_writeback` lets you provide hand-authored / session-authored docs from `SESSION_WRITEBACK_DIR` without changing the default provider flow.
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
-- Prefer `tests/manual/` only for intentional live-provider checks.
+- Prefer `tests/live/` only for intentional live-provider checks.
 - Runtime configuration is centralized in `app/common/config.py`.
 - Shared DB access now lives under `app/db/connection.py` so reporting/integrations do not depend on pipeline internals.
 - Proposal/doc input normalization is centralized in `app/proposals/proposal_input.py` and reused by both the main pipeline and session writeback.
@@ -166,4 +166,4 @@ See `docs/GO_OPERATOR_CHEATSHEET.md` for the short operator-facing summary.
 
 - Copy `.env.example` to `.env`; do not commit populated `.env` files.
 - Keep Google service-account JSON files under a local-only path such as `secrets/`, then point `GOOGLE_SERVICE_ACCOUNT_FILE` at that absolute path.
-- `tests/manual/` scripts hit live external services and may require real credentials; prefer `tests/unit/` for routine validation.
+- `tests/live/` scripts hit live external services and may require real credentials; prefer `tests/unit/` for routine validation.

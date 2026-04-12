@@ -79,12 +79,12 @@ Automated regression tests:
 Manual live probes:
 
 ```bash
-./venv/bin/python tests/manual/test_sam.py
-./venv/bin/python tests/manual/test_api.py
-./venv/bin/python tests/manual/test_gemini.py
+./venv/bin/python tests/live/probe_sam_search.py
+./venv/bin/python tests/live/probe_sam_api_response.py
+./venv/bin/python tests/live/probe_gemini_models.py
 ```
 
-Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, `scripts/knowledge/`, `scripts/backfill/`, `scripts/email/`, and `scripts/integrations/`, with top-level wrappers preserved for convenience.
+Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admin/`, `scripts/workflow/`, `scripts/analysis/`, `scripts/knowledge/`, `scripts/backfill/`, `scripts/email/`, and `scripts/integrations/`.
 Prefer module-style invocation (`python -m scripts...`) over direct file execution to avoid import-path drift.
 See `docs/REPO_MAP.md` for the current repository map and common call chains.
 See `docs/GO_VISIBILITY_RULES.md` for the shared GO email / daily-sheet visibility policy.
