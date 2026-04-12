@@ -1,0 +1,268 @@
+{
+  "document_type": "capability_statement",
+  "template_version": "v1",
+  "meta": {
+    "title": "CAPABILITY STATEMENT",
+    "subtitle": "Opportunity / Customer Name",
+    "banner": "Sources Sought | Solicitation / Notice ID | Response Due: [date]",
+    "prepared_by": "TechFocus LLC",
+    "opportunity_name": "[Opportunity Name]",
+    "notice_id": "[Notice ID]",
+    "agency": "[Agency]",
+    "office": "[Office]",
+    "notice_type": "[Notice Type]",
+    "posted_date": "[Posted Date]",
+    "deadline": "[Deadline]",
+    "inactive_date": "[Inactive Date]",
+    "set_aside": "[Set-Aside]",
+    "naics_code": "[NAICS]",
+    "url": "[SAM or source URL]",
+    "company_profile": {
+      "Company": "TechFocus LLC",
+      "CAGE": "[CAGE]",
+      "DUNS": "[DUNS]",
+      "UEI": "[UEI]",
+      "GSA MAS": "[Contract / Vehicle]",
+      "Status": "[Socio-economic status]",
+      "NAICS": "[NAICS code]",
+      "Phone": "[Phone]",
+      "Email": "[Email]",
+      "Web": "[Website]",
+      "Address": "[Address]",
+      "POC": "[Primary corporate point of contact]"
+    },
+    "submitted_to": {
+      "name": "[Government / customer contact]",
+      "email": "[Government / customer email]"
+    }
+  },
+  "sections": [
+    {
+      "key": "executive_summary",
+      "title": "Executive Summary",
+      "type": "rich_text",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "[Summarize the customer need, TechFocus fit, and why this response matters.]"
+        },
+        {
+          "type": "subheading",
+          "text": "Core Advantages"
+        },
+        {
+          "type": "bullet",
+          "text": "[Differentiator 1]"
+        },
+        {
+          "type": "bullet",
+          "text": "[Differentiator 2]"
+        },
+        {
+          "type": "bullet",
+          "text": "[Differentiator 3]"
+        }
+      ]
+    },
+    {
+      "key": "technical_capability_matrix",
+      "title": "1. Technical Capability",
+      "type": "table_section",
+      "intro": "[Short summary explaining how TechFocus capabilities map to the requirement.]",
+      "table": {
+        "headers": [
+          "Requirement Area",
+          "TechFocus Capability",
+          "Reference"
+        ],
+        "rows": [
+          [
+            "[Requirement area 1]",
+            "[Matching capability 1]",
+            "[Reference]"
+          ],
+          [
+            "[Requirement area 2]",
+            "[Matching capability 2]",
+            "[Reference]"
+          ],
+          [
+            "[Requirement area 3]",
+            "[Matching capability 3]",
+            "[Reference]"
+          ]
+        ]
+      },
+      "blocks": [
+        {
+          "type": "subheading",
+          "text": "1.1 Capability Area One"
+        },
+        {
+          "type": "paragraph",
+          "text": "[Narrative for capability area one.]"
+        },
+        {
+          "type": "subheading",
+          "text": "1.2 Capability Area Two"
+        },
+        {
+          "type": "paragraph",
+          "text": "[Narrative for capability area two.]"
+        }
+      ]
+    },
+    {
+      "key": "key_personnel",
+      "title": "2. Proposed Key Personnel",
+      "type": "table_section",
+      "intro": "[Optional summary of the proposed team.]",
+      "table": {
+        "headers": [
+          "Name",
+          "Role",
+          "Relevant Expertise"
+        ],
+        "rows": [
+          [
+            "[Name]",
+            "[Role]",
+            "[Relevant expertise]"
+          ],
+          [
+            "[Name]",
+            "[Role]",
+            "[Relevant expertise]"
+          ]
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "[Additional personnel notes, designation notes, or staffing explanation.]"
+        }
+      ]
+    },
+    {
+      "key": "past_performance",
+      "title": "3. Past Performance and Relevant Experience",
+      "type": "table_section",
+      "intro": "[Short intro on why these references are relevant.]",
+      "table": {
+        "headers": [
+          "Project",
+          "Agency",
+          "Scope",
+          "Relevance"
+        ],
+        "rows": [
+          [
+            "[Project name]",
+            "[Agency]",
+            "[Scope]",
+            "[Relevance]"
+          ],
+          [
+            "[Project name]",
+            "[Agency]",
+            "[Scope]",
+            "[Relevance]"
+          ]
+        ]
+      },
+      "blocks": [
+        {
+          "type": "subheading",
+          "text": "Performance Highlights"
+        },
+        {
+          "type": "bullet",
+          "text": "[Highlight 1]"
+        },
+        {
+          "type": "bullet",
+          "text": "[Highlight 2]"
+        }
+      ]
+    },
+    {
+      "key": "key_differentiators",
+      "title": "4. Key Differentiators",
+      "type": "rich_text",
+      "blocks": [
+        {
+          "type": "framed_item",
+          "text": [
+            "[Differentiator title 1]",
+            "[Differentiator explanation 1]"
+          ]
+        },
+        {
+          "type": "framed_item",
+          "text": [
+            "[Differentiator title 2]",
+            "[Differentiator explanation 2]"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "market_capacity_confirmation",
+      "title": "5. Market Capacity Confirmation",
+      "type": "rich_text",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "[Directly address the buyer's capacity / viability questions here.]"
+        },
+        {
+          "type": "subheading",
+          "text": "Criterion 1"
+        },
+        {
+          "type": "paragraph",
+          "text": "[Response]"
+        },
+        {
+          "type": "subheading",
+          "text": "Criterion 2"
+        },
+        {
+          "type": "paragraph",
+          "text": "[Response]"
+        }
+      ]
+    },
+    {
+      "key": "points_of_contact_and_closing",
+      "title": "6. Points of Contact and Closing",
+      "type": "rich_text",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "[Closing statement and any extra contact instructions.]"
+        }
+      ]
+    }
+  ],
+  "contacts": {
+    "primary_poc": {
+      "name": "[Primary POC name]",
+      "title": "[Primary POC title]",
+      "email": "[Primary POC email]",
+      "phone": "[Primary POC phone]"
+    },
+    "technical_poc": {
+      "name": "[Technical POC name]",
+      "title": "[Technical POC title]",
+      "email": "[Technical POC email]",
+      "phone": "[Technical POC phone]"
+    },
+    "submitted_to": {
+      "name": "[Submitted-to contact]",
+      "email": "[Submitted-to email]",
+      "organization": "[Organization]"
+    }
+  },
+  "appendices": []
+}

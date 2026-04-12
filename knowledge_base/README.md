@@ -10,6 +10,7 @@ This directory stores reusable business-development knowledge inputs and data as
 - `staff_profiles/` — generated structured staff capability profiles
 - `boilerplate/` — reusable narrative fragments / proposal boilerplate
 - `templates/` — reusable templates for generated artifacts
+  - `templates/docx/` — tracked JSON + DOCX template assets for the standalone JSON-to-DOCX renderer
 
 ## Guidance
 
