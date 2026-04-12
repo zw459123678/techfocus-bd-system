@@ -1,6 +1,7 @@
 import json
 import os
 
+from app.common.types import as_mapping_dict
 from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
 from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 
@@ -17,7 +18,8 @@ def persist_final_opportunity_state(cur, notice_id, opportunity, classification,
         derived_state,
         existing_workflow_status,
     )
-    opportunity = update_model_workflow(opportunity, {**derived_state, 'workflow_status': workflow_status})
+    opportunity = update_model_workflow(opportunity, {**as_mapping_dict(derived_state), 'workflow_status': workflow_status})
+    opportunity_payload = as_mapping_dict(opportunity) or {}
     cur.execute(
         '''
         UPDATE opportunities
@@ -38,20 +40,20 @@ def persist_final_opportunity_state(cur, notice_id, opportunity, classification,
         WHERE notice_id = %s
         ''',
         (
-            json.dumps(opportunity.get('attachments', [])),
-            json.dumps(opportunity.get('links', {})),
-            json.dumps(opportunity.get('parsed_requirements', {})),
-            json.dumps(opportunity.get('workflow', {})),
-            json.dumps(opportunity),
-            opportunity.get('source_status'),
-            opportunity.get('pipeline_status'),
-            opportunity.get('workflow', {}).get('assigned_to'),
-            opportunity.get('raw_description'),
-            opportunity.get('normalized_description'),
-            opportunity.get('solicitation_number'),
-            opportunity.get('source_record_id'),
-            opportunity.get('opportunity_id'),
-            ', '.join(opportunity.get('psc', [])),
+            json.dumps(opportunity_payload.get('attachments', [])),
+            json.dumps(opportunity_payload.get('links', {})),
+            json.dumps(opportunity_payload.get('parsed_requirements', {})),
+            json.dumps(opportunity_payload.get('workflow', {})),
+            json.dumps(opportunity_payload),
+            opportunity_payload.get('source_status'),
+            opportunity_payload.get('pipeline_status'),
+            (opportunity_payload.get('workflow', {}) or {}).get('assigned_to'),
+            opportunity_payload.get('raw_description'),
+            opportunity_payload.get('normalized_description'),
+            opportunity_payload.get('solicitation_number'),
+            opportunity_payload.get('source_record_id'),
+            opportunity_payload.get('opportunity_id'),
+            ', '.join(opportunity_payload.get('psc', [])),
             notice_id,
         )
     )

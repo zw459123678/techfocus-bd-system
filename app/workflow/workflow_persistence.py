@@ -1,10 +1,11 @@
 from typing import Dict, Optional
 
+from app.common.types import WorkflowStateResult, as_mapping_dict
 from app.workflow.state_machine import can_transition
 from app.workflow.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
 
 
-def derive_workflow_state(classification: Dict, submission_package: Optional[Dict], recommendation: str) -> Dict:
+def derive_workflow_state(classification: Dict, submission_package: Optional[Dict], recommendation: str) -> WorkflowStateResult:
     proposal_status = 'not_started'
     if recommendation in {'GO', 'WATCH'}:
         proposal_status = 'draft_generated'
@@ -16,15 +17,16 @@ def derive_workflow_state(classification: Dict, submission_package: Optional[Dic
     submission_status = mode_to_submission_status(submission_mode)
     workflow_status = mode_to_workflow_status(submission_mode, 'UNDER_REVIEW')
 
-    return {
-        'proposal_status': proposal_status,
-        'submission_mode': submission_mode,
-        'submission_status': submission_status,
-        'workflow_status': workflow_status,
-    }
+    return WorkflowStateResult(
+        proposal_status=proposal_status,
+        submission_mode=submission_mode,
+        submission_status=submission_status,
+        workflow_status=workflow_status,
+    )
 
 
 def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str, classification: Dict, derived_state: Dict, existing_workflow_status: Optional[str]):
+    derived_state = as_mapping_dict(derived_state) or {}
     workflow_status = derived_state.get('workflow_status', 'UNDER_REVIEW')
     if not can_transition(existing_workflow_status, workflow_status):
         workflow_status = existing_workflow_status or workflow_status

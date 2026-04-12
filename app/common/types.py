@@ -116,7 +116,195 @@ class OpportunitySnapshotResult(MappingBackedResult):
     payload: Dict[str, Any]
 
     def as_dict(self) -> Dict[str, Any]:
+        return {key: as_mapping_dict(value) for key, value in self.payload.items()}
+
+
+@dataclass(frozen=True)
+class ProposalOpportunityResult(MappingBackedResult):
+    payload: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
         return dict(self.payload)
+
+
+@dataclass(frozen=True)
+class ProposalScorePayloadResult(MappingBackedResult):
+    payload: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return dict(self.payload)
+
+
+@dataclass(frozen=True)
+class OpportunityContactsResult(MappingBackedResult):
+    primary_name: str
+    primary_email: str
+    primary_phone: str
+    secondary_name: str
+    secondary_email: str
+    secondary_phone: str
+    contact_address: str
+    all: List[Dict[str, Any]]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'primary_name': self.primary_name,
+            'primary_email': self.primary_email,
+            'primary_phone': self.primary_phone,
+            'secondary_name': self.secondary_name,
+            'secondary_email': self.secondary_email,
+            'secondary_phone': self.secondary_phone,
+            'contact_address': self.contact_address,
+            'all': self.all,
+        }
+
+
+@dataclass(frozen=True)
+class OpportunityRequirementsResult(MappingBackedResult):
+    capability_keywords: List[str]
+    clearance_required: str
+    contract_type: str
+    incumbent_risk: str
+    response_type: str
+    requirement_lines: List[str]
+    requirement_parse_confidence: Optional[Any] = None
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'capability_keywords': self.capability_keywords,
+            'clearance_required': self.clearance_required,
+            'contract_type': self.contract_type,
+            'incumbent_risk': self.incumbent_risk,
+            'response_type': self.response_type,
+            'requirement_lines': self.requirement_lines,
+            'requirement_parse_confidence': self.requirement_parse_confidence,
+        }
+
+
+@dataclass(frozen=True)
+class OpportunityScoringSummaryResult(MappingBackedResult):
+    capability_fit: int
+    accessibility: int
+    agency_fit: int
+    competition_risk: int
+    timing_actionability: int
+    contract_type_fit: int
+    strategic_value: int
+    total_score: int
+    win_probability: Any
+    model_version: str
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'capability_fit': self.capability_fit,
+            'accessibility': self.accessibility,
+            'agency_fit': self.agency_fit,
+            'competition_risk': self.competition_risk,
+            'timing_actionability': self.timing_actionability,
+            'contract_type_fit': self.contract_type_fit,
+            'strategic_value': self.strategic_value,
+            'total_score': self.total_score,
+            'win_probability': self.win_probability,
+            'model_version': self.model_version,
+        }
+
+
+@dataclass(frozen=True)
+class OpportunityClassificationStateResult(MappingBackedResult):
+    tier: str
+    go_type: str
+    effort_level: str
+    classification_basis: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'tier': self.tier,
+            'go_type': self.go_type,
+            'effort_level': self.effort_level,
+            'classification_basis': self.classification_basis,
+        }
+
+
+@dataclass(frozen=True)
+class OpportunityWorkflowInfoResult(MappingBackedResult):
+    assigned_to: Optional[str]
+    proposal_status: str
+    submission_status: str
+    workflow_status: Optional[str] = None
+    submission_mode: Optional[str] = None
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'assigned_to': self.assigned_to,
+            'proposal_status': self.proposal_status,
+            'submission_status': self.submission_status,
+            'workflow_status': self.workflow_status,
+            'submission_mode': self.submission_mode,
+        }
+
+
+@dataclass(frozen=True)
+class CanonicalOpportunityResult(MappingBackedResult):
+    opportunity_id: str
+    source: str
+    source_record_id: str
+    title: str
+    agency: str
+    sub_agency: str
+    office: str
+    notice_type: str
+    solicitation_number: str
+    naics: List[str]
+    psc: List[str]
+    set_aside: List[str]
+    place_of_performance: str
+    posted_date: str
+    updated_date: str
+    due_date: str
+    inactive_date: str
+    source_status: str
+    pipeline_status: str
+    raw_description: str
+    normalized_description: str
+    contacts: OpportunityContactsResult
+    attachments: List[Dict[str, Any]]
+    links: Dict[str, Any]
+    parsed_requirements: OpportunityRequirementsResult
+    scoring: OpportunityScoringSummaryResult
+    classification: OpportunityClassificationStateResult
+    workflow: OpportunityWorkflowInfoResult
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'opportunity_id': self.opportunity_id,
+            'source': self.source,
+            'source_record_id': self.source_record_id,
+            'title': self.title,
+            'agency': self.agency,
+            'sub_agency': self.sub_agency,
+            'office': self.office,
+            'notice_type': self.notice_type,
+            'solicitation_number': self.solicitation_number,
+            'naics': self.naics,
+            'psc': self.psc,
+            'set_aside': self.set_aside,
+            'place_of_performance': self.place_of_performance,
+            'posted_date': self.posted_date,
+            'updated_date': self.updated_date,
+            'due_date': self.due_date,
+            'inactive_date': self.inactive_date,
+            'source_status': self.source_status,
+            'pipeline_status': self.pipeline_status,
+            'raw_description': self.raw_description,
+            'normalized_description': self.normalized_description,
+            'contacts': as_mapping_dict(self.contacts),
+            'attachments': self.attachments,
+            'links': self.links,
+            'parsed_requirements': as_mapping_dict(self.parsed_requirements),
+            'scoring': as_mapping_dict(self.scoring),
+            'classification': as_mapping_dict(self.classification),
+            'workflow': as_mapping_dict(self.workflow),
+        }
 
 
 @dataclass(frozen=True)
@@ -140,8 +328,8 @@ class ProcessingContextResult(MappingBackedResult):
     updated_date: str
     contract_type: str
     place_of_performance: str
-    opportunity: Dict[str, Any]
-    snapshot: Dict[str, Any]
+    opportunity: Any
+    snapshot: Any
     requirements: Optional[Dict[str, Any]] = None
 
     def as_dict(self) -> Dict[str, Any]:
@@ -166,8 +354,8 @@ class ProcessingContextResult(MappingBackedResult):
             'contract_type': self.contract_type,
             'place_of_performance': self.place_of_performance,
             'requirements': self.requirements,
-            'opportunity': self.opportunity,
-            'snapshot': self.snapshot,
+            'opportunity': as_mapping_dict(self.opportunity),
+            'snapshot': as_mapping_dict(self.snapshot),
         }
 
 
@@ -210,6 +398,22 @@ class ScoreContextResult(MappingBackedResult):
             'hard_disposition': self.hard_disposition,
             'hard_reasons': self.hard_reasons,
             'requirements': self.requirements,
+        }
+
+
+@dataclass(frozen=True)
+class WorkflowStateResult(MappingBackedResult):
+    proposal_status: str
+    submission_mode: Optional[str]
+    submission_status: str
+    workflow_status: str
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'proposal_status': self.proposal_status,
+            'submission_mode': self.submission_mode,
+            'submission_status': self.submission_status,
+            'workflow_status': self.workflow_status,
         }
 
 

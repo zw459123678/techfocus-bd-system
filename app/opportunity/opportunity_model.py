@@ -1,6 +1,16 @@
 import json
 from typing import Any, Dict, List, Tuple
 
+from app.common.types import (
+    CanonicalOpportunityResult,
+    OpportunityClassificationStateResult,
+    OpportunityContactsResult,
+    OpportunityRequirementsResult,
+    OpportunityScoringSummaryResult,
+    OpportunitySnapshotResult,
+    OpportunityWorkflowInfoResult,
+    as_mapping_dict,
+)
 from app.common.value_normalizer import normalize_scalar
 
 
@@ -36,6 +46,79 @@ def _normalize_status(rule_eval: Dict[str, Any]) -> Tuple[str, str]:
     return source_status, pipeline_status
 
 
+def _coerce_canonical_opportunity(opportunity: Dict[str, Any]) -> CanonicalOpportunityResult:
+    payload = as_mapping_dict(opportunity) or {}
+    return CanonicalOpportunityResult(
+        opportunity_id=normalize_scalar(payload.get('opportunity_id')),
+        source=normalize_scalar(payload.get('source') or 'sam.gov'),
+        source_record_id=normalize_scalar(payload.get('source_record_id')),
+        title=normalize_scalar(payload.get('title')),
+        agency=normalize_scalar(payload.get('agency')),
+        sub_agency=normalize_scalar(payload.get('sub_agency')),
+        office=normalize_scalar(payload.get('office')),
+        notice_type=normalize_scalar(payload.get('notice_type')),
+        solicitation_number=normalize_scalar(payload.get('solicitation_number')),
+        naics=list(payload.get('naics', []) or []),
+        psc=list(payload.get('psc', []) or []),
+        set_aside=list(payload.get('set_aside', []) or []),
+        place_of_performance=normalize_scalar(payload.get('place_of_performance')),
+        posted_date=normalize_scalar(payload.get('posted_date')),
+        updated_date=normalize_scalar(payload.get('updated_date')),
+        due_date=normalize_scalar(payload.get('due_date')),
+        inactive_date=normalize_scalar(payload.get('inactive_date')),
+        source_status=normalize_scalar(payload.get('source_status') or 'active'),
+        pipeline_status=normalize_scalar(payload.get('pipeline_status') or 'rule_passed'),
+        raw_description=normalize_scalar(payload.get('raw_description')),
+        normalized_description=normalize_scalar(payload.get('normalized_description')),
+        contacts=OpportunityContactsResult(**{
+            'primary_name': normalize_scalar((payload.get('contacts') or {}).get('primary_name')),
+            'primary_email': normalize_scalar((payload.get('contacts') or {}).get('primary_email')),
+            'primary_phone': normalize_scalar((payload.get('contacts') or {}).get('primary_phone')),
+            'secondary_name': normalize_scalar((payload.get('contacts') or {}).get('secondary_name')),
+            'secondary_email': normalize_scalar((payload.get('contacts') or {}).get('secondary_email')),
+            'secondary_phone': normalize_scalar((payload.get('contacts') or {}).get('secondary_phone')),
+            'contact_address': normalize_scalar((payload.get('contacts') or {}).get('contact_address')),
+            'all': list((payload.get('contacts') or {}).get('all', []) or []),
+        }),
+        attachments=list(payload.get('attachments', []) or []),
+        links=dict(payload.get('links', {}) or {}),
+        parsed_requirements=OpportunityRequirementsResult(**{
+            'capability_keywords': list((payload.get('parsed_requirements') or {}).get('capability_keywords', []) or []),
+            'clearance_required': normalize_scalar((payload.get('parsed_requirements') or {}).get('clearance_required')),
+            'contract_type': normalize_scalar((payload.get('parsed_requirements') or {}).get('contract_type')),
+            'incumbent_risk': normalize_scalar((payload.get('parsed_requirements') or {}).get('incumbent_risk')),
+            'response_type': normalize_scalar((payload.get('parsed_requirements') or {}).get('response_type')),
+            'requirement_lines': list((payload.get('parsed_requirements') or {}).get('requirement_lines', []) or []),
+            'requirement_parse_confidence': (payload.get('parsed_requirements') or {}).get('requirement_parse_confidence'),
+        }),
+        scoring=OpportunityScoringSummaryResult(**{
+            'capability_fit': int((payload.get('scoring') or {}).get('capability_fit', 0) or 0),
+            'accessibility': int((payload.get('scoring') or {}).get('accessibility', 0) or 0),
+            'agency_fit': int((payload.get('scoring') or {}).get('agency_fit', 0) or 0),
+            'competition_risk': int((payload.get('scoring') or {}).get('competition_risk', 0) or 0),
+            'timing_actionability': int((payload.get('scoring') or {}).get('timing_actionability', 0) or 0),
+            'contract_type_fit': int((payload.get('scoring') or {}).get('contract_type_fit', 0) or 0),
+            'strategic_value': int((payload.get('scoring') or {}).get('strategic_value', 0) or 0),
+            'total_score': int((payload.get('scoring') or {}).get('total_score', 0) or 0),
+            'win_probability': (payload.get('scoring') or {}).get('win_probability', 0.0),
+            'model_version': normalize_scalar((payload.get('scoring') or {}).get('model_version') or 'bd_100_v1'),
+        }),
+        classification=OpportunityClassificationStateResult(**{
+            'tier': normalize_scalar((payload.get('classification') or {}).get('tier') or 'OPPORTUNITY'),
+            'go_type': normalize_scalar((payload.get('classification') or {}).get('go_type') or 'WATCH'),
+            'effort_level': normalize_scalar((payload.get('classification') or {}).get('effort_level') or 'low'),
+            'classification_basis': dict((payload.get('classification') or {}).get('classification_basis', {}) or {}),
+        }),
+        workflow=OpportunityWorkflowInfoResult(**{
+            'assigned_to': (payload.get('workflow') or {}).get('assigned_to'),
+            'proposal_status': normalize_scalar((payload.get('workflow') or {}).get('proposal_status') or 'not_started'),
+            'submission_status': normalize_scalar((payload.get('workflow') or {}).get('submission_status') or 'not_submitted'),
+            'workflow_status': (payload.get('workflow') or {}).get('workflow_status'),
+            'submission_mode': (payload.get('workflow') or {}).get('submission_mode'),
+        }),
+    )
+
+
 def build_opportunity_model(
     record: Dict[str, Any],
     rule_eval: Dict[str, Any],
@@ -61,131 +144,155 @@ def build_opportunity_model(
     primary_contact = contact_details[0] if len(contact_details) > 0 else {}
     secondary_contact = contact_details[1] if len(contact_details) > 1 else {}
 
-    return {
-        'opportunity_id': opportunity_id,
-        'source': 'sam.gov',
-        'source_record_id': normalize_scalar(opp_id),
-        'title': normalize_scalar(record.get('title')),
-        'agency': normalize_scalar(record.get('_extracted_agency') or record.get('department')),
-        'sub_agency': normalize_scalar(record.get('_extracted_sub_agency') or record.get('subTier')),
-        'office': normalize_scalar(record.get('_extracted_office') or record.get('office')),
-        'notice_type': normalize_scalar(rule_eval.get('notice_type', 'other')),
-        'solicitation_number': solicitation_number,
-        'naics': _as_list(rule_eval.get('naics_code') or record.get('naicsCode') or record.get('naics')),
-        'psc': _as_list(record.get('classificationCode') or record.get('psc')),
-        'set_aside': _as_list(rule_eval.get('set_aside') or record.get('typeOfSetAsideDescription') or record.get('setAside') or record.get('typeOfSetAside')),
-        'place_of_performance': normalize_scalar(place_of_performance),
-        'posted_date': normalize_scalar(posted_date),
-        'updated_date': normalize_scalar(updated_date),
-        'due_date': normalize_scalar(due_date),
-        'inactive_date': normalize_scalar(inactive_date),
-        'source_status': source_status,
-        'pipeline_status': pipeline_status,
-        'raw_description': normalize_scalar(raw_description),
-        'normalized_description': normalize_scalar(normalized_description),
-        'contacts': {
-            'primary_name': normalize_scalar(poc_name),
-            'primary_email': normalize_scalar(poc_email),
-            'primary_phone': normalize_scalar(primary_contact.get('phone')),
-            'secondary_name': normalize_scalar(secondary_contact.get('name')),
-            'secondary_email': normalize_scalar(secondary_contact.get('email')),
-            'secondary_phone': normalize_scalar(secondary_contact.get('phone')),
-            'contact_address': normalize_scalar(contact_address),
-            'all': contact_details,
-        },
-        'attachments': [],
-        'links': {
-            'sam': sam_url,
-        },
-        'parsed_requirements': {
-            'capability_keywords': [],
-            'clearance_required': '',
-            'contract_type': normalize_scalar(contract_type),
-            'incumbent_risk': '',
-            'response_type': '',
-        },
-        'scoring': {
-            'capability_fit': 0,
-            'accessibility': 0,
-            'agency_fit': 0,
-            'competition_risk': 0,
-            'timing_actionability': 0,
-            'contract_type_fit': 0,
-            'strategic_value': 0,
-            'total_score': 0,
-            'win_probability': 0.0,
-            'model_version': 'bd_100_v1',
-        },
-        'classification': {
-            'tier': 'OPPORTUNITY',
-            'go_type': 'WATCH',
-            'effort_level': 'low',
-        },
-        'workflow': {
-            'assigned_to': None,
-            'proposal_status': 'not_started',
-            'submission_status': 'not_submitted',
-        },
-    }
+    return CanonicalOpportunityResult(
+        opportunity_id=opportunity_id,
+        source='sam.gov',
+        source_record_id=normalize_scalar(opp_id),
+        title=normalize_scalar(record.get('title')),
+        agency=normalize_scalar(record.get('_extracted_agency') or record.get('department')),
+        sub_agency=normalize_scalar(record.get('_extracted_sub_agency') or record.get('subTier')),
+        office=normalize_scalar(record.get('_extracted_office') or record.get('office')),
+        notice_type=normalize_scalar(rule_eval.get('notice_type', 'other')),
+        solicitation_number=solicitation_number,
+        naics=_as_list(rule_eval.get('naics_code') or record.get('naicsCode') or record.get('naics')),
+        psc=_as_list(record.get('classificationCode') or record.get('psc')),
+        set_aside=_as_list(rule_eval.get('set_aside') or record.get('typeOfSetAsideDescription') or record.get('setAside') or record.get('typeOfSetAside')),
+        place_of_performance=normalize_scalar(place_of_performance),
+        posted_date=normalize_scalar(posted_date),
+        updated_date=normalize_scalar(updated_date),
+        due_date=normalize_scalar(due_date),
+        inactive_date=normalize_scalar(inactive_date),
+        source_status=source_status,
+        pipeline_status=pipeline_status,
+        raw_description=normalize_scalar(raw_description),
+        normalized_description=normalize_scalar(normalized_description),
+        contacts=OpportunityContactsResult(
+            primary_name=normalize_scalar(poc_name),
+            primary_email=normalize_scalar(poc_email),
+            primary_phone=normalize_scalar(primary_contact.get('phone')),
+            secondary_name=normalize_scalar(secondary_contact.get('name')),
+            secondary_email=normalize_scalar(secondary_contact.get('email')),
+            secondary_phone=normalize_scalar(secondary_contact.get('phone')),
+            contact_address=normalize_scalar(contact_address),
+            all=contact_details,
+        ),
+        attachments=[],
+        links={'sam': sam_url},
+        parsed_requirements=OpportunityRequirementsResult(
+            capability_keywords=[],
+            clearance_required='',
+            contract_type=normalize_scalar(contract_type),
+            incumbent_risk='',
+            response_type='',
+            requirement_lines=[],
+            requirement_parse_confidence=None,
+        ),
+        scoring=OpportunityScoringSummaryResult(
+            capability_fit=0,
+            accessibility=0,
+            agency_fit=0,
+            competition_risk=0,
+            timing_actionability=0,
+            contract_type_fit=0,
+            strategic_value=0,
+            total_score=0,
+            win_probability=0.0,
+            model_version='bd_100_v1',
+        ),
+        classification=OpportunityClassificationStateResult(
+            tier='OPPORTUNITY',
+            go_type='WATCH',
+            effort_level='low',
+            classification_basis={},
+        ),
+        workflow=OpportunityWorkflowInfoResult(
+            assigned_to=None,
+            proposal_status='not_started',
+            submission_status='not_submitted',
+            workflow_status=None,
+            submission_mode=None,
+        ),
+    )
 
 
-def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[str, Any]) -> Dict[str, Any]:
-    opportunity['parsed_requirements'] = {
-        'capability_keywords': requirements.get('capability_keywords', []),
-        'clearance_required': requirements.get('clearance_required', ''),
-        'contract_type': requirements.get('contract_type', '') or opportunity.get('parsed_requirements', {}).get('contract_type', ''),
-        'incumbent_risk': requirements.get('incumbent_risk', ''),
-        'response_type': requirements.get('response_type', ''),
-        'requirement_lines': requirements.get('requirement_lines', []),
-        'requirement_parse_confidence': requirements.get('requirement_parse_confidence'),
-    }
-    return opportunity
+def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[str, Any]) -> CanonicalOpportunityResult:
+    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    prior_requirements = opportunity_payload.get('parsed_requirements', {}) or {}
+    opportunity_payload['parsed_requirements'] = OpportunityRequirementsResult(
+        capability_keywords=requirements.get('capability_keywords', []),
+        clearance_required=requirements.get('clearance_required', ''),
+        contract_type=requirements.get('contract_type', '') or prior_requirements.get('contract_type', ''),
+        incumbent_risk=requirements.get('incumbent_risk', ''),
+        response_type=requirements.get('response_type', ''),
+        requirement_lines=requirements.get('requirement_lines', []),
+        requirement_parse_confidence=requirements.get('requirement_parse_confidence'),
+    )
+    return _coerce_canonical_opportunity({
+        **opportunity_payload,
+        'parsed_requirements': opportunity_payload['parsed_requirements'],
+    })
 
 
-def update_model_attachments(opportunity: Dict[str, Any], attachments: List[Dict[str, Any]]) -> Dict[str, Any]:
-    opportunity['attachments'] = attachments or []
-    return opportunity
+def update_model_attachments(opportunity: Dict[str, Any], attachments: List[Dict[str, Any]]) -> CanonicalOpportunityResult:
+    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    return _coerce_canonical_opportunity({
+        **opportunity_payload,
+        'attachments': attachments or [],
+    })
 
 
-def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> Dict[str, Any]:
-    opportunity['scoring'] = {
-        'capability_fit': score.get('capability_fit', 0),
-        'accessibility': score.get('accessibility', 0),
-        'agency_fit': score.get('agency_fit', 0),
-        'competition_risk': score.get('competition_risk', 0),
-        'timing_actionability': score.get('timing_actionability', 0),
-        'contract_type_fit': score.get('contract_type_fit', 0),
-        'strategic_value': score.get('strategic_value', 0),
-        'total_score': score.get('total_score', 0),
-        'win_probability': score.get('win_probability_value', score.get('win_probability', 0.0)),
-        'model_version': score.get('model_version', 'bd_100_v1'),
-    }
-    return opportunity
+def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> CanonicalOpportunityResult:
+    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    return _coerce_canonical_opportunity({
+        **opportunity_payload,
+        'scoring': OpportunityScoringSummaryResult(
+            capability_fit=score.get('capability_fit', 0),
+            accessibility=score.get('accessibility', 0),
+            agency_fit=score.get('agency_fit', 0),
+            competition_risk=score.get('competition_risk', 0),
+            timing_actionability=score.get('timing_actionability', 0),
+            contract_type_fit=score.get('contract_type_fit', 0),
+            strategic_value=score.get('strategic_value', 0),
+            total_score=score.get('total_score', 0),
+            win_probability=score.get('win_probability_value', score.get('win_probability', 0.0)),
+            model_version=score.get('model_version', 'bd_100_v1'),
+        ),
+    })
 
 
-def update_model_classification(opportunity: Dict[str, Any], classification: Dict[str, Any]) -> Dict[str, Any]:
-    opportunity['classification'] = {
-        'tier': classification.get('tier', 'OPPORTUNITY'),
-        'go_type': classification.get('go_type', 'WATCH'),
-        'effort_level': classification.get('effort_level', 'low'),
-        'classification_basis': classification.get('classification_basis', {}),
-    }
-    return opportunity
+def update_model_classification(opportunity: Dict[str, Any], classification: Dict[str, Any]) -> CanonicalOpportunityResult:
+    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    classification = as_mapping_dict(classification) or {}
+    return _coerce_canonical_opportunity({
+        **opportunity_payload,
+        'classification': OpportunityClassificationStateResult(
+            tier=classification.get('tier', 'OPPORTUNITY'),
+            go_type=classification.get('go_type', 'WATCH'),
+            effort_level=classification.get('effort_level', 'low'),
+            classification_basis=classification.get('classification_basis', {}),
+        ),
+    })
 
 
-def update_model_workflow(opportunity: Dict[str, Any], workflow_state: Dict[str, Any]) -> Dict[str, Any]:
-    opportunity['workflow'] = {
-        'assigned_to': opportunity.get('workflow', {}).get('assigned_to'),
-        'proposal_status': workflow_state.get('proposal_status', 'not_started'),
-        'submission_status': workflow_state.get('submission_status', 'not_submitted'),
-        'workflow_status': workflow_state.get('workflow_status', 'DISCOVERED'),
-        'submission_mode': workflow_state.get('submission_mode'),
-    }
-    return opportunity
+def update_model_workflow(opportunity: Dict[str, Any], workflow_state: Dict[str, Any]) -> CanonicalOpportunityResult:
+    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    workflow_state = as_mapping_dict(workflow_state) or {}
+    current_workflow = opportunity_payload.get('workflow', {}) or {}
+    return _coerce_canonical_opportunity({
+        **opportunity_payload,
+        'workflow': OpportunityWorkflowInfoResult(
+            assigned_to=current_workflow.get('assigned_to'),
+            proposal_status=workflow_state.get('proposal_status', 'not_started'),
+            submission_status=workflow_state.get('submission_status', 'not_submitted'),
+            workflow_status=workflow_state.get('workflow_status', 'DISCOVERED'),
+            submission_mode=workflow_state.get('submission_mode'),
+        ),
+    })
 
 
-def build_snapshot_from_model(opportunity: Dict[str, Any]) -> Dict[str, Any]:
-    return {
+def build_snapshot_from_model(opportunity: Dict[str, Any]) -> OpportunitySnapshotResult:
+    opportunity = as_mapping_dict(opportunity) or {}
+    return OpportunitySnapshotResult({
         'notice_id': normalize_scalar(opportunity.get('solicitation_number') or opportunity.get('source_record_id')),
         'source': opportunity.get('source', 'sam.gov'),
         'title': normalize_scalar(opportunity.get('title')),
@@ -211,10 +318,10 @@ def build_snapshot_from_model(opportunity: Dict[str, Any]) -> Dict[str, Any]:
         'poc2_phone': normalize_scalar(opportunity.get('contacts', {}).get('secondary_phone')),
         'url': normalize_scalar(opportunity.get('links', {}).get('sam')),
         'status': opportunity.get('pipeline_status', 'rule_passed').replace('_', '-').title(),
-        'canonical': opportunity,
-    }
+        'canonical': as_mapping_dict(opportunity),
+    })
 
 
 def write_canonical_opportunity_json(path: str, opportunity: Dict[str, Any]):
     with open(path, 'w', encoding='utf-8') as f:
-        json.dump(opportunity, f, ensure_ascii=False, indent=2)
+        json.dump(as_mapping_dict(opportunity), f, ensure_ascii=False, indent=2)

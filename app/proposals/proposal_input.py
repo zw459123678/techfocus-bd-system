@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.common.types import as_mapping_dict
+from app.common.types import ProposalOpportunityResult, ProposalScorePayloadResult, as_mapping_dict
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 
 
@@ -10,7 +10,7 @@ def _first_list_value(value: Any) -> str:
     return str(value or "")
 
 
-def build_proposal_opportunity(base_fields: Dict[str, Any], requirements: Dict[str, Any] = None, notice_type: str = "") -> Dict[str, Any]:
+def build_proposal_opportunity(base_fields: Dict[str, Any], requirements: Dict[str, Any] = None, notice_type: str = "") -> ProposalOpportunityResult:
     requirements = requirements or {}
     payload = {
         **base_fields,
@@ -20,10 +20,10 @@ def build_proposal_opportunity(base_fields: Dict[str, Any], requirements: Dict[s
         "contract_type": requirements.get("contract_type", ""),
         "contract_vehicle": requirements.get("contract_vehicle", ""),
     }
-    return enrich_opportunity_header_fields(payload, requirements)
+    return ProposalOpportunityResult(enrich_opportunity_header_fields(payload, requirements))
 
 
-def build_proposal_opportunity_from_exported_json(opportunity: Dict[str, Any]) -> Dict[str, Any]:
+def build_proposal_opportunity_from_exported_json(opportunity: Dict[str, Any]) -> ProposalOpportunityResult:
     requirements = opportunity.get("parsed_requirements", {}) or {}
     return build_proposal_opportunity(
         {
@@ -53,7 +53,7 @@ def build_proposal_score_payload(
     requirements: Dict[str, Any] = None,
 ) -> Dict[str, Any]:
     score = score or {}
-    return {
+    return ProposalScorePayloadResult({
         "recommendation": recommendation,
         "win_probability": score.get("win_probability", ""),
         "reason": ai_reason,
@@ -62,4 +62,4 @@ def build_proposal_score_payload(
         "suggested_next_step": suggested_next_step,
         "classification": as_mapping_dict(classification) or {},
         "requirements": requirements or {},
-    }
+    })

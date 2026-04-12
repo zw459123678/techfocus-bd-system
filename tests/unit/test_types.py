@@ -3,11 +3,15 @@ from app.common.types import (
     ArtifactBundleResult,
     ExistingOpportunityStateResult,
     HardRuleEvaluationResult,
+    OpportunitySnapshotResult,
     ProcessingContextResult,
+    ProposalOpportunityResult,
+    ProposalScorePayloadResult,
     RuleEvaluationResult,
     ScoreContextResult,
     ScoredOpportunity,
     SubmissionPackageResult,
+    WorkflowStateResult,
     as_mapping_dict,
 )
 
@@ -192,3 +196,20 @@ def test_rule_and_ai_result_types_expose_stable_fields():
     assert hard_eval['hard_flags']['product_dependency']['named_products'] == ['UiPath']
     assert ai_score['platform_dependency'] == 'mandatory_named_platform'
     assert as_mapping_dict(ai_score)['reason'] == 'Needs review'
+
+
+def test_snapshot_and_proposal_payload_results_support_mapping_access():
+    snapshot = OpportunitySnapshotResult({"notice_id": "n-1", "canonical": {"title": "Example"}})
+    proposal = ProposalOpportunityResult({"notice_id": "n-1", "title": "Example"})
+    score_payload = ProposalScorePayloadResult({"recommendation": "WATCH", "classification": {"go_type": "WATCH"}})
+    workflow_state = WorkflowStateResult(
+        proposal_status="draft_generated",
+        submission_mode="email_only",
+        submission_status="not_submitted",
+        workflow_status="UNDER_REVIEW",
+    )
+
+    assert snapshot["canonical"]["title"] == "Example"
+    assert proposal["notice_id"] == "n-1"
+    assert score_payload["classification"]["go_type"] == "WATCH"
+    assert workflow_state["workflow_status"] == "UNDER_REVIEW"
