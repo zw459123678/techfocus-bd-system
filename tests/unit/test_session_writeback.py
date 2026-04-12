@@ -1,4 +1,4 @@
-from app import session_writeback
+from app.proposals import session_writeback
 
 
 def test_resolve_docs_source_defaults_to_generated(monkeypatch):

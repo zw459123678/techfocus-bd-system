@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from app import session_writeback_flow
+from app.proposals import session_writeback_flow
 
 
 SAMPLE_OPPORTUNITY = {

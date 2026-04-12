@@ -101,9 +101,8 @@ Key modules:
 - `stage_validation.py` — deterministic stage/package validation harness
 
 ### Other top-level `app/` modules
-Only a very small compatibility surface remains at the `app/` root:
+The `app/` root is now intentionally minimal:
 
-- `session_writeback.py` / `session_writeback_flow.py` — legacy compatibility entrypoints kept because some tests/manual flows still patch module-local symbols there
 - `app/integrations/*`
 - `app/reporting_pkg/*`
 - `app/common/config.py`
