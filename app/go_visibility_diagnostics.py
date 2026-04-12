@@ -1,5 +1,5 @@
 from app.go_visibility_policy import can_surface_go_today
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 
 
 def compute_go_visibility_diagnostics():

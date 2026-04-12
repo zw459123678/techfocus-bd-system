@@ -1,4 +1,4 @@
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 
 
 def init_db():

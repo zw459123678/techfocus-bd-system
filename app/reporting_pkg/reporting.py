@@ -4,7 +4,7 @@ import os
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 from app.reporting_pkg.report_queries import count_metric, fetch_opportunity_rows, fetch_outcomes, fetch_ready_to_send, fetch_review_queue, fetch_transitions
 
 

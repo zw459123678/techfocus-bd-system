@@ -1,4 +1,4 @@
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 from app.pipeline.pipeline_config import HEADERS
 from app.integrations.sam_fetcher import fetch_opportunity_details
 from app.pipeline.pipeline_text import extract_contact_details, extract_contact_address, extract_contact

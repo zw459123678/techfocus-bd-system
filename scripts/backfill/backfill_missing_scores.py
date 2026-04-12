@@ -9,7 +9,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 from app.rules.rule_engine import evaluate_record, classify_opportunity
 from app.scoring.score_persistence import persist_score
 

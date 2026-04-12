@@ -10,7 +10,7 @@ from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 
 from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
-from app.pipeline.pipeline_runtime import get_db_conn
+from app.db.connection import get_db_conn
 
 SCOPES = [
     'https://www.googleapis.com/auth/spreadsheets',
