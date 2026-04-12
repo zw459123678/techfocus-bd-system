@@ -20,7 +20,7 @@ from app.proposal_generators.staffing_plan_generator import generate_staffing_pl
 from app.proposal_generators.submission_email_generator import generate_submission_email
 from app.proposal_generators.technical_approach_generator import generate_technical_approach
 from app.proposals.proposal_assets import build_proposal_assets
-from app.session_writeback import resolve_docs_source, write_session_writeback_template
+from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')

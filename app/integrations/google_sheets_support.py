@@ -2,7 +2,7 @@ import json
 from datetime import date
 from typing import List
 
-from app.go_visibility_policy import can_surface_go_today
+from app.workflow.go_visibility_policy import can_surface_go_today
 
 
 HEADERS = [

@@ -7,7 +7,7 @@ from app.proposals.doc_generation import generate_go_docs as default_generate_go
 from app.proposals.proposal_cleanup import clean_generated_docs
 from app.proposals.proposal_docx import build_proposal_docx
 from app.proposals.proposal_input import build_proposal_opportunity, build_proposal_score_payload
-from app.requirement_extractor import extract_requirements
+from app.opportunity.requirement_extractor import extract_requirements
 from app.workflow.workflow import assemble_submission_package
 
 

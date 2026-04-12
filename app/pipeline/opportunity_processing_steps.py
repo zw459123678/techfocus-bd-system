@@ -1,7 +1,7 @@
 from typing import Dict
 
-from app.email_policy import decide_go_email_action
-from app.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
+from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
+from app.workflow.email_policy import decide_go_email_action
 from app.integrations.emailing import send_go_package
 from app.proposals.artifact_orchestrator import create_artifacts_bundle
 from app.reporting_pkg.run_history import persist_run_history

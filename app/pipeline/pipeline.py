@@ -19,7 +19,7 @@ from app.integrations.sam_api_supplemental_fetcher import fetch_supplemental_res
 from app.pipeline.opportunity_processor import ProcessingRuntime, process_single_opportunity
 from app.pipeline.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record
 from app.integrations.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
-from app.go_visibility_diagnostics import compute_go_visibility_diagnostics
+from app.workflow.go_visibility_diagnostics import compute_go_visibility_diagnostics
 
 import urllib3
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")

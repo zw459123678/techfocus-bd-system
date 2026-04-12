@@ -37,9 +37,9 @@ def split_sentences(text: str) -> List[str]:
 def extract_keyword_matches(text: str, keywords: List[str]) -> List[str]:
     hay = (text or '').lower()
     matches = []
-    for kw in keywords:
-        if kw.lower() in hay:
-            matches.append(kw)
+    for keyword in keywords:
+        if keyword.lower() in hay:
+            matches.append(keyword)
     return matches
 
 
@@ -48,10 +48,10 @@ def _extract_onsite_percent(text: str) -> int:
     match = ON_SITE_PERCENT_RE.search(hay)
     if not match:
         return 0
-    for g in match.groups():
-        if g:
+    for group in match.groups():
+        if group:
             try:
-                return int(g)
+                return int(group)
             except Exception:
                 return 0
     return 0
@@ -83,8 +83,8 @@ def extract_requirements(title: str, description: str, pdf_text: str) -> Dict:
 
     requirement_lines = []
     for sentence in sentences[:120]:
-        s = sentence.lower()
-        if any(token in s for token in ['shall', 'must', 'required', 'provide', 'support', 'demonstrate', 'submit']):
+        lowered_sentence = sentence.lower()
+        if any(token in lowered_sentence for token in ['shall', 'must', 'required', 'provide', 'support', 'demonstrate', 'submit']):
             requirement_lines.append(sentence)
 
     return {

@@ -14,8 +14,8 @@ This directory contains operator-facing and maintenance scripts.
 - email helpers: `scripts/email/` (`send_custom_docx_email.py`, `send_updated_daily_reports.py`)
 - external integrations: `scripts/integrations/` (`sync_google_sheet.py`)
 
-Compatibility wrappers remain at the top level for common operator commands. They are intentionally thin pass-through entrypoints into the categorized modules above.
-Less-common/manual utilities may live only in their category directories if there is no strong need for a root-level shortcut.
+A very small set of compatibility wrappers remains at the top level for the most common operator commands (`run_daily_capture.py`, `generate_report.py`, `init_db.py`, `upgrade_db.py`).
+All other utilities should be invoked from their categorized module paths under `scripts/<category>/`.
 
 ## Suggested navigation
 

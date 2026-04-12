@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
+from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
 
 
 class RecordingCur:
@@ -13,7 +13,7 @@ class RecordingCur:
 
 def test_persist_final_opportunity_state_updates_record(monkeypatch):
     monkeypatch.setattr(
-        'app.final_state_persistence.derive_workflow_state',
+        'app.opportunity.final_state_persistence.derive_workflow_state',
         lambda classification, submission_package, recommendation: {
             'proposal_status': 'draft_generated',
             'submission_status': 'not_submitted',
@@ -21,7 +21,7 @@ def test_persist_final_opportunity_state_updates_record(monkeypatch):
         },
     )
     monkeypatch.setattr(
-        'app.final_state_persistence.persist_workflow_state',
+        'app.opportunity.final_state_persistence.persist_workflow_state',
         lambda cur, notice_id, content_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
     )
 

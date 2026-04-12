@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.final_state_persistence import write_final_opportunity_json
+from app.opportunity.final_state_persistence import write_final_opportunity_json
 from app.pipeline.pipeline_postprocess import score_and_classify_opportunity
 
 

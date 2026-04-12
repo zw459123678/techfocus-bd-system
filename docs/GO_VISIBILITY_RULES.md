@@ -7,7 +7,7 @@ This document defines the single shared policy for whether a GO opportunity shou
 
 The implementation source of truth is:
 
-- `app/go_visibility_policy.py`
+- `app/workflow/go_visibility_policy.py`
 
 ## Goals
 
@@ -102,8 +102,8 @@ If an item appears missing from the daily sheet, check in this order:
 
 ### Source files
 
-- `app/go_visibility_policy.py`
-- `app/email_policy.py`
-- `app/go_email_handler.py`
+- `app/workflow/go_visibility_policy.py`
+- `app/workflow/email_policy.py`
+- `app/workflow/go_email_handler.py`
 - `app/integrations/google_sheets_sync.py`
 - `scripts/backfill/backfill_go_first_detected_at.py`

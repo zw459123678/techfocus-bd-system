@@ -45,6 +45,8 @@ Opportunity-centric data shaping and persistence.
 
 Key modules:
 - `opportunity_context.py` — build processing context from raw SAM records
+- `requirement_extractor.py` — extract response / delivery / credential signals from descriptions and PDFs
+- `final_state_persistence.py` — final canonical/workflow persistence for qualified opportunities
 - `opportunity_model.py` — canonical opportunity model + snapshot builders
 - `opportunity_persistence.py` — write opportunity rows to Postgres
 - `opportunity_result.py` — result metadata / recommendation helpers
@@ -68,6 +70,12 @@ Key modules:
 Submission packaging and workflow state handling.
 
 Key modules:
+- `compliance_mapper.py` — compliance matrix row construction
+- `email_policy.py` — GO email decision policy
+- `go_email_handler.py` — GO email send + run-history handling
+- `go_visibility_policy.py` — same-day GO visibility policy helpers
+- `go_visibility_diagnostics.py` — diagnostic summary for first-detected GO visibility
+- `review_policy.py` — package review-depth / required-section policy
 - `workflow.py` — submission package assembly and validation checks
 - `workflow_persistence.py` — persist workflow transitions/state
 - `state_machine.py` — workflow transition logic
@@ -79,6 +87,7 @@ Proposal and artifact assembly helpers.
 
 Key modules:
 - `doc_generation.py` — proposal draft generation orchestration and generated-doc writes
+- `prompt_router.py` — prompt-route instruction selection for package strategies
 - `proposal_docx.py` — DOCX generation
 - `proposal_cleanup.py` — generated content cleanup/enrichment
 - `proposal_input.py` — shared proposal/doc input normalization used by pipeline + session writeback
@@ -86,21 +95,18 @@ Key modules:
 - `proposal_strategy_router.py` — package/proposal routing strategy
 - `package_sections.py` — package section manifests and body resolution
 - `artifact_orchestrator.py` — top-level artifact bundle creation
+- `artifact_persistence.py` — generated-doc / artifact persistence helpers
 - `artifact_manifest.py` — manifest generation
+- `session_writeback.py` / `session_writeback_flow.py` — session-writeback doc sourcing and finalize helpers
+- `stage_validation.py` — deterministic stage/package validation harness
 
 ### Other top-level `app/` modules
-These remain as standalone modules because they are already reasonably scoped or act as cross-cutting services:
+Only a very small compatibility surface remains at the `app/` root:
 
-- `doc_generator.py` (compatibility wrapper that re-exports `app.proposals.doc_generation`)
-- `google_sheets_sync.py`
-- `emailing.py`
-- `reporting.py`
-- `review_policy.py`
-- `requirement_extractor.py`
-- `sam_fetcher.py`
-- `session_writeback_flow.py`
-- `stage_validation.py`
-- `config.py`
+- `session_writeback.py` / `session_writeback_flow.py` — legacy compatibility entrypoints kept because some tests/manual flows still patch module-local symbols there
+- `app/integrations/*`
+- `app/reporting_pkg/*`
+- `app/common/config.py`
 
 ## `scripts/` map
 
@@ -171,14 +177,14 @@ scripts/pipeline/run_daily_capture.py
 ### Google Sheets sync
 ```text
 scripts/integrations/sync_google_sheet.py
-  -> app.google_sheets_sync
+  -> app.integrations.google_sheets_sync
   -> app.db.connection.get_db_conn()
 ```
 
 ### Stage validation
 ```text
 scripts/analysis/validate_docx_stages.py
-  -> app.stage_validation
+  -> app.proposals.stage_validation
   -> app.pipeline.pipeline_helpers
   -> app.workflow.workflow + app.proposals.proposal_docx
 ```
@@ -188,4 +194,4 @@ scripts/analysis/validate_docx_stages.py
 - If you are debugging opportunity evaluation, start at `app/pipeline/pipeline.py` and `app/rules/rule_engine.py`.
 - If you are debugging package output, start at `app/pipeline/pipeline_helpers.py`, `app/workflow/workflow.py`, and `app/proposals/proposal_docx.py`.
 - If you are debugging Sheets export, start at `app/google_sheets_sync.py`.
-- If you are debugging script behavior, prefer the categorized implementation under `scripts/<category>/` over the top-level wrapper.
+- If you are debugging script behavior, prefer the categorized implementation under `scripts/<category>/`; only a small curated wrapper set remains at `scripts/` root.

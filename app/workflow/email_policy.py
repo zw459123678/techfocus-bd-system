@@ -1,6 +1,6 @@
 from typing import Optional, Tuple
 
-from app.go_visibility_policy import should_email_go_today
+from app.workflow.go_visibility_policy import should_email_go_today
 
 
 def decide_go_email_action(

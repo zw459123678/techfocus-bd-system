@@ -6,7 +6,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.session_writeback_flow import create_writeback_template_from_opportunity_json
+from app.proposals.session_writeback_flow import create_writeback_template_from_opportunity_json
 
 
 def main() -> int:

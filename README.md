@@ -11,11 +11,10 @@ app/
   proposals/           # proposal/docx/package assembly helpers
   proposal_generators/ # content generators for specific proposal sections
   db/                  # schema initialization, upgrades, and shared DB connection helpers
-  reporting.py         # markdown/xlsx report generation
-  emailing.py          # Resend email sending + cleanup
-  doc_generator.py     # generated draft documents for GO/WATCH items
-  google_sheets_sync.py # Google Sheets export/sync
-  stage_validation.py  # deterministic stage/package validation harness
+  reporting_pkg/       # markdown/xlsx report generation and digest builders
+  integrations/        # SAM fetchers, email, and Google Sheets sync
+  session_writeback.py # legacy session writeback compatibility entrypoint
+  session_writeback_flow.py # legacy finalize/writeback compatibility entrypoint
 scripts/
   pipeline/            # ingestion/reporting/sync entrypoints
   admin/               # database/admin helpers
@@ -26,7 +25,7 @@ scripts/
   docx/                # docx reconstruction/render helpers
   email/               # manual email/document send helpers
   integrations/        # external integration helpers
-  *.py                 # thin compatibility wrappers for common operator commands
+  *.py                 # small compatibility set: daily run/report and db bootstrap only
 tests/
   unit/                # automated pytest suite
   manual/              # manual/live debug scripts
@@ -39,10 +38,11 @@ tmp/                   # scratch / temporary repo-local artifacts
 
 ## Current architecture notes
 
-- The app layer has been reorganized into focused subpackages (`pipeline`, `opportunity`, `rules`, `workflow`, `proposals`).
+- The app layer has been reorganized into focused subpackages (`pipeline`, `opportunity`, `rules`, `workflow`, `proposals`), and most former root-level helpers have been removed or moved behind canonical package paths.
 - Operator scripts are now categorized under `scripts/` by purpose rather than collecting all utilities at the repo root.
-- Top-level script wrappers remain for convenience, but implementation should generally live in the category folders.
+- Only a small curated set of top-level script wrappers remain; routine work should use the categorized modules.
 - Temporary/debug artifacts should go under `tmp/` instead of the repository root.
+- `downloads/` at the repository root is the canonical runtime artifact location. Legacy local copies under `app/downloads/` are ignored and should not be used.
 
 ## Rules config
 

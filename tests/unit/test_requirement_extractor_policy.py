@@ -1,4 +1,4 @@
-from app.requirement_extractor import extract_requirements
+from app.opportunity.requirement_extractor import extract_requirements
 
 
 def test_extract_requirements_captures_named_products_delivery_and_credentials():

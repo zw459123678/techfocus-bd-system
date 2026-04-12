@@ -1,4 +1,4 @@
-from app.stage_validation import run_stage_validation, validate_stage_outputs
+from app.proposals.stage_validation import run_stage_validation, validate_stage_outputs
 
 
 def test_validate_stage_outputs_accepts_expected_shape():
