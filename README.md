@@ -9,7 +9,6 @@ app/
   rules/               # rule parsing, rule scoring, classification logic
   workflow/            # submission packaging, workflow state, outcome helpers
   proposals/           # proposal/docx/package assembly helpers
-  proposal_generators/ # content generators for specific proposal sections
   db/                  # schema initialization, upgrades, and shared DB connection helpers
   reporting/           # markdown/xlsx report generation and digest builders
   integrations/        # SAM fetchers, email, and Google Sheets sync
@@ -35,7 +34,7 @@ tmp/                   # scratch / temporary repo-local artifacts
 
 ## Current architecture notes
 
-- The app layer has been reorganized into focused subpackages (`pipeline`, `opportunity`, `rules`, `workflow`, `proposals`), and most former root-level helpers have been removed or moved behind canonical package paths.
+- The app layer has been reorganized into focused subpackages (`pipeline`, `opportunity`, `rules`, `workflow`, `proposals`), and proposal content generators now live under `app/proposals/generators/`.
 - Operator scripts are now categorized under `scripts/` by purpose rather than collecting all utilities at the repo root.
 - Top-level compatibility entrypoints have been removed; routine work should use the categorized module paths directly.
 - Temporary/debug artifacts should go under `tmp/` instead of the repository root.

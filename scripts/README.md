@@ -20,7 +20,7 @@ All utilities should be invoked from their categorized module paths under `scrip
 
 - Want the daily ingestion/report flow? Start in `scripts/pipeline/` and `app/pipeline/`.
 - Want scoring / hard-filter logic? Start in `app/rules/` and `app/opportunity/`.
-- Want package assembly / submission artifacts? Start in `app/workflow/`, `app/proposals/`, and `app/proposal_generators/`.
+- Want package assembly / submission artifacts? Start in `app/workflow/` and `app/proposals/` (including `app/proposals/generators/`).
 - Want historical repair jobs? Start in `scripts/backfill/`.
 - Want external exports or syncs? Start in `scripts/integrations/` and `app/integrations/google_sheets_sync.py`.
 

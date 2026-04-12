@@ -87,6 +87,7 @@ Proposal and artifact assembly helpers.
 
 Key modules:
 - `doc_generation.py` — proposal draft generation orchestration and generated-doc writes
+- `generators/*` — section-specific proposal content generators
 - `prompt_router.py` — prompt-route instruction selection for package strategies
 - `proposal_docx.py` — DOCX generation
 - `proposal_cleanup.py` — generated content cleanup/enrichment
