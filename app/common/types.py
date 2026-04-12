@@ -2,8 +2,19 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 
+class MappingBackedResult:
+    def __getitem__(self, key: str) -> Any:
+        return self.as_dict()[key]
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self.as_dict().get(key, default)
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.as_dict()
+
+
 @dataclass(frozen=True)
-class ScoredOpportunity:
+class ScoredOpportunity(MappingBackedResult):
     score: Dict[str, Any]
     opportunity: Dict[str, Any]
     recommendation: str
@@ -27,7 +38,7 @@ class ScoredOpportunity:
 
 
 @dataclass(frozen=True)
-class SubmissionPackageResult:
+class SubmissionPackageResult(MappingBackedResult):
     base_dir: str
     package_type: str
     review_policy: Dict[str, Any]
@@ -57,7 +68,7 @@ class SubmissionPackageResult:
 
 
 @dataclass(frozen=True)
-class ClassificationResult:
+class ClassificationResult(MappingBackedResult):
     go_type: str
     tier: str
     effort_level: str
@@ -75,7 +86,7 @@ class ClassificationResult:
 
 
 @dataclass(frozen=True)
-class OpportunitySnapshotResult:
+class OpportunitySnapshotResult(MappingBackedResult):
     payload: Dict[str, Any]
 
     def as_dict(self) -> Dict[str, Any]:
@@ -83,8 +94,66 @@ class OpportunitySnapshotResult:
 
 
 @dataclass(frozen=True)
-class ProcessingContextResult:
-    payload: Dict[str, Any]
+class ProcessingContextResult(MappingBackedResult):
+    title: str
+    opp_id: str
+    notice_id: str
+    agency: str
+    sub_agency: Optional[str]
+    office: str
+    rule_eval: Dict[str, Any]
+    raw_desc: str
+    desc: str
+    poc_name: str
+    poc_email: str
+    contact_details: List[Dict[str, Any]]
+    contact_address: str
+    deadline: str
+    inactive_date: str
+    posted_date: str
+    updated_date: str
+    contract_type: str
+    place_of_performance: str
+    opportunity: Dict[str, Any]
+    snapshot: Dict[str, Any]
 
     def as_dict(self) -> Dict[str, Any]:
-        return dict(self.payload)
+        return {
+            'title': self.title,
+            'opp_id': self.opp_id,
+            'notice_id': self.notice_id,
+            'agency': self.agency,
+            'sub_agency': self.sub_agency,
+            'office': self.office,
+            'rule_eval': self.rule_eval,
+            'raw_desc': self.raw_desc,
+            'desc': self.desc,
+            'poc_name': self.poc_name,
+            'poc_email': self.poc_email,
+            'contact_details': self.contact_details,
+            'contact_address': self.contact_address,
+            'deadline': self.deadline,
+            'inactive_date': self.inactive_date,
+            'posted_date': self.posted_date,
+            'updated_date': self.updated_date,
+            'contract_type': self.contract_type,
+            'place_of_performance': self.place_of_performance,
+            'opportunity': self.opportunity,
+            'snapshot': self.snapshot,
+        }
+
+
+@dataclass(frozen=True)
+class ArtifactBundleResult(MappingBackedResult):
+    content_hash: str
+    submission_package: Optional[Dict[str, Any]]
+    target_dir: str
+    result: Any
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'content_hash': self.content_hash,
+            'submission_package': self.submission_package,
+            'target_dir': self.target_dir,
+            'result': self.result,
+        }

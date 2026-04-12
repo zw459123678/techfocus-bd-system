@@ -8,6 +8,10 @@ def test_build_processing_context_returns_expected_shape():
             'solicitationNumber': 'SOL-1',
             'title': 'Cloud Support',
             'department': 'Air Force',
+            'organizationHierarchy': [
+                {'level': 1, 'name': 'Air Force'},
+                {'level': 2, 'name': 'AFLCMC'},
+            ],
             'office': 'Hanscom',
             'descriptions': [{'content': '<p>Cloud mission support</p>'}],
             'responseDeadLine': '2026-05-01',
@@ -26,5 +30,6 @@ def test_build_processing_context_returns_expected_shape():
 
     assert context['title'] == 'Cloud Support'
     assert context['notice_id'] == 'SOL-1'
+    assert context['sub_agency'] == 'AFLCMC'
     assert context['poc_email'] == 'jane@example.com'
     assert context['snapshot']['canonical']['title'] == 'Cloud Support'

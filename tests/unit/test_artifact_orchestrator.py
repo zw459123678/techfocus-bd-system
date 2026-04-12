@@ -11,8 +11,10 @@ class DummyCur:
 
 def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp_path):
     events = {"generated_docs": None, "artifacts": None, "history": []}
+    captured = {}
 
     def fake_generate_docs_and_package(*args):
+        captured["sub_agency"] = args[5]
         base_dir = tmp_path / "submission"
         base_dir.mkdir()
         generated_doc = base_dir / "generated_doc.md"
@@ -38,6 +40,7 @@ def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp
             "opp_id": "opp-1",
             "notice_id": "notice-1",
             "agency": "Air Force",
+            "sub_agency": "AFLCMC",
             "office": "AFLCMC",
             "rule_eval": {"naics_code": "541519", "set_aside": "WOSB", "reasons": ["fit"]},
             "desc": "desc",
@@ -73,5 +76,6 @@ def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp
     assert result["content_hash"] == "hash-123"
     assert result["submission_package"]["base_dir"].endswith("submission")
     assert result["result"] is None
+    assert captured["sub_agency"] == "AFLCMC"
     assert events["history"][0][2] == "notice-1"
     assert events["history"][0][3] == "WATCH"

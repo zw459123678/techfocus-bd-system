@@ -1,6 +1,7 @@
 from app.go_email_handler import handle_go_email
 from app.opportunity.opportunity_result import update_run_stats_for_recommendation
 from app.persistence import persist_artifact_files, persist_generated_docs
+from app.common.types import ArtifactBundleResult
 
 
 def _is_fail_open_artifact_error(exc) -> bool:
@@ -97,7 +98,7 @@ def create_artifacts_bundle(
                 notice_id,
                 title,
                 agency,
-                r.get('subTier'),
+                context.get('sub_agency') or r.get('subTier'),
                 office,
                 rule_eval.get('naics_code', ''),
                 rule_eval.get('set_aside', ''),
@@ -152,15 +153,15 @@ def create_artifacts_bundle(
     if recommendation != 'GO':
         persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'no-go-or-watch')
 
-    return {
-        'content_hash': content_hash,
-        'submission_package': submission_package,
-        'target_dir': target_dir,
-        'result': update_run_stats_for_recommendation(
+    return ArtifactBundleResult(
+        content_hash=content_hash,
+        submission_package=submission_package,
+        target_dir=target_dir,
+        result=update_run_stats_for_recommendation(
             run_stats,
             recommendation,
             (title, score.get('reason'), f"https://sam.gov/opp/{opp_id}/view"),
             is_new_or_upgraded_go if recommendation == 'GO' else False,
             is_material_go_update if recommendation == 'GO' else False,
         ),
-    }
+    )
