@@ -10,7 +10,7 @@ app/
   workflow/            # submission packaging, workflow state, outcome helpers
   proposals/           # proposal/docx/package assembly helpers
   proposal_generators/ # content generators for specific proposal sections
-  db/                  # schema initialization and upgrades
+  db/                  # schema initialization, upgrades, and shared DB connection helpers
   reporting.py         # markdown/xlsx report generation
   emailing.py          # Resend email sending + cleanup
   doc_generator.py     # generated draft documents for GO/WATCH items
@@ -133,6 +133,8 @@ Recommended workflow:
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
 - Prefer `tests/manual/` only for intentional live-provider checks.
 - Runtime configuration is centralized in `app/common/config.py`.
+- Shared DB access now lives under `app/db/connection.py` so reporting/integrations do not depend on pipeline internals.
+- Proposal/doc input normalization is centralized in `app/proposals/proposal_input.py` and reused by both the main pipeline and session writeback.
 - See `docs/REPO_MAP.md` for the current repository map and main call chains.
 - See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
 

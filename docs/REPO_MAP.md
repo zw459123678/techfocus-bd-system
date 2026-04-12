@@ -22,11 +22,23 @@ Daily ingestion and orchestration flow.
 
 Key modules:
 - `pipeline.py` — main daily run orchestration (`process_daily`)
+- `opportunity_processor.py` — per-opportunity qualification, scoring, artifact, and persistence flow
+- `daily_run_support.py` — result merge, summary partitioning, and digest email payload helpers
+- `attachment_fetching.py` — attachment download and PDF-text extraction helpers
+- `package_generation.py` — generated-doc, submission-package, and proposal-docx assembly
 - `pipeline_config.py` — query bundles, target NAICS, runtime knobs
-- `pipeline_helpers.py` — document generation/package helper glue
+- `pipeline_helpers.py` — compatibility wrapper re-exporting attachment/package helpers
 - `pipeline_postprocess.py` — score/classify/update follow-up helpers
-- `pipeline_runtime.py` — DB connections, run bookkeeping, runtime dirs
+- `pipeline_runtime.py` — run bookkeeping and runtime dirs
 - `pipeline_text.py` — normalization, text cleanup, contact extraction
+
+### `app/db/`
+Database and connection helpers.
+
+Key modules:
+- `connection.py` — shared `get_db_conn()` helper used outside pipeline internals
+- `init_db.py` — schema bootstrap
+- `upgrade_db.py` — schema migrations/upgrades
 
 ### `app/opportunity/`
 Opportunity-centric data shaping and persistence.
@@ -66,8 +78,10 @@ Key modules:
 Proposal and artifact assembly helpers.
 
 Key modules:
+- `doc_generation.py` — proposal draft generation orchestration and generated-doc writes
 - `proposal_docx.py` — DOCX generation
 - `proposal_cleanup.py` — generated content cleanup/enrichment
+- `proposal_input.py` — shared proposal/doc input normalization used by pipeline + session writeback
 - `proposal_assets.py` — proposal asset selection/building
 - `proposal_strategy_router.py` — package/proposal routing strategy
 - `package_sections.py` — package section manifests and body resolution
@@ -77,7 +91,7 @@ Key modules:
 ### Other top-level `app/` modules
 These remain as standalone modules because they are already reasonably scoped or act as cross-cutting services:
 
-- `doc_generator.py`
+- `doc_generator.py` (compatibility wrapper that re-exports `app.proposals.doc_generation`)
 - `google_sheets_sync.py`
 - `emailing.py`
 - `reporting.py`
@@ -147,6 +161,7 @@ External sync helpers such as Google Sheets.
 ```text
 scripts/pipeline/run_daily_capture.py
   -> app.pipeline.pipeline.process_daily()
+  -> app.pipeline.opportunity_processor.process_single_opportunity()
   -> app.rules.rule_engine / app.opportunity.*
   -> app.proposals.* + app.workflow.workflow
   -> app.google_sheets_sync
@@ -157,7 +172,7 @@ scripts/pipeline/run_daily_capture.py
 ```text
 scripts/integrations/sync_google_sheet.py
   -> app.google_sheets_sync
-  -> app.pipeline.pipeline_runtime.get_db_conn()
+  -> app.db.connection.get_db_conn()
 ```
 
 ### Stage validation
