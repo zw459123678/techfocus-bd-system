@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import sys
@@ -15,11 +16,16 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
+from scripts.docx.template_engine import render_using_template
+
 ACCENT_BLUE = RGBColor(31, 77, 120)
 SUBTLE_BLUE = RGBColor(46, 116, 181)
 MUTED_GRAY = RGBColor(96, 96, 96)
 LIGHT_BLUE_FILL = 'D9EAF7'
 ALT_FILL = 'F7FBFE'
+
+DEFAULT_TEMPLATE_DOCX = REPO_ROOT / 'knowledge_base' / 'templates' / 'docx' / 'capability_statement_template.docx'
+DEFAULT_TEMPLATE_JSON = REPO_ROOT / 'knowledge_base' / 'templates' / 'docx' / 'capability_statement_template.json'
 
 
 def configure_document_styles(document: Document):
@@ -46,24 +52,54 @@ def set_page_layout(document: Document):
     section.start_type = WD_SECTION_START.NEW_PAGE
 
 
-def add_header_footer(document: Document, meta: dict):
+def _company_profile(meta: dict) -> dict:
+    return meta.get('company_profile', {}) or {}
+
+
+def _submitted_to(meta: dict, contacts: dict) -> dict:
+    return meta.get('submitted_to', {}) or contacts.get('submitted_to', {}) or {}
+
+
+def add_header_footer(document: Document, meta: dict, contacts: dict = None):
+    contacts = contacts or {}
+    profile = _company_profile(meta)
+    submitted_to = _submitted_to(meta, contacts)
+    header_parts = [
+        compact(profile.get('Company')),
+        f"CAGE {compact(profile.get('CAGE'))}" if profile.get('CAGE') else '',
+        f"UEI {compact(profile.get('UEI'))}" if profile.get('UEI') else '',
+        compact(profile.get('GSA MAS')),
+        compact(profile.get('Status')),
+    ]
+    footer_parts = [
+        compact(meta.get('opportunity_name') or meta.get('subtitle') or meta.get('title')),
+        compact(profile.get('Company')),
+        compact(submitted_to.get('email') or profile.get('Email')),
+        compact(profile.get('Phone')),
+    ]
     for section in document.sections:
         header = section.header.paragraphs[0]
         header.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        hr = header.add_run('TechFocus LLC  |  CAGE 8YU06  |  UEI VK6PGKQ6CFN9  |  GSA MAS 47QSWA22D0091  |  8(a) WOSB')
+        hr = header.add_run('  |  '.join(part for part in header_parts if part and part != 'N/A'))
         hr.font.name = 'Arial'
         hr.font.size = Pt(8)
         hr.font.color.rgb = MUTED_GRAY
 
         footer = section.footer.paragraphs[0]
         footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        fr = footer.add_run('HUD KMSS NOF-3 Capability Statement  |  TechFocus LLC  |  lwang@techfocususa.com  |  304-906-8124    Page PAGE of NUMPAGES')
+        fr = footer.add_run('  |  '.join(part for part in footer_parts if part and part != 'N/A') + '    Page PAGE of NUMPAGES')
         fr.font.name = 'Arial'
         fr.font.size = Pt(8)
         fr.font.color.rgb = MUTED_GRAY
 
 
-def add_module7_contact_tables(document: Document):
+def add_module7_contact_tables(document: Document, meta: dict, contacts: dict = None):
+    contacts = contacts or {}
+    profile = _company_profile(meta)
+    primary = contacts.get('primary_poc', {}) or {}
+    technical = contacts.get('technical_poc', {}) or {}
+    submitted_to = _submitted_to(meta, contacts)
+
     table = document.add_table(rows=2, cols=2)
     table.style = 'Table Grid'
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -73,27 +109,26 @@ def add_module7_contact_tables(document: Document):
         set_cell_text(table.rows[0].cells[idx], text, bold=True, color=RGBColor(255, 255, 255))
 
     left_lines = [
-        'Lijuan (Ellie) Wang, Ph.D.',
-        'President & CEO, TechFocus LLC',
-        'CAGE: 8YU06  |  DUNS: 116156259',
-        'UEI: VK6PGKQ6CFN9',
-        'GSA MAS: 47QSWA22D0091',
-        'P: 304-906-8124',
-        'E: lwang@techfocususa.com',
-        'W: techfocususa.com',
-        '1601 29th St Suite 1292, Boulder, CO 80301',
+        compact(primary.get('name') or profile.get('POC')),
+        compact(primary.get('title')),
+        f"CAGE: {compact(profile.get('CAGE'))}" if profile.get('CAGE') else '',
+        f"DUNS: {compact(profile.get('DUNS'))}" if profile.get('DUNS') else '',
+        f"UEI: {compact(profile.get('UEI'))}" if profile.get('UEI') else '',
+        compact(profile.get('GSA MAS')),
+        f"P: {compact(primary.get('phone') or profile.get('Phone'))}" if (primary.get('phone') or profile.get('Phone')) else '',
+        f"E: {compact(primary.get('email') or profile.get('Email'))}" if (primary.get('email') or profile.get('Email')) else '',
+        f"W: {compact(profile.get('Web'))}" if profile.get('Web') else '',
+        compact(profile.get('Address')),
     ]
     right_lines = [
-        'James Yang, Ph.D.',
-        'Technical Lead, TechFocus LLC',
-        'Proposed Product Lead (Key Personnel)',
-        'E: [james.yang@techfocususa.com]',
-        'P: [direct phone]',
-        'Areas verifiable: AI/ML architecture, cloud migration, FISMA/ATO, Drupal/React development, Section 508',
+        compact(technical.get('name')),
+        compact(technical.get('title')),
+        f"E: {compact(technical.get('email'))}" if technical.get('email') else '',
+        f"P: {compact(technical.get('phone'))}" if technical.get('phone') else '',
     ]
     for cell, lines in [(table.rows[1].cells[0], left_lines), (table.rows[1].cells[1], right_lines)]:
         cell.text = ''
-        for idx, line in enumerate(lines):
+        for idx, line in enumerate(line for line in lines if line and line != 'N/A'):
             p = cell.paragraphs[0] if idx == 0 else cell.add_paragraph()
             p.paragraph_format.space_after = Pt(2)
             r = p.add_run(line)
@@ -111,7 +146,11 @@ def add_module7_contact_tables(document: Document):
     right = table2.rows[0].cells[1]
     shade_cell(left, 'D6E4F0')
     left.text = ''
-    for idx, line in enumerate(['Primary Contact', 'Monica Brown', 'monica.brown@hud.gov']):
+    for idx, line in enumerate([
+        'Primary Contact',
+        compact(submitted_to.get('name')),
+        compact(submitted_to.get('email')),
+    ]):
         p = left.paragraphs[0] if idx == 0 else left.add_paragraph()
         r = p.add_run(line)
         r.font.name = 'Arial'
@@ -119,7 +158,11 @@ def add_module7_contact_tables(document: Document):
         if idx == 0:
             r.bold = True
     right.text = ''
-    for idx, line in enumerate(['Alternative Contact', 'Eric L. Taylor', 'eric.l.taylor@hud.gov', 'CPO: IT Operations Support Division; NOF', '451 7th St SW, Washington, DC 20410']):
+    for idx, line in enumerate([
+        'Organization',
+        compact(submitted_to.get('organization') or meta.get('agency')),
+        compact(meta.get('office')),
+    ]):
         p = right.paragraphs[0] if idx == 0 else right.add_paragraph()
         r = p.add_run(line)
         r.font.name = 'Arial'
@@ -132,7 +175,17 @@ def add_module7_contact_tables(document: Document):
     spacer.paragraph_format.space_after = Pt(6)
 
 
-def add_module7_signature(document: Document):
+def add_module7_signature(document: Document, meta: dict):
+    profile = _company_profile(meta)
+    signature_parts = [
+        compact(profile.get('Company')),
+        f"CAGE {compact(profile.get('CAGE'))}" if profile.get('CAGE') else '',
+        compact(profile.get('GSA MAS')),
+        compact(profile.get('Status')),
+        compact(profile.get('Email')),
+        compact(profile.get('Phone')),
+        compact(profile.get('Web')),
+    ]
     p = document.add_paragraph()
     p.paragraph_format.space_before = Pt(10)
     p.paragraph_format.space_after = Pt(0)
@@ -146,7 +199,7 @@ def add_module7_signature(document: Document):
     top.set(qn('w:space'), '6')
     pBdr.append(top)
     pPr.append(pBdr)
-    r = p.add_run('TechFocus LLC  |  CAGE 8YU06  |  GSA MAS 47QSWA22D0091  |  8(a) WOSB  |  lwang@techfocususa.com  |  304-906-8124  |  techfocususa.com')
+    r = p.add_run('  |  '.join(part for part in signature_parts if part and part != 'N/A'))
     r.font.name = 'Arial'
     r.font.size = Pt(8.5)
     r.font.color.rgb = RGBColor(89, 89, 89)
@@ -359,12 +412,12 @@ def add_block(document: Document, block: dict):
         document.add_paragraph(text)
 
 
-def render(json_path: str, output_path: str):
+def build_template_docx(json_path: str, output_path: str):
     data = json.loads(Path(json_path).read_text(encoding='utf-8'))
     document = Document()
     configure_document_styles(document)
     set_page_layout(document)
-    add_header_footer(document, data.get('meta', {}))
+    add_header_footer(document, data.get('meta', {}), data.get('contacts', {}))
     add_cover(document, data.get('meta', {}))
     add_company_profile_table(document, data.get('meta', {}))
 
@@ -387,51 +440,44 @@ def render(json_path: str, output_path: str):
         if section.get('type') == 'table_section':
             add_table_section(document, section)
         if section.get('key') == 'points_of_contact_and_closing':
-            add_module7_contact_tables(document)
-            skip_texts = {
-                'Primary POC & Authority',
-                'Lijuan (Ellie) Wang, Ph.D.',
-                'President & CEO, TechFocus LLC',
-                'CAGE: 8YU06  |  DUNS: 116156259',
-                'UEI: VK6PGKQ6CFN9',
-                'GSA MAS: 47QSWA22D0091',
-                'P: 304-906-8124',
-                'E: lwang@techfocususa.com',
-                'W: techfocususa.com',
-                '1601 29th St Suite 1292, Boulder, CO 80301',
-                'Technical Verification POC',
-                'James Yang, Ph.D.',
-                'Technical Lead, TechFocus LLC',
-                'Proposed Product Lead (Key Personnel)',
-                'E: [james.yang@techfocususa.com]',
-                'P: [direct phone]',
-                'Areas verifiable: AI/ML architecture, cloud migration, FISMA/ATO, Drupal/React development, Section 508',
-                'Submitted to',
-                'Primary Contact',
-                'Monica Brown',
-                'monica.brown@hud.gov',
-                'Alternative Contact',
-                'Eric L. Taylor',
-                'eric.l.taylor@hud.gov',
-                'CPO: IT Operations Support Division; NOF',
-                '451 7th St SW, Washington, DC 20410',
-                'TechFocus LLC  |  CAGE 8YU06  |  GSA MAS 47QSWA22D0091  |  8(a) WOSB  |  lwang@techfocususa.com  |  304-906-8124  |  techfocususa.com',
-            }
+            add_module7_contact_tables(document, data.get('meta', {}), data.get('contacts', {}))
             for block in section.get('blocks', []):
-                if block.get('text') in skip_texts:
-                    continue
                 add_block(document, block)
-            add_module7_signature(document)
+            add_module7_signature(document, data.get('meta', {}))
         else:
             for block in section.get('blocks', []):
                 add_block(document, block)
 
     document.save(output_path)
-    print(output_path)
+    return output_path
+
+
+def render(json_path: str, output_path: str, template_path: str = None):
+    final_template_path = str(template_path or DEFAULT_TEMPLATE_DOCX)
+    rendered_path = render_using_template(json_path, output_path, final_template_path)
+    print(rendered_path)
+    return rendered_path
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3:
-        print('Usage: python scripts/docx/docx_render_from_json.py <input.json> <output.docx>')
-        raise SystemExit(1)
-    render(sys.argv[1], sys.argv[2])
+    parser = argparse.ArgumentParser(description='Render proposal DOCX from JSON using a tracked DOCX template.')
+    parser.add_argument('input_json', help='Path to the filled JSON payload.')
+    parser.add_argument('output_docx', help='Path to the rendered DOCX output.')
+    parser.add_argument(
+        '--template',
+        default=str(DEFAULT_TEMPLATE_DOCX),
+        help='Path to the tracked DOCX template.',
+    )
+    parser.add_argument(
+        '--build-template',
+        action='store_true',
+        help='Build a DOCX template from the JSON structure instead of filling an existing DOCX template.',
+    )
+    args = parser.parse_args()
+
+    if args.build_template:
+        output_path = build_template_docx(args.input_json, args.output_docx)
+        print(output_path)
+        raise SystemExit(0)
+
+    render(args.input_json, args.output_docx, args.template)

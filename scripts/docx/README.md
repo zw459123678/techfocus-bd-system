@@ -16,5 +16,11 @@ A tracked baseline template now lives at:
 - `knowledge_base/templates/docx/capability_statement_template.json`
 - `knowledge_base/templates/docx/capability_statement_template.docx`
 
+The current flow is:
+
+1. `--build-template` regenerates the tracked external `.docx` template from the tokenized template JSON.
+2. Normal render mode loads that `.docx` template and fills token placeholders from a real proposal JSON payload.
+
 Examples:
-- `docx_render_from_json.py`
+- `./venv/bin/python -m scripts.docx.docx_render_from_json --build-template knowledge_base/templates/docx/capability_statement_template.json knowledge_base/templates/docx/capability_statement_template.docx`
+- `./venv/bin/python -m scripts.docx.docx_render_from_json docs/docx_modular_kmss_filled.json tmp/kmss_rendered.docx`

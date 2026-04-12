@@ -2,266 +2,266 @@
   "document_type": "capability_statement",
   "template_version": "v1",
   "meta": {
-    "title": "CAPABILITY STATEMENT",
-    "subtitle": "Opportunity / Customer Name",
-    "banner": "Sources Sought | Solicitation / Notice ID | Response Due: [date]",
-    "prepared_by": "TechFocus LLC",
-    "opportunity_name": "[Opportunity Name]",
-    "notice_id": "[Notice ID]",
-    "agency": "[Agency]",
-    "office": "[Office]",
-    "notice_type": "[Notice Type]",
-    "posted_date": "[Posted Date]",
-    "deadline": "[Deadline]",
-    "inactive_date": "[Inactive Date]",
-    "set_aside": "[Set-Aside]",
-    "naics_code": "[NAICS]",
-    "url": "[SAM or source URL]",
+    "title": "{{meta.title}}",
+    "subtitle": "{{meta.subtitle}}",
+    "banner": "{{meta.banner}}",
+    "prepared_by": "{{meta.prepared_by}}",
+    "opportunity_name": "{{meta.opportunity_name}}",
+    "notice_id": "{{meta.notice_id}}",
+    "agency": "{{meta.agency}}",
+    "office": "{{meta.office}}",
+    "notice_type": "{{meta.notice_type}}",
+    "posted_date": "{{meta.posted_date}}",
+    "deadline": "{{meta.deadline}}",
+    "inactive_date": "{{meta.inactive_date}}",
+    "set_aside": "{{meta.set_aside}}",
+    "naics_code": "{{meta.naics_code}}",
+    "url": "{{meta.url}}",
     "company_profile": {
-      "Company": "TechFocus LLC",
-      "CAGE": "[CAGE]",
-      "DUNS": "[DUNS]",
-      "UEI": "[UEI]",
-      "GSA MAS": "[Contract / Vehicle]",
-      "Status": "[Socio-economic status]",
-      "NAICS": "[NAICS code]",
-      "Phone": "[Phone]",
-      "Email": "[Email]",
-      "Web": "[Website]",
-      "Address": "[Address]",
-      "POC": "[Primary corporate point of contact]"
+      "Company": "{{meta.company_profile.Company}}",
+      "CAGE": "{{meta.company_profile.CAGE}}",
+      "DUNS": "{{meta.company_profile.DUNS}}",
+      "UEI": "{{meta.company_profile.UEI}}",
+      "GSA MAS": "{{meta.company_profile.GSA MAS}}",
+      "Status": "{{meta.company_profile.Status}}",
+      "NAICS": "{{meta.company_profile.NAICS}}",
+      "Phone": "{{meta.company_profile.Phone}}",
+      "Email": "{{meta.company_profile.Email}}",
+      "Web": "{{meta.company_profile.Web}}",
+      "Address": "{{meta.company_profile.Address}}",
+      "POC": "{{meta.company_profile.POC}}"
     },
     "submitted_to": {
-      "name": "[Government / customer contact]",
-      "email": "[Government / customer email]"
+      "name": "{{meta.submitted_to.name}}",
+      "email": "{{meta.submitted_to.email}}"
     }
   },
   "sections": [
     {
       "key": "executive_summary",
-      "title": "Executive Summary",
+      "title": "{{sections.executive_summary.title}}",
       "type": "rich_text",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "[Summarize the customer need, TechFocus fit, and why this response matters.]"
+          "text": "{{sections.executive_summary.blocks.0.text}}"
         },
         {
           "type": "subheading",
-          "text": "Core Advantages"
+          "text": "{{sections.executive_summary.blocks.1.text}}"
         },
         {
           "type": "bullet",
-          "text": "[Differentiator 1]"
+          "text": "{{sections.executive_summary.blocks.2.text}}"
         },
         {
           "type": "bullet",
-          "text": "[Differentiator 2]"
+          "text": "{{sections.executive_summary.blocks.3.text}}"
         },
         {
           "type": "bullet",
-          "text": "[Differentiator 3]"
+          "text": "{{sections.executive_summary.blocks.4.text}}"
         }
       ]
     },
     {
       "key": "technical_capability_matrix",
-      "title": "1. Technical Capability",
+      "title": "{{sections.technical_capability_matrix.title}}",
       "type": "table_section",
-      "intro": "[Short summary explaining how TechFocus capabilities map to the requirement.]",
+      "intro": "{{sections.technical_capability_matrix.intro}}",
       "table": {
         "headers": [
-          "Requirement Area",
-          "TechFocus Capability",
-          "Reference"
+          "{{sections.technical_capability_matrix.table.headers.0}}",
+          "{{sections.technical_capability_matrix.table.headers.1}}",
+          "{{sections.technical_capability_matrix.table.headers.2}}"
         ],
         "rows": [
           [
-            "[Requirement area 1]",
-            "[Matching capability 1]",
-            "[Reference]"
+            "{{sections.technical_capability_matrix.table.rows.0.0}}",
+            "{{sections.technical_capability_matrix.table.rows.0.1}}",
+            "{{sections.technical_capability_matrix.table.rows.0.2}}"
           ],
           [
-            "[Requirement area 2]",
-            "[Matching capability 2]",
-            "[Reference]"
+            "{{sections.technical_capability_matrix.table.rows.1.0}}",
+            "{{sections.technical_capability_matrix.table.rows.1.1}}",
+            "{{sections.technical_capability_matrix.table.rows.1.2}}"
           ],
           [
-            "[Requirement area 3]",
-            "[Matching capability 3]",
-            "[Reference]"
+            "{{sections.technical_capability_matrix.table.rows.2.0}}",
+            "{{sections.technical_capability_matrix.table.rows.2.1}}",
+            "{{sections.technical_capability_matrix.table.rows.2.2}}"
           ]
         ]
       },
       "blocks": [
         {
           "type": "subheading",
-          "text": "1.1 Capability Area One"
+          "text": "{{sections.technical_capability_matrix.blocks.0.text}}"
         },
         {
           "type": "paragraph",
-          "text": "[Narrative for capability area one.]"
+          "text": "{{sections.technical_capability_matrix.blocks.1.text}}"
         },
         {
           "type": "subheading",
-          "text": "1.2 Capability Area Two"
+          "text": "{{sections.technical_capability_matrix.blocks.2.text}}"
         },
         {
           "type": "paragraph",
-          "text": "[Narrative for capability area two.]"
+          "text": "{{sections.technical_capability_matrix.blocks.3.text}}"
         }
       ]
     },
     {
       "key": "key_personnel",
-      "title": "2. Proposed Key Personnel",
+      "title": "{{sections.key_personnel.title}}",
       "type": "table_section",
-      "intro": "[Optional summary of the proposed team.]",
+      "intro": "{{sections.key_personnel.intro}}",
       "table": {
         "headers": [
-          "Name",
-          "Role",
-          "Relevant Expertise"
+          "{{sections.key_personnel.table.headers.0}}",
+          "{{sections.key_personnel.table.headers.1}}",
+          "{{sections.key_personnel.table.headers.2}}"
         ],
         "rows": [
           [
-            "[Name]",
-            "[Role]",
-            "[Relevant expertise]"
+            "{{sections.key_personnel.table.rows.0.0}}",
+            "{{sections.key_personnel.table.rows.0.1}}",
+            "{{sections.key_personnel.table.rows.0.2}}"
           ],
           [
-            "[Name]",
-            "[Role]",
-            "[Relevant expertise]"
+            "{{sections.key_personnel.table.rows.1.0}}",
+            "{{sections.key_personnel.table.rows.1.1}}",
+            "{{sections.key_personnel.table.rows.1.2}}"
           ]
         ]
       },
       "blocks": [
         {
           "type": "paragraph",
-          "text": "[Additional personnel notes, designation notes, or staffing explanation.]"
+          "text": "{{sections.key_personnel.blocks.0.text}}"
         }
       ]
     },
     {
       "key": "past_performance",
-      "title": "3. Past Performance and Relevant Experience",
+      "title": "{{sections.past_performance.title}}",
       "type": "table_section",
-      "intro": "[Short intro on why these references are relevant.]",
+      "intro": "{{sections.past_performance.intro}}",
       "table": {
         "headers": [
-          "Project",
-          "Agency",
-          "Scope",
-          "Relevance"
+          "{{sections.past_performance.table.headers.0}}",
+          "{{sections.past_performance.table.headers.1}}",
+          "{{sections.past_performance.table.headers.2}}",
+          "{{sections.past_performance.table.headers.3}}"
         ],
         "rows": [
           [
-            "[Project name]",
-            "[Agency]",
-            "[Scope]",
-            "[Relevance]"
+            "{{sections.past_performance.table.rows.0.0}}",
+            "{{sections.past_performance.table.rows.0.1}}",
+            "{{sections.past_performance.table.rows.0.2}}",
+            "{{sections.past_performance.table.rows.0.3}}"
           ],
           [
-            "[Project name]",
-            "[Agency]",
-            "[Scope]",
-            "[Relevance]"
+            "{{sections.past_performance.table.rows.1.0}}",
+            "{{sections.past_performance.table.rows.1.1}}",
+            "{{sections.past_performance.table.rows.1.2}}",
+            "{{sections.past_performance.table.rows.1.3}}"
           ]
         ]
       },
       "blocks": [
         {
           "type": "subheading",
-          "text": "Performance Highlights"
+          "text": "{{sections.past_performance.blocks.0.text}}"
         },
         {
           "type": "bullet",
-          "text": "[Highlight 1]"
+          "text": "{{sections.past_performance.blocks.1.text}}"
         },
         {
           "type": "bullet",
-          "text": "[Highlight 2]"
+          "text": "{{sections.past_performance.blocks.2.text}}"
         }
       ]
     },
     {
       "key": "key_differentiators",
-      "title": "4. Key Differentiators",
+      "title": "{{sections.key_differentiators.title}}",
       "type": "rich_text",
       "blocks": [
         {
           "type": "framed_item",
           "text": [
-            "[Differentiator title 1]",
-            "[Differentiator explanation 1]"
+            "{{sections.key_differentiators.blocks.0.text.0}}",
+            "{{sections.key_differentiators.blocks.0.text.1}}"
           ]
         },
         {
           "type": "framed_item",
           "text": [
-            "[Differentiator title 2]",
-            "[Differentiator explanation 2]"
+            "{{sections.key_differentiators.blocks.1.text.0}}",
+            "{{sections.key_differentiators.blocks.1.text.1}}"
           ]
         }
       ]
     },
     {
       "key": "market_capacity_confirmation",
-      "title": "5. Market Capacity Confirmation",
+      "title": "{{sections.market_capacity_confirmation.title}}",
       "type": "rich_text",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "[Directly address the buyer's capacity / viability questions here.]"
+          "text": "{{sections.market_capacity_confirmation.blocks.0.text}}"
         },
         {
           "type": "subheading",
-          "text": "Criterion 1"
+          "text": "{{sections.market_capacity_confirmation.blocks.1.text}}"
         },
         {
           "type": "paragraph",
-          "text": "[Response]"
+          "text": "{{sections.market_capacity_confirmation.blocks.2.text}}"
         },
         {
           "type": "subheading",
-          "text": "Criterion 2"
+          "text": "{{sections.market_capacity_confirmation.blocks.3.text}}"
         },
         {
           "type": "paragraph",
-          "text": "[Response]"
+          "text": "{{sections.market_capacity_confirmation.blocks.4.text}}"
         }
       ]
     },
     {
       "key": "points_of_contact_and_closing",
-      "title": "6. Points of Contact and Closing",
+      "title": "{{sections.points_of_contact_and_closing.title}}",
       "type": "rich_text",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "[Closing statement and any extra contact instructions.]"
+          "text": "{{sections.points_of_contact_and_closing.blocks.0.text}}"
         }
       ]
     }
   ],
   "contacts": {
     "primary_poc": {
-      "name": "[Primary POC name]",
-      "title": "[Primary POC title]",
-      "email": "[Primary POC email]",
-      "phone": "[Primary POC phone]"
+      "name": "{{contacts.primary_poc.name}}",
+      "title": "{{contacts.primary_poc.title}}",
+      "email": "{{contacts.primary_poc.email}}",
+      "phone": "{{contacts.primary_poc.phone}}"
     },
     "technical_poc": {
-      "name": "[Technical POC name]",
-      "title": "[Technical POC title]",
-      "email": "[Technical POC email]",
-      "phone": "[Technical POC phone]"
+      "name": "{{contacts.technical_poc.name}}",
+      "title": "{{contacts.technical_poc.title}}",
+      "email": "{{contacts.technical_poc.email}}",
+      "phone": "{{contacts.technical_poc.phone}}"
     },
     "submitted_to": {
-      "name": "[Submitted-to contact]",
-      "email": "[Submitted-to email]",
-      "organization": "[Organization]"
+      "name": "{{contacts.submitted_to.name}}",
+      "email": "{{contacts.submitted_to.email}}",
+      "organization": "{{contacts.submitted_to.organization}}"
     }
   },
   "appendices": []
