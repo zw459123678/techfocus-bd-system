@@ -64,7 +64,7 @@ def test_build_summary_email_payload_appends_artifact_locations():
     subject, body, attachments, classification_counts = build_summary_email_payload(
         get_db_conn_fn=lambda *args, **kwargs: None,
         run_id="run-1",
-        run_stats={"new_goes": 2, "updated_goes": 1},
+        run_stats={"new_goes": 2, "updated_goes": 1, "processing_errors": 0},
         rule_watches=[],
         query_stats=[("primary", "all", 10, 8)],
         visibility_diagnostics={"daily_visible_go_total": 2},
@@ -77,8 +77,6 @@ def test_build_summary_email_payload_appends_artifact_locations():
     assert "GO-BID: 3" in subject
     assert "Artifact locations:" in body
     assert "- Reports: /tmp/reports" in body
-    assert attachments == [
-        "/tmp/reports/Master_Opportunities_Summary.xlsx",
-        "/tmp/reports/Daily_SAM_Opportunities_Report.md",
-    ]
+    assert "Missing expected artifacts:" in body
+    assert attachments == []
     assert classification_counts["GO_CAPTURE"] == 1

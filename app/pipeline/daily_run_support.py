@@ -84,6 +84,7 @@ def print_processing_summary(run_stats: Dict[str, int], new_goes: Sequence[Tuple
     print(f"New GO first detected this run: {run_stats['new_goes']}")
     print(f"Material GO updates re-emailed this run: {run_stats['updated_goes']}")
     print(f"Unchanged GO skipped this run: {run_stats['unchanged_goes']}")
+    print(f"Processing errors this run: {run_stats['processing_errors']}")
     if new_goes:
         for title, reason, url in new_goes:
             print(f"\n- {title}\n  URL: {url}\n  Reason: {reason}")
@@ -115,6 +116,21 @@ def build_summary_email_payload(
         visibility_diagnostics,
     )
 
+    artifact_candidates = [
+        (
+            "Master_Opportunities_Summary.xlsx",
+            os.path.join(run_reports_dir, "Master_Opportunities_Summary.xlsx"),
+            "full structured data",
+        ),
+        (
+            "Daily_SAM_Opportunities_Report.md",
+            os.path.join(run_reports_dir, "Daily_SAM_Opportunities_Report.md"),
+            "full narrative report",
+        ),
+    ]
+    attachments = [path for _name, path, _desc in artifact_candidates if os.path.exists(path)]
+    missing_artifacts = [(name, desc) for name, path, desc in artifact_candidates if not os.path.exists(path)]
+
     summary_lines.extend(
         [
             "Artifact locations:",
@@ -122,15 +138,22 @@ def build_summary_email_payload(
             f"- Downloads: {run_downloads_dir}",
             "",
             "Attached files:",
-            "- Master_Opportunities_Summary.xlsx (full structured data)",
-            "- Daily_SAM_Opportunities_Report.md (full narrative report)",
-            "",
         ]
     )
-    attachments = [
-        os.path.join(run_reports_dir, "Master_Opportunities_Summary.xlsx"),
-        os.path.join(run_reports_dir, "Daily_SAM_Opportunities_Report.md"),
-    ]
+    if attachments:
+        for name, _path, desc in artifact_candidates:
+            if os.path.exists(_path):
+                summary_lines.append(f"- {name} ({desc})")
+    else:
+        summary_lines.append("- None available for this run")
+
+    if missing_artifacts:
+        summary_lines.append("")
+        summary_lines.append("Missing expected artifacts:")
+        for name, desc in missing_artifacts:
+            summary_lines.append(f"- {name} ({desc})")
+
+    summary_lines.append("")
     subject = (
         f"SAM.gov Daily BD Digest — New GO: {run_stats['new_goes']} | "
         f"Re-emailed GO updates: {run_stats['updated_goes']} | "

@@ -61,6 +61,8 @@ That file controls things like:
 ./venv/bin/python -m pip install -r requirements-dev.txt
 ./venv/bin/python -m scripts.admin.init_db
 ./venv/bin/python -m scripts.admin.upgrade_db
+./venv/bin/python -m scripts.admin.bootstrap_runtime
+./venv/bin/python -m scripts.admin.check_config
 ./venv/bin/python -m scripts.pipeline.run_daily_capture
 ./venv/bin/python -m scripts.pipeline.generate_report
 ./venv/bin/python -m scripts.email.send_test_email
@@ -129,10 +131,14 @@ Recommended workflow:
 - Local Postgres defaults are documented in `docker-compose.yml` and `docs/DEVELOPMENT.md`.
 - Prefer `tests/live/` only for intentional live-provider checks.
 - Runtime configuration is centralized in `app/common/config.py`.
+- Use `./venv/bin/python -m scripts.admin.bootstrap_runtime` to create empty runtime directories and `./venv/bin/python -m scripts.admin.clean_runtime` to reset them safely.
+- Use `./venv/bin/python -m scripts.admin.check_config` before live runs to validate provider and integration settings.
 - Shared DB access now lives under `app/db/connection.py` so reporting/integrations do not depend on pipeline internals.
 - Proposal/doc input normalization is centralized in `app/proposals/proposal_input.py` and reused by both the main pipeline and session writeback.
 - See `docs/REPO_MAP.md` for the current repository map and main call chains.
 - See `scripts/README.md` for script categories and `knowledge_base/README.md` for knowledge-directory conventions.
+- See `docs/RUNBOOK.md` for first-run setup, runtime cleanup, and common operator recovery steps.
+- See `CONTRIBUTING.md` for maintained entrypoints, regression expectations, and repo conventions.
 
 ## Google Sheets sync
 

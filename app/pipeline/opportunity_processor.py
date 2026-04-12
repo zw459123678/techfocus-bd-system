@@ -5,6 +5,7 @@ import fitz
 import traceback
 
 from app.db.connection import get_db_conn
+from app.common.run_stats import increment_run_stat
 from app.integrations.sam_fetcher import fetch_opportunity_details
 from app.opportunity.opportunity_context import build_processing_context
 from app.opportunity.opportunity_model import (
@@ -180,6 +181,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
 
         return result
     except Exception as e:
+        increment_run_stat(runtime.run_stats, 'processing_errors')
         print(f"Error processing {title}: {e}")
         traceback.print_exc()
         return None

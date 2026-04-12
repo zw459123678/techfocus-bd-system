@@ -41,6 +41,7 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
         f"- New GO first detected: {run_stats['new_goes']}",
         f"- Material GO updates re-emailed: {run_stats['updated_goes']}",
         f"- Unchanged GO skipped: {run_stats['unchanged_goes']}",
+        f"- Processing errors: {run_stats['processing_errors']}",
         f'- Rule-WATCH: {len(rule_watches)}',
         f"- NO-GO: {run_stats['no_gos']}",
         f"- GO emails sent: {run_stats['go_emails_sent']}",
@@ -68,6 +69,7 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
     lines.append(f"- New GO first detected and emailed: {run_stats['new_goes']}")
     lines.append(f"- Material GO updates re-emailed: {run_stats['updated_goes']}")
     lines.append(f"- Unchanged GO skipped: {run_stats['unchanged_goes']}")
+    lines.append(f"- Processing errors: {run_stats['processing_errors']}")
     lines.append(f"- Total GO emails sent: {run_stats['go_emails_sent']}")
     lines.append('')
     lines.append('Fetch diagnostics:')

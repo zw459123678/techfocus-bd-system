@@ -42,6 +42,7 @@ def test_finalize_run_record_persists_total_go_count_and_email_flag():
             'no_gos': 4,
             'go_emails_sent': 1,
             'go_emails_skipped': 2,
+            'processing_errors': 0,
         },
         raw_hits=20,
         unique_hits=10,

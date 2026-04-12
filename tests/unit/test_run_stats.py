@@ -16,3 +16,11 @@ def test_increment_run_stat_initializes_missing_key_without_lock():
     increment_run_stat(stats, 'watches')
 
     assert stats['watches'] == 1
+
+
+def test_increment_run_stat_tracks_processing_errors():
+    stats = attach_run_stats_lock({'processing_errors': 0})
+
+    increment_run_stat(stats, 'processing_errors')
+
+    assert stats['processing_errors'] == 1

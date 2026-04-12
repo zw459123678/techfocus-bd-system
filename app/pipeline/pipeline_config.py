@@ -53,4 +53,5 @@ def build_run_stats():
         'unchanged_goes': 0,
         'watches': 0,
         'no_gos': 0,
+        'processing_errors': 0,
     }

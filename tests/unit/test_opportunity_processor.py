@@ -55,13 +55,14 @@ def test_process_single_opportunity_closes_db_resources_on_exception(monkeypatch
         repo_root='/tmp',
         downloads_dir='/tmp/downloads',
         run_downloads_dir='/tmp/downloads/run',
-        run_stats={},
+        run_stats={'processing_errors': 0},
         headers={},
     )
 
     result = process_single_opportunity({'_id': 'opp-1', 'title': 'Cloud Support'}, runtime)
 
     assert result is None
+    assert runtime.run_stats['processing_errors'] == 1
     assert conn.rollback_called is True
     assert conn.cursor_obj.closed is True
     assert conn.closed is True

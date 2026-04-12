@@ -67,6 +67,26 @@ docker compose up -d db
 Default local settings are aligned with `.env.example` and `docker-compose.yml`.
 Core runtime settings are centralized in `app/common/config.py`.
 
+## Runtime directories
+
+Create empty runtime directories before the first run:
+
+```bash
+./venv/bin/python -m scripts.admin.bootstrap_runtime
+```
+
+Validate configuration before live runs:
+
+```bash
+./venv/bin/python -m scripts.admin.check_config
+```
+
+Reset generated runtime artifacts safely:
+
+```bash
+./venv/bin/python -m scripts.admin.clean_runtime
+```
+
 ## Tests
 
 Automated regression tests:
@@ -88,6 +108,7 @@ Operator helper scripts are now grouped under `scripts/pipeline/`, `scripts/admi
 Prefer module-style invocation (`python -m scripts...`) over direct file execution to avoid import-path drift.
 See `docs/REPO_MAP.md` for the current repository map and common call chains.
 See `docs/GO_VISIBILITY_RULES.md` for the shared GO email / daily-sheet visibility policy.
+See `docs/RUNBOOK.md` for operator-facing setup, cleanup, and recovery steps.
 
 ## Repo hygiene
 
