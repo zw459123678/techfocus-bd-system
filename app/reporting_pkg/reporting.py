@@ -1,6 +1,7 @@
 import json
 import os
 
+from app.common.config import REPORTS_DIR
 from app.db.connection import get_db_conn
 from app.reporting_pkg.report_outputs import build_workbook, write_markdown_report
 from app.reporting_pkg.report_queries import fetch_opportunity_rows
@@ -11,8 +12,7 @@ def main():
     cur = conn.cursor()
     rows = fetch_opportunity_rows(cur)
 
-    repo_root = os.path.dirname(os.path.dirname(__file__))
-    reports_dir = os.environ.get('REPORTS_DIR') or os.path.join(repo_root, 'outputs', 'reports')
+    reports_dir = REPORTS_DIR
     os.makedirs(reports_dir, exist_ok=True)
 
     write_markdown_report(os.path.join(reports_dir, 'Daily_SAM_Opportunities_Report.md'), rows)

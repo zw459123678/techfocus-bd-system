@@ -53,7 +53,9 @@ class AISettings:
 @dataclass(frozen=True)
 class PipelineSettings:
     max_workers: int = _get_int('PIPELINE_MAX_WORKERS', 5)
-    downloads_dir: str = str(REPO_ROOT / 'downloads')
+    downloads_dir: str = os.getenv('DOWNLOADS_DIR', str(REPO_ROOT / 'downloads')).strip('"')
+    outputs_dir: str = os.getenv('OUTPUTS_DIR', str(REPO_ROOT / 'outputs')).strip('"')
+    reports_dir: str = os.getenv('REPORTS_DIR', str(REPO_ROOT / 'outputs' / 'reports')).strip('"')
 
 
 @dataclass(frozen=True)
@@ -89,5 +91,7 @@ PIPELINE_MAX_WORKERS = PIPELINE.max_workers
 TO_EMAIL = EMAIL.to_email
 FROM_EMAIL = EMAIL.from_email
 DOWNLOADS_DIR = PIPELINE.downloads_dir
+OUTPUTS_DIR = PIPELINE.outputs_dir
+REPORTS_DIR = PIPELINE.reports_dir
 GOOGLE_SERVICE_ACCOUNT_FILE = GOOGLE_SHEETS.service_account_file
 GOOGLE_SHEETS_SPREADSHEET_ID = GOOGLE_SHEETS.spreadsheet_id

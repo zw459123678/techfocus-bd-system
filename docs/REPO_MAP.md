@@ -113,8 +113,8 @@ The `app/` root is now intentionally minimal:
 Operational ingestion/reporting entrypoints.
 - `run_daily_capture.py`
 - `generate_report.py`
-- `sync_sam.py`
-- `sync_sam_v2.py`
+- `legacy_sync_sam.py`
+- `legacy_sync_sam_naics.py`
 
 ### `scripts/admin/`
 Database/bootstrap helpers.
@@ -132,10 +132,11 @@ Operator workflow state updates.
 
 ### `scripts/analysis/`
 Exploratory and validation utilities.
-- `query_all.py`
-- `query_results.py`
-- `score_with_ai.py`
-- `analyze_pdf.py`
+- `inspect_recent_opportunities.py`
+- `inspect_recent_go_opportunities.py`
+- `debug_score_sample_opportunity.py`
+- `inspect_pdf.py`
+- `inspect_attachment_download.py`
 - `validate_docx_stages.py`
 - session writeback helpers
 

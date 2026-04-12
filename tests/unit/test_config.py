@@ -17,3 +17,5 @@ def test_grouped_settings_objects_expose_expected_defaults():
     assert config.DB.dbname
     assert isinstance(config.EMAIL.auto_email_go, bool)
     assert isinstance(config.PIPELINE.max_workers, int)
+    assert config.PIPELINE.downloads_dir.endswith('downloads')
+    assert config.PIPELINE.outputs_dir.endswith('outputs')

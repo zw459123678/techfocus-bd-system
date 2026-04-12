@@ -7,7 +7,7 @@ This directory contains operator-facing and maintenance scripts.
 - pipeline runners: `scripts/pipeline/` (`run_daily_capture.py`, `generate_report.py`)
 - database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `_operator_db.py`)
 - workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
-- analysis / investigation: `scripts/analysis/` (`score_with_ai.py`, `analyze_pdf.py`, `query_all.py`)
+- analysis / investigation: `scripts/analysis/` (`debug_score_sample_opportunity.py`, `inspect_pdf.py`, `inspect_recent_opportunities.py`)
 - knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)
 - backfills / historical repair: `scripts/backfill/` (`backfill_naics.py`, `backfill_contacts.py`, `reclassify_go_types.py`)
 - docx utilities: `scripts/docx/` (`docx_render_from_json.py`)
@@ -66,8 +66,8 @@ Examples:
 
 The following scripts are retained mainly for historical/debug reference and are not the primary maintained ingestion path:
 
-- `scripts/pipeline/sync_sam.py`
-- `scripts/pipeline/sync_sam_v2.py`
+- `scripts/pipeline/legacy_sync_sam.py`
+- `scripts/pipeline/legacy_sync_sam_naics.py`
 
 Prefer `scripts.pipeline.run_daily_capture` for the maintained daily workflow.
 

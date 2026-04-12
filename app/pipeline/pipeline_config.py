@@ -1,6 +1,7 @@
 import os
 from datetime import datetime
 
+from app.common.config import PIPELINE
 from app.rules.rule_engine import get_core_naics
 
 
@@ -32,12 +33,13 @@ RESULTS_PER_QUERY = 100
 
 def build_runtime_paths(repo_root: str):
     run_id = datetime.now().strftime('%Y-%m-%d_%H%M%S')
-    downloads_dir = os.path.join(repo_root, 'downloads')
+    downloads_dir = PIPELINE.downloads_dir
+    reports_dir = PIPELINE.reports_dir
     return {
         'run_id': run_id,
         'downloads_dir': downloads_dir,
         'run_downloads_dir': os.path.join(downloads_dir, 'runs', run_id),
-        'run_reports_dir': os.path.join(repo_root, 'outputs', 'reports', 'runs', run_id),
+        'run_reports_dir': os.path.join(reports_dir, 'runs', run_id),
     }
 
 

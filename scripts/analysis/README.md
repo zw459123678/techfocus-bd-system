@@ -2,6 +2,14 @@
 
 Exploratory or investigative scripts for PDFs, query inspection, AI scoring experiments, and validation utilities.
 
+## Debug/inspection helpers
+
+- `inspect_pdf.py` previews PDF metadata and first-page text
+- `inspect_attachment_download.py` downloads a small hard-coded attachment sample and inspects it
+- `inspect_recent_opportunities.py` prints the newest scored opportunities from Postgres
+- `inspect_recent_go_opportunities.py` prints the newest GO opportunities from Postgres
+- `debug_score_sample_opportunity.py` sends a fixed sample PDF/text prompt to Gemini for manual score debugging
+
 ## Stage validation
 
 `validate_docx_stages.py` runs a deterministic regression check across GO_BID, GO_CAPTURE, WATCH, and GO_INTEL stage routing.

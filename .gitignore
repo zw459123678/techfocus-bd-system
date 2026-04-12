@@ -22,6 +22,7 @@ venv/
 downloads/
 app/downloads/
 outputs/
+app/outputs/
 logs/
 tmp/
 scratch/
