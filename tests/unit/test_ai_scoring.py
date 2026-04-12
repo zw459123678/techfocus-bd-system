@@ -44,4 +44,4 @@ def test_score_opportunity_serializes_typed_rule_context(monkeypatch):
     )
 
     assert '"hard_disposition": "PASS"' in captured["prompt"]
-    assert result["recommendation"] == "GO"
+    assert result.recommendation == "GO"

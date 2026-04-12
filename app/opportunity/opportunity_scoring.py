@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.common.types import coerce_rule_evaluation_result
+from app.common.types import RuleEvaluationResult
 from app.rules.rule_engine import load_rules
 from app.knowledge.past_performance_router import select_relevant_experience
 
@@ -63,10 +63,9 @@ def _count_capability_hits(text: str) -> int:
     return hits
 
 
-def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None, requirements: Dict[str, Any] = None) -> Dict[str, Any]:
+def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluationResult, ai_score: Dict[str, Any] = None, requirements: Dict[str, Any] = None) -> Dict[str, Any]:
     ai_score = ai_score or {}
     requirements = requirements or {}
-    rule_eval = coerce_rule_evaluation_result(rule_eval)
     rules = load_rules()
     weights = rules.get('dimension_weights', {})
     win_policy = rules.get('win_probability_policy', {})

@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 from typing import Dict, List
 
-from app.common.types import as_mapping_dict
+from app.common.types import to_serializable
 
 
 def build_artifact_manifest(
@@ -26,10 +26,10 @@ def build_artifact_manifest(
             'agency': opportunity.get('agency'),
             'url': opportunity.get('url'),
         },
-        'classification_snapshot': as_mapping_dict(classification),
+        'classification_snapshot': to_serializable(classification),
         'package_type': package_type,
-        'requirements_snapshot': as_mapping_dict(requirements) or {},
-        'review_policy': as_mapping_dict(review_policy),
+        'requirements_snapshot': to_serializable(requirements) or {},
+        'review_policy': to_serializable(review_policy),
         'email_subject': email_subject,
         'artifacts': [
             {

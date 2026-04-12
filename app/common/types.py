@@ -1,164 +1,129 @@
-from dataclasses import dataclass, fields, is_dataclass, replace
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from dataclasses import dataclass, field, fields, is_dataclass
+from typing import Any, Dict, List, Optional
 
 
-def _serialize_value(value: Any) -> Any:
-    if isinstance(value, MappingBackedResult):
-        return value.as_dict()
-    if is_dataclass(value):
+def to_serializable(value: Any) -> Any:
+    if is_dataclass(value) and not isinstance(value, type):
+        model_fields = fields(value)
+        if len(model_fields) == 1 and model_fields[0].metadata.get('serialize_unwrap'):
+            return to_serializable(getattr(value, model_fields[0].name))
         return {
-            field.name: _serialize_value(getattr(value, field.name))
-            for field in fields(value)
+            model_field.name: to_serializable(getattr(value, model_field.name))
+            for model_field in model_fields
         }
     if isinstance(value, dict):
-        return {key: _serialize_value(item) for key, item in value.items()}
+        return {key: to_serializable(item) for key, item in value.items()}
     if isinstance(value, list):
-        return [_serialize_value(item) for item in value]
+        return [to_serializable(item) for item in value]
     if isinstance(value, tuple):
-        return tuple(_serialize_value(item) for item in value)
+        return tuple(to_serializable(item) for item in value)
     return value
 
 
-class MappingBackedResult:
-    __serialize_unwrap_field__: Optional[str] = None
+@dataclass(frozen=True)
+class ClassificationResult:
+    go_type: str
+    tier: str
+    effort_level: str
+    workflow_status: str
+    classification_basis: Dict[str, Any]
 
-    def as_dict(self) -> Dict[str, Any]:
-        unwrap_field = self.__serialize_unwrap_field__
-        if unwrap_field:
-            return _serialize_value(getattr(self, unwrap_field))
-        return {
-            field.name: _serialize_value(getattr(self, field.name))
-            for field in fields(self)
-        }
-
-    def __getitem__(self, key: str) -> Any:
-        return self.as_dict()[key]
-
-    def get(self, key: str, default: Any = None) -> Any:
-        return self.as_dict().get(key, default)
-
-    def __contains__(self, key: str) -> bool:
-        return key in self.as_dict()
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self.as_dict())
-
-    def __len__(self) -> int:
-        return len(self.as_dict())
-
-    def keys(self):
-        return self.as_dict().keys()
-
-    def items(self):
-        return self.as_dict().items()
-
-    def values(self):
-        return self.as_dict().values()
-
-    def with_updates(self, **changes):
-        return replace(self, **changes)
-
-
-def as_mapping_dict(value: Any) -> Any:
-    return _serialize_value(value)
-
-
-def coerce_classification_result(value: Any) -> "ClassificationResult":
-    if isinstance(value, ClassificationResult):
-        return value
-    payload = as_mapping_dict(value) or {}
-    return ClassificationResult(
-        go_type=str(payload.get('go_type', '') or ''),
-        tier=str(payload.get('tier', '') or ''),
-        effort_level=str(payload.get('effort_level', '') or ''),
-        workflow_status=str(payload.get('workflow_status', '') or ''),
-        classification_basis=dict(payload.get('classification_basis', {}) or {}),
-    )
-
-
-def coerce_workflow_state_result(value: Any) -> "WorkflowStateResult":
-    if isinstance(value, WorkflowStateResult):
-        return value
-    payload = as_mapping_dict(value) or {}
-    return WorkflowStateResult(
-        proposal_status=str(payload.get('proposal_status', '') or ''),
-        submission_mode=payload.get('submission_mode'),
-        submission_status=str(payload.get('submission_status', '') or ''),
-        workflow_status=str(payload.get('workflow_status', '') or ''),
-    )
-
-
-def coerce_rule_evaluation_result(value: Any) -> "RuleEvaluationResult":
-    if isinstance(value, RuleEvaluationResult):
-        return value
-    payload = as_mapping_dict(value) or {}
-    return RuleEvaluationResult(
-        passes=bool(payload.get('passes')),
-        rule_score=int(payload.get('rule_score', 0) or 0),
-        score_breakdown=dict(payload.get('score_breakdown', {}) or {}),
-        naics_code=payload.get('naics_code'),
-        set_aside=payload.get('set_aside'),
-        agency=str(payload.get('agency', '') or ''),
-        naics_match=bool(payload.get('naics_match')),
-        preferred_set_aside=bool(payload.get('preferred_set_aside')),
-        preferred_agency=bool(payload.get('preferred_agency')),
-        matched_keywords=list(payload.get('matched_keywords', []) or []),
-        excluded_keywords=list(payload.get('excluded_keywords', []) or []),
-        reasons=list(payload.get('reasons', []) or []),
-        watch_reasons=list(payload.get('watch_reasons', []) or []),
-        rule_disposition=str(payload.get('rule_disposition', '') or ''),
-        notice_type=str(payload.get('notice_type', '') or ''),
-        deadline_date=payload.get('deadline_date'),
-        is_past_due=bool(payload.get('is_past_due')),
-        high_fit_capture_signal=bool(payload.get('high_fit_capture_signal')),
-    )
-
-
-def coerce_hard_rule_evaluation_result(value: Any) -> "HardRuleEvaluationResult":
-    if isinstance(value, HardRuleEvaluationResult):
-        return value
-    payload = as_mapping_dict(value) or {}
-    return HardRuleEvaluationResult(
-        hard_disposition=str(payload.get('hard_disposition', '') or ''),
-        hard_reasons=list(payload.get('hard_reasons', []) or []),
-        watch_reasons=list(payload.get('watch_reasons', []) or []),
-        hard_flags=dict(payload.get('hard_flags', {}) or {}),
-    )
-
-
-def coerce_submission_package_result(value: Any) -> "SubmissionPackageResult":
-    if isinstance(value, SubmissionPackageResult):
-        return value
-    payload = as_mapping_dict(value) or {}
-    return SubmissionPackageResult(
-        base_dir=str(payload.get('base_dir', '') or ''),
-        package_type=str(payload.get('package_type', '') or ''),
-        review_policy=dict(payload.get('review_policy', {}) or {}),
-        email_subject=str(payload.get('email_subject', '') or ''),
-        email_body=str(payload.get('email_body', '') or ''),
-        validation=dict(payload.get('validation', {}) or {}),
-        written_files=list(payload.get('written_files', []) or []),
-        metadata_path=str(payload.get('metadata_path', '') or ''),
-        checklist_path=str(payload.get('checklist_path', '') or ''),
-        manifest_path=str(payload.get('manifest_path', '') or ''),
-        compliance_matrix_path=str(payload.get('compliance_matrix_path', '') or ''),
-        proposal_docx_path=payload.get('proposal_docx_path'),
-    )
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "ClassificationResult":
+        payload = to_serializable(payload) or {}
+        return cls(
+            go_type=str(payload.get('go_type', '') or ''),
+            tier=str(payload.get('tier', '') or ''),
+            effort_level=str(payload.get('effort_level', '') or ''),
+            workflow_status=str(payload.get('workflow_status', '') or ''),
+            classification_basis=dict(payload.get('classification_basis', {}) or {}),
+        )
 
 
 @dataclass(frozen=True)
-class ScoredOpportunity(MappingBackedResult):
-    score: Dict[str, Any]
-    opportunity: Dict[str, Any]
-    recommendation: str
-    classification: Dict[str, Any]
-    win_probability_value: Optional[float]
-    combined_reason: str
-    ai_reason: str
-    suggested_next_step: str
+class WorkflowStateResult:
+    proposal_status: str
+    submission_mode: Optional[str]
+    submission_status: str
+    workflow_status: str
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "WorkflowStateResult":
+        payload = to_serializable(payload) or {}
+        return cls(
+            proposal_status=str(payload.get('proposal_status', '') or ''),
+            submission_mode=payload.get('submission_mode'),
+            submission_status=str(payload.get('submission_status', '') or ''),
+            workflow_status=str(payload.get('workflow_status', '') or ''),
+        )
+
 
 @dataclass(frozen=True)
-class SubmissionPackageResult(MappingBackedResult):
+class RuleEvaluationResult:
+    passes: bool
+    rule_score: int
+    score_breakdown: Dict[str, int]
+    naics_code: Any
+    set_aside: Any
+    agency: str
+    naics_match: bool
+    preferred_set_aside: bool
+    preferred_agency: bool
+    matched_keywords: List[str]
+    excluded_keywords: List[str]
+    reasons: List[str]
+    watch_reasons: List[str]
+    rule_disposition: str
+    notice_type: str
+    deadline_date: Optional[str]
+    is_past_due: bool
+    high_fit_capture_signal: bool
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "RuleEvaluationResult":
+        payload = to_serializable(payload) or {}
+        return cls(
+            passes=bool(payload.get('passes')),
+            rule_score=int(payload.get('rule_score', 0) or 0),
+            score_breakdown=dict(payload.get('score_breakdown', {}) or {}),
+            naics_code=payload.get('naics_code'),
+            set_aside=payload.get('set_aside'),
+            agency=str(payload.get('agency', '') or ''),
+            naics_match=bool(payload.get('naics_match')),
+            preferred_set_aside=bool(payload.get('preferred_set_aside')),
+            preferred_agency=bool(payload.get('preferred_agency')),
+            matched_keywords=list(payload.get('matched_keywords', []) or []),
+            excluded_keywords=list(payload.get('excluded_keywords', []) or []),
+            reasons=list(payload.get('reasons', []) or []),
+            watch_reasons=list(payload.get('watch_reasons', []) or []),
+            rule_disposition=str(payload.get('rule_disposition', '') or ''),
+            notice_type=str(payload.get('notice_type', '') or ''),
+            deadline_date=payload.get('deadline_date'),
+            is_past_due=bool(payload.get('is_past_due')),
+            high_fit_capture_signal=bool(payload.get('high_fit_capture_signal')),
+        )
+
+
+@dataclass(frozen=True)
+class HardRuleEvaluationResult:
+    hard_disposition: str
+    hard_reasons: List[str]
+    watch_reasons: List[str]
+    hard_flags: Dict[str, Any]
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "HardRuleEvaluationResult":
+        payload = to_serializable(payload) or {}
+        return cls(
+            hard_disposition=str(payload.get('hard_disposition', '') or ''),
+            hard_reasons=list(payload.get('hard_reasons', []) or []),
+            watch_reasons=list(payload.get('watch_reasons', []) or []),
+            hard_flags=dict(payload.get('hard_flags', {}) or {}),
+        )
+
+
+@dataclass(frozen=True)
+class SubmissionPackageResult:
     base_dir: str
     package_type: str
     review_policy: Dict[str, Any]
@@ -172,34 +137,54 @@ class SubmissionPackageResult(MappingBackedResult):
     compliance_matrix_path: str
     proposal_docx_path: Optional[str] = None
 
-@dataclass(frozen=True)
-class ClassificationResult(MappingBackedResult):
-    go_type: str
-    tier: str
-    effort_level: str
-    workflow_status: str
-    classification_basis: Dict[str, Any]
-
-@dataclass(frozen=True)
-class OpportunitySnapshotResult(MappingBackedResult):
-    __serialize_unwrap_field__ = 'payload'
-    payload: Dict[str, Any]
-
-
-@dataclass(frozen=True)
-class ProposalOpportunityResult(MappingBackedResult):
-    __serialize_unwrap_field__ = 'payload'
-    payload: Dict[str, Any]
-
-
-@dataclass(frozen=True)
-class ProposalScorePayloadResult(MappingBackedResult):
-    __serialize_unwrap_field__ = 'payload'
-    payload: Dict[str, Any]
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "SubmissionPackageResult":
+        payload = to_serializable(payload) or {}
+        return cls(
+            base_dir=str(payload.get('base_dir', '') or ''),
+            package_type=str(payload.get('package_type', '') or ''),
+            review_policy=dict(payload.get('review_policy', {}) or {}),
+            email_subject=str(payload.get('email_subject', '') or ''),
+            email_body=str(payload.get('email_body', '') or ''),
+            validation=dict(payload.get('validation', {}) or {}),
+            written_files=list(payload.get('written_files', []) or []),
+            metadata_path=str(payload.get('metadata_path', '') or ''),
+            checklist_path=str(payload.get('checklist_path', '') or ''),
+            manifest_path=str(payload.get('manifest_path', '') or ''),
+            compliance_matrix_path=str(payload.get('compliance_matrix_path', '') or ''),
+            proposal_docx_path=payload.get('proposal_docx_path'),
+        )
 
 
 @dataclass(frozen=True)
-class OpportunityContactsResult(MappingBackedResult):
+class ScoredOpportunity:
+    score: Dict[str, Any]
+    opportunity: Dict[str, Any]
+    recommendation: str
+    classification: ClassificationResult
+    win_probability_value: Optional[float]
+    combined_reason: str
+    ai_reason: str
+    suggested_next_step: str
+
+
+@dataclass(frozen=True)
+class OpportunitySnapshotResult:
+    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+
+
+@dataclass(frozen=True)
+class ProposalOpportunityResult:
+    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+
+
+@dataclass(frozen=True)
+class ProposalScorePayloadResult:
+    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+
+
+@dataclass(frozen=True)
+class OpportunityContactsResult:
     primary_name: str
     primary_email: str
     primary_phone: str
@@ -209,8 +194,9 @@ class OpportunityContactsResult(MappingBackedResult):
     contact_address: str
     all: List[Dict[str, Any]]
 
+
 @dataclass(frozen=True)
-class OpportunityRequirementsResult(MappingBackedResult):
+class OpportunityRequirementsResult:
     capability_keywords: List[str]
     clearance_required: str
     contract_type: str
@@ -219,8 +205,9 @@ class OpportunityRequirementsResult(MappingBackedResult):
     requirement_lines: List[str]
     requirement_parse_confidence: Optional[Any] = None
 
+
 @dataclass(frozen=True)
-class OpportunityScoringSummaryResult(MappingBackedResult):
+class OpportunityScoringSummaryResult:
     capability_fit: int
     accessibility: int
     agency_fit: int
@@ -232,23 +219,26 @@ class OpportunityScoringSummaryResult(MappingBackedResult):
     win_probability: Any
     model_version: str
 
+
 @dataclass(frozen=True)
-class OpportunityClassificationStateResult(MappingBackedResult):
+class OpportunityClassificationStateResult:
     tier: str
     go_type: str
     effort_level: str
     classification_basis: Dict[str, Any]
 
+
 @dataclass(frozen=True)
-class OpportunityWorkflowInfoResult(MappingBackedResult):
+class OpportunityWorkflowInfoResult:
     assigned_to: Optional[str]
     proposal_status: str
     submission_status: str
     workflow_status: Optional[str] = None
     submission_mode: Optional[str] = None
 
+
 @dataclass(frozen=True)
-class CanonicalOpportunityResult(MappingBackedResult):
+class CanonicalOpportunityResult:
     opportunity_id: str
     source: str
     source_record_id: str
@@ -278,15 +268,94 @@ class CanonicalOpportunityResult(MappingBackedResult):
     classification: OpportunityClassificationStateResult
     workflow: OpportunityWorkflowInfoResult
 
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "CanonicalOpportunityResult":
+        payload = to_serializable(payload) or {}
+        contacts = payload.get('contacts') or {}
+        requirements = payload.get('parsed_requirements') or {}
+        scoring = payload.get('scoring') or {}
+        classification = payload.get('classification') or {}
+        workflow = payload.get('workflow') or {}
+        return cls(
+            opportunity_id=str(payload.get('opportunity_id', '') or ''),
+            source=str(payload.get('source', '') or 'sam.gov'),
+            source_record_id=str(payload.get('source_record_id', '') or ''),
+            title=str(payload.get('title', '') or ''),
+            agency=str(payload.get('agency', '') or ''),
+            sub_agency=str(payload.get('sub_agency', '') or ''),
+            office=str(payload.get('office', '') or ''),
+            notice_type=str(payload.get('notice_type', '') or ''),
+            solicitation_number=str(payload.get('solicitation_number', '') or ''),
+            naics=list(payload.get('naics', []) or []),
+            psc=list(payload.get('psc', []) or []),
+            set_aside=list(payload.get('set_aside', []) or []),
+            place_of_performance=str(payload.get('place_of_performance', '') or ''),
+            posted_date=str(payload.get('posted_date', '') or ''),
+            updated_date=str(payload.get('updated_date', '') or ''),
+            due_date=str(payload.get('due_date', '') or ''),
+            inactive_date=str(payload.get('inactive_date', '') or ''),
+            source_status=str(payload.get('source_status', '') or 'active'),
+            pipeline_status=str(payload.get('pipeline_status', '') or 'rule_passed'),
+            raw_description=str(payload.get('raw_description', '') or ''),
+            normalized_description=str(payload.get('normalized_description', '') or ''),
+            contacts=OpportunityContactsResult(
+                primary_name=str(contacts.get('primary_name', '') or ''),
+                primary_email=str(contacts.get('primary_email', '') or ''),
+                primary_phone=str(contacts.get('primary_phone', '') or ''),
+                secondary_name=str(contacts.get('secondary_name', '') or ''),
+                secondary_email=str(contacts.get('secondary_email', '') or ''),
+                secondary_phone=str(contacts.get('secondary_phone', '') or ''),
+                contact_address=str(contacts.get('contact_address', '') or ''),
+                all=list(contacts.get('all', []) or []),
+            ),
+            attachments=list(payload.get('attachments', []) or []),
+            links=dict(payload.get('links', {}) or {}),
+            parsed_requirements=OpportunityRequirementsResult(
+                capability_keywords=list(requirements.get('capability_keywords', []) or []),
+                clearance_required=str(requirements.get('clearance_required', '') or ''),
+                contract_type=str(requirements.get('contract_type', '') or ''),
+                incumbent_risk=str(requirements.get('incumbent_risk', '') or ''),
+                response_type=str(requirements.get('response_type', '') or ''),
+                requirement_lines=list(requirements.get('requirement_lines', []) or []),
+                requirement_parse_confidence=requirements.get('requirement_parse_confidence'),
+            ),
+            scoring=OpportunityScoringSummaryResult(
+                capability_fit=int(scoring.get('capability_fit', 0) or 0),
+                accessibility=int(scoring.get('accessibility', 0) or 0),
+                agency_fit=int(scoring.get('agency_fit', 0) or 0),
+                competition_risk=int(scoring.get('competition_risk', 0) or 0),
+                timing_actionability=int(scoring.get('timing_actionability', 0) or 0),
+                contract_type_fit=int(scoring.get('contract_type_fit', 0) or 0),
+                strategic_value=int(scoring.get('strategic_value', 0) or 0),
+                total_score=int(scoring.get('total_score', 0) or 0),
+                win_probability=scoring.get('win_probability', 0.0),
+                model_version=str(scoring.get('model_version', '') or 'bd_100_v1'),
+            ),
+            classification=OpportunityClassificationStateResult(
+                tier=str(classification.get('tier', '') or 'OPPORTUNITY'),
+                go_type=str(classification.get('go_type', '') or 'WATCH'),
+                effort_level=str(classification.get('effort_level', '') or 'low'),
+                classification_basis=dict(classification.get('classification_basis', {}) or {}),
+            ),
+            workflow=OpportunityWorkflowInfoResult(
+                assigned_to=workflow.get('assigned_to'),
+                proposal_status=str(workflow.get('proposal_status', '') or 'not_started'),
+                submission_status=str(workflow.get('submission_status', '') or 'not_submitted'),
+                workflow_status=workflow.get('workflow_status'),
+                submission_mode=workflow.get('submission_mode'),
+            ),
+        )
+
+
 @dataclass(frozen=True)
-class ProcessingContextResult(MappingBackedResult):
+class ProcessingContextResult:
     title: str
     opp_id: str
     notice_id: str
     agency: str
     sub_agency: Optional[str]
     office: str
-    rule_eval: Dict[str, Any]
+    rule_eval: RuleEvaluationResult
     raw_desc: str
     desc: str
     poc_name: str
@@ -303,15 +372,17 @@ class ProcessingContextResult(MappingBackedResult):
     snapshot: Any
     requirements: Optional[Dict[str, Any]] = None
 
+
 @dataclass(frozen=True)
-class ExistingOpportunityStateResult(MappingBackedResult):
+class ExistingOpportunityStateResult:
     content_hash: Optional[str]
     email_hash: Optional[str]
     recommendation: Optional[str]
     workflow_status: str
 
+
 @dataclass(frozen=True)
-class ScoreContextResult(MappingBackedResult):
+class ScoreContextResult:
     rule_score: int
     score_breakdown: Dict[str, Any]
     notice_type: Optional[str]
@@ -322,43 +393,9 @@ class ScoreContextResult(MappingBackedResult):
     hard_reasons: List[str]
     requirements: Dict[str, Any]
 
-@dataclass(frozen=True)
-class WorkflowStateResult(MappingBackedResult):
-    proposal_status: str
-    submission_mode: Optional[str]
-    submission_status: str
-    workflow_status: str
 
 @dataclass(frozen=True)
-class RuleEvaluationResult(MappingBackedResult):
-    passes: bool
-    rule_score: int
-    score_breakdown: Dict[str, int]
-    naics_code: Any
-    set_aside: Any
-    agency: str
-    naics_match: bool
-    preferred_set_aside: bool
-    preferred_agency: bool
-    matched_keywords: List[str]
-    excluded_keywords: List[str]
-    reasons: List[str]
-    watch_reasons: List[str]
-    rule_disposition: str
-    notice_type: str
-    deadline_date: Optional[str]
-    is_past_due: bool
-    high_fit_capture_signal: bool
-
-@dataclass(frozen=True)
-class HardRuleEvaluationResult(MappingBackedResult):
-    hard_disposition: str
-    hard_reasons: List[str]
-    watch_reasons: List[str]
-    hard_flags: Dict[str, Any]
-
-@dataclass(frozen=True)
-class AIScoreResult(MappingBackedResult):
+class AIScoreResult:
     recommendation: str
     win_probability: str
     reason: str
@@ -370,8 +407,9 @@ class AIScoreResult(MappingBackedResult):
     platform_dependency: str
     mandatory_blockers: List[str]
 
+
 @dataclass(frozen=True)
-class ArtifactBundleResult(MappingBackedResult):
+class ArtifactBundleResult:
     content_hash: str
     submission_package: Optional[Any]
     target_dir: str

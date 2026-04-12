@@ -1,11 +1,11 @@
-from app.common.types import as_mapping_dict
+from app.common.types import to_serializable
 from app.opportunity.opportunity_model import update_model_classification, update_model_scoring
 from app.scoring.score_persistence import persist_score
 from app.common.types import ScoredOpportunity
 
 
 def score_and_classify_opportunity(r, rule_eval, hard_eval, score, requirements, opportunity, notice_id, classify_with_policy, score_opportunity_dimensions, compute_win_probability, load_rules, normalize_win_probability_value):
-    score = as_mapping_dict(score) or {}
+    score = to_serializable(score) or {}
     score = {**score, **score_opportunity_dimensions(r, rule_eval, score, requirements)}
     score = {**score, **compute_win_probability(score, load_rules().get('dimension_weights', {}))}
     opportunity = update_model_scoring(opportunity, score)
@@ -34,7 +34,7 @@ def persist_scored_opportunity(cur, notice_id, rule_eval, scored):
         cur,
         notice_id,
         rule_eval,
-        as_mapping_dict(scored.classification),
+        scored.classification,
         scored.recommendation,
         scored.score,
         scored.combined_reason,

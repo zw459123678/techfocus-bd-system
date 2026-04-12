@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.common.types import RuleEvaluationResult
+from app.common.types import ClassificationResult, HardRuleEvaluationResult, RuleEvaluationResult
 from app.opportunity.final_state_persistence import write_final_opportunity_json
 from app.pipeline.pipeline_postprocess import score_and_classify_opportunity
 
@@ -28,12 +28,18 @@ def test_score_and_classify_opportunity_merges_scores_and_builds_reasoning():
             is_past_due=False,
             high_fit_capture_signal=False,
         ),
-        hard_eval={"hard_disposition": "PASS"},
+        hard_eval=HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         score={"recommendation": "GO", "reason": "Strong fit", "win_probability": "high"},
         requirements={},
         opportunity={"classification": {}, "scoring": {}},
         notice_id="notice-1",
-        classify_with_policy=lambda rule_eval, hard_eval, score, recommendation: {"go_type": "GO_BID", "tier": "MUST_BID", "effort_level": "high"},
+        classify_with_policy=lambda rule_eval, hard_eval, score, recommendation: ClassificationResult(
+            go_type="GO_BID",
+            tier="MUST_BID",
+            effort_level="high",
+            workflow_status="QUALIFIED",
+            classification_basis={},
+        ),
         score_opportunity_dimensions=lambda r, rule_eval, score, requirements: {"total_score": 88, "competition_risk": 7, "timing_actionability": 8, "strategic_value": 5},
         compute_win_probability=lambda score, weights: {"win_probability_value": 0.75},
         load_rules=lambda: {"dimension_weights": {}},
@@ -41,7 +47,7 @@ def test_score_and_classify_opportunity_merges_scores_and_builds_reasoning():
     )
 
     assert scored.recommendation == "GO"
-    assert scored.classification["go_type"] == "GO_BID"
+    assert scored.classification.go_type == "GO_BID"
     assert scored.score["total_score"] == 88
     assert scored.win_probability_value == 0.75
     assert scored.combined_reason == "Rules: NAICS match; Preferred agency\nAI: Strong fit"

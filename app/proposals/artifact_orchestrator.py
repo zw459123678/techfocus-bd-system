@@ -113,7 +113,7 @@ def create_artifacts_bundle(
                 requirements,
                 folder_name,
             )
-            final_package_type = (submission_package or {}).get('package_type')
+            final_package_type = submission_package.package_type if submission_package else None
             persist_generated_docs(cur, notice_id, written_docs)
             persist_artifact_files(cur, notice_id, [
                 submission_package.metadata_path,

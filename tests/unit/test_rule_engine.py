@@ -38,12 +38,12 @@ def test_evaluate_record_hard_rejects_past_due_solicitation():
 
     result = evaluate_record(record)
 
-    assert result["notice_type"] == "solicitation"
-    assert result["is_past_due"] is True
-    assert result["passes"] is False
-    assert result["rule_disposition"] == "reject"
-    assert result["score_breakdown"]["time_filter"] < 0
-    assert any("past due" in reason.lower() for reason in result["reasons"])
+    assert result.notice_type == "solicitation"
+    assert result.is_past_due is True
+    assert result.passes is False
+    assert result.rule_disposition == "reject"
+    assert result.score_breakdown["time_filter"] < 0
+    assert any("past due" in reason.lower() for reason in result.reasons)
 
 
 def test_evaluate_record_keeps_past_due_sources_sought_reviewable_when_signal_is_strong():
@@ -60,13 +60,13 @@ def test_evaluate_record_keeps_past_due_sources_sought_reviewable_when_signal_is
 
     result = evaluate_record(record)
 
-    assert result["notice_type"] == "sources_sought"
-    assert result["is_past_due"] is True
-    assert result["passes"] is True
-    assert result["rule_disposition"] == "pass"
-    assert result["score_breakdown"]["notice_type_adjustment"] > 0
-    assert result["score_breakdown"]["time_filter"] < 0
-    assert any("still reviewable" in reason.lower() for reason in result["reasons"])
+    assert result.notice_type == "sources_sought"
+    assert result.is_past_due is True
+    assert result.passes is True
+    assert result.rule_disposition == "pass"
+    assert result.score_breakdown["notice_type_adjustment"] > 0
+    assert result.score_breakdown["time_filter"] < 0
+    assert any("still reviewable" in reason.lower() for reason in result.reasons)
 
 
 def test_evaluate_record_allows_high_fit_capture_signal_to_bypass_early_watch_filter():
@@ -82,8 +82,8 @@ def test_evaluate_record_allows_high_fit_capture_signal_to_bypass_early_watch_fi
 
     result = evaluate_record(record)
 
-    assert result["notice_type"] == "sources_sought"
-    assert result["passes"] is True
-    assert result["high_fit_capture_signal"] is True
-    assert result["rule_disposition"] == "pass"
-    assert any("strategic watch" in reason.lower() for reason in result["reasons"])
+    assert result.notice_type == "sources_sought"
+    assert result.passes is True
+    assert result.high_fit_capture_signal is True
+    assert result.rule_disposition == "pass"
+    assert any("strategic watch" in reason.lower() for reason in result.reasons)

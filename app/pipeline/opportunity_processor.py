@@ -1,3 +1,4 @@
+from dataclasses import replace
 from dataclasses import dataclass
 from typing import Dict
 
@@ -141,7 +142,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
 
         result = None
         if score:
-            context = context.with_updates(requirements=requirements)
+            context = replace(context, requirements=requirements)
             scored = score_and_classify_opportunity(
                 r,
                 rule_eval,

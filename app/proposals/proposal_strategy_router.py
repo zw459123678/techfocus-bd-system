@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-from app.common.types import coerce_classification_result
+from app.common.types import ClassificationResult
 
 
 FULL_PROPOSAL_ARTIFACTS = [
@@ -48,8 +48,7 @@ OPPORTUNITY_ARTIFACTS = [
 ]
 
 
-def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict:
-    classification = coerce_classification_result(classification)
+def route_proposal_strategy(classification: ClassificationResult, notice_type: str = '') -> Dict:
     go_type = classification.go_type
     tier = classification.tier
     normalized_notice_type = (notice_type or '').strip().lower()

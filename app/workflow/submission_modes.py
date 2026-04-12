@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.common.types import coerce_classification_result
+from app.common.types import ClassificationResult
 
 
 VALID_SUBMISSION_MODES = {
@@ -13,9 +13,8 @@ VALID_SUBMISSION_MODES = {
 }
 
 
-def determine_submission_mode(classification: Dict, validation: Dict = None, recommendation: str = '') -> str:
+def determine_submission_mode(classification: ClassificationResult, validation: Dict = None, recommendation: str = '') -> str:
     validation = validation or {}
-    classification = coerce_classification_result(classification)
     go_type = classification.go_type
     tier = classification.tier
     effort_level = classification.effort_level

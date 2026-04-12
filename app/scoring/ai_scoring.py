@@ -12,7 +12,7 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
-from app.common.types import AIScoreResult, as_mapping_dict, coerce_hard_rule_evaluation_result, coerce_rule_evaluation_result
+from app.common.types import AIScoreResult, HardRuleEvaluationResult, RuleEvaluationResult, to_serializable
 from app.integrations.ai_client import generate_json
 
 
@@ -134,9 +134,9 @@ def _normalize_response(payload):
 
 
 def _fallback_score(title, description, pdf_text, rule_context=None):
-    raw_rule_context = as_mapping_dict(rule_context) or {}
-    rule_context = coerce_rule_evaluation_result(raw_rule_context)
-    hard_context = coerce_hard_rule_evaluation_result(raw_rule_context)
+    raw_rule_context = to_serializable(rule_context) or {}
+    rule_context = RuleEvaluationResult.from_dict(raw_rule_context)
+    hard_context = HardRuleEvaluationResult.from_dict(raw_rule_context)
     title_text = (title or '').lower()
     description_text = (description or '').lower()
     pdf_text_lower = (pdf_text or '').lower()
@@ -255,7 +255,7 @@ def score_opportunity(title, description, pdf_text, rule_context=None):
     prompt = PROMPT_TEMPLATE.format(
         title=title,
         description=description,
-        rule_context=json.dumps(as_mapping_dict(rule_context), ensure_ascii=False),
+        rule_context=json.dumps(to_serializable(rule_context), ensure_ascii=False),
         pdf_text=(pdf_text or '')[:15000],
     )
     try:

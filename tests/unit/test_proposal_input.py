@@ -22,11 +22,11 @@ def test_build_proposal_opportunity_enriches_shared_header_fields():
         notice_type="sources_sought",
     )
 
-    assert payload["notice_type"] == "sources_sought"
-    assert payload["agency"] == "N/A"
-    assert payload["naics_code"] == "See notice / attachment"
-    assert payload["set_aside"] == "WOSB"
-    assert payload["response_type"] == "capability statement"
+    assert payload.payload["notice_type"] == "sources_sought"
+    assert payload.payload["agency"] == "N/A"
+    assert payload.payload["naics_code"] == "See notice / attachment"
+    assert payload.payload["set_aside"] == "WOSB"
+    assert payload.payload["response_type"] == "capability statement"
 
 
 def test_build_proposal_opportunity_from_exported_json_normalizes_external_shape():
@@ -47,11 +47,11 @@ def test_build_proposal_opportunity_from_exported_json_normalizes_external_shape
         }
     )
 
-    assert payload["notice_id"] == "ABC-123"
-    assert payload["subagency"] == "AFLCMC"
-    assert payload["naics_code"] == "541519"
-    assert payload["set_aside"] == "8(a)"
-    assert payload["response_type"] == "white paper"
+    assert payload.payload["notice_id"] == "ABC-123"
+    assert payload.payload["subagency"] == "AFLCMC"
+    assert payload.payload["naics_code"] == "541519"
+    assert payload.payload["set_aside"] == "8(a)"
+    assert payload.payload["response_type"] == "white paper"
 
 
 def test_build_proposal_score_payload_preserves_defaults_for_missing_lists():
@@ -63,8 +63,8 @@ def test_build_proposal_score_payload_preserves_defaults_for_missing_lists():
         requirements={"response_type": "capability statement"},
     )
 
-    assert score_payload["recommendation"] == "WATCH"
-    assert score_payload["win_probability"] == "Medium"
-    assert score_payload["risks"] == []
-    assert score_payload["missing_capabilities"] == []
-    assert score_payload["classification"]["go_type"] == "WATCH"
+    assert score_payload.payload["recommendation"] == "WATCH"
+    assert score_payload.payload["win_probability"] == "Medium"
+    assert score_payload.payload["risks"] == []
+    assert score_payload.payload["missing_capabilities"] == []
+    assert score_payload.payload["classification"]["go_type"] == "WATCH"

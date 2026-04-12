@@ -1,77 +1,78 @@
+from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
 from app.rules.classification_policy import classify_with_policy
 
 
 def test_classify_with_policy_promotes_live_solicitation_go_to_go_bid():
     result = classify_with_policy(
-        {"notice_type": "solicitation", "is_past_due": False},
-        {"hard_disposition": "PASS"},
+        RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         {"total_score": 88, "win_probability_value": 0.72},
         "GO",
     )
 
-    assert result["go_type"] == "GO_BID"
-    assert result["tier"] == "MUST_BID"
-    assert result["workflow_status"] == "QUALIFIED"
+    assert result.go_type == "GO_BID"
+    assert result.tier == "MUST_BID"
+    assert result.workflow_status == "QUALIFIED"
 
 
 def test_classify_with_policy_routes_capture_notice_to_go_capture():
     result = classify_with_policy(
-        {"notice_type": "sources_sought", "is_past_due": False},
-        {"hard_disposition": "PASS"},
+        RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         {"total_score": 70, "win_probability_value": 0.5, "timing_actionability": 6},
         "GO",
     )
 
-    assert result["go_type"] == "GO_CAPTURE"
-    assert result["tier"] == "OPPORTUNITY"
+    assert result.go_type == "GO_CAPTURE"
+    assert result.tier == "OPPORTUNITY"
 
 
 def test_classify_with_policy_keeps_low_probability_capture_at_watch():
     result = classify_with_policy(
-        {"notice_type": "sources_sought", "is_past_due": False},
-        {"hard_disposition": "PASS"},
+        RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         {"total_score": 88, "win_probability_value": 0.25, "timing_actionability": 7},
         "GO",
     )
 
-    assert result["go_type"] == "WATCH"
+    assert result.go_type == "WATCH"
 
 
 def test_classify_with_policy_archives_hard_no_go():
     result = classify_with_policy(
-        {"notice_type": "solicitation", "is_past_due": False},
-        {"hard_disposition": "NO_GO"},
+        RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "NO_GO"}),
         {"total_score": 95, "win_probability_value": 0.9},
         "GO",
     )
 
-    assert result["go_type"] == "NO_GO"
-    assert result["tier"] == "ARCHIVE"
-    assert result["workflow_status"] == "ARCHIVED"
+    assert result.go_type == "NO_GO"
+    assert result.tier == "ARCHIVE"
+    assert result.workflow_status == "ARCHIVED"
 
 
 def test_classify_with_policy_promotes_high_fit_capture_signal_even_with_medium_low_win_prob():
     result = classify_with_policy(
-        {
+        RuleEvaluationResult.from_dict({
             "notice_type": "sources_sought",
             "is_past_due": False,
             "title": "HUD Technology Transformation Next Generation Program",
             "description": "Technology transformation and enterprise IT modernization support services",
-        },
-        {"hard_disposition": "PASS"},
+        }),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         {"total_score": 54, "win_probability_value": 0.25, "timing_actionability": 5, "reason": "Strong fit for digital transformation and enterprise IT"},
         "GO",
     )
 
-    assert result["go_type"] == "GO_CAPTURE"
-    assert result["classification_basis"]["high_fit_capture_signal"] is True
+    assert result.go_type == "GO_CAPTURE"
+    assert result.classification_basis["high_fit_capture_signal"] is True
 
 
 def test_classify_with_policy_returns_classification_basis_payload():
     result = classify_with_policy(
-        {"notice_type": "solicitation", "is_past_due": False},
-        {"hard_disposition": "PASS"},
+        RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
         {"total_score": 80, "win_probability_value": 0.61},
         "GO",
     )
-    assert result["classification_basis"]["notice_type"] == "solicitation"
+    assert result.classification_basis["notice_type"] == "solicitation"

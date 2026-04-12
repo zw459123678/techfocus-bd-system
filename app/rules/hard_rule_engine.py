@@ -1,7 +1,7 @@
 import re
 from typing import Any, Dict, List, Optional
 
-from app.common.types import HardRuleEvaluationResult, coerce_rule_evaluation_result
+from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
 
 CAPTURE_NOTICE_TYPES = {
     'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'
@@ -159,9 +159,8 @@ def _extract_onsite_percent(text: str) -> int:
     return 0
 
 
-def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requirements: Optional[Dict[str, Any]] = None) -> HardRuleEvaluationResult:
+def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult, requirements: Optional[Dict[str, Any]] = None) -> HardRuleEvaluationResult:
     requirements = requirements or {}
-    rule_eval = coerce_rule_evaluation_result(rule_eval)
     text = _text(record)
     req_text = _first_requirement_lines(requirements)
     combined_text = ' '.join([text, req_text]).strip()

@@ -1,11 +1,10 @@
 import json
 from typing import Dict
 
-from app.common.types import coerce_classification_result
+from app.common.types import ClassificationResult
 
 
-def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_id: str):
-    initial_classification = coerce_classification_result(initial_classification)
+def persist_opportunity(cur, snapshot: Dict, initial_classification: ClassificationResult, run_id: str):
     canonical = snapshot.get('canonical', {})
     cur.execute(
         '''

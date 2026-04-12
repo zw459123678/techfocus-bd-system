@@ -1,10 +1,9 @@
 from typing import Dict, List
 
-from app.common.types import coerce_classification_result
+from app.common.types import ClassificationResult
 
 
-def determine_review_policy(classification: Dict, package_type: str = '') -> Dict:
-    classification = coerce_classification_result(classification)
+def determine_review_policy(classification: ClassificationResult, package_type: str = '') -> Dict:
     go_type = classification.go_type
     tier = classification.tier
 

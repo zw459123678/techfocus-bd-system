@@ -1,7 +1,7 @@
 import json
 import os
 
-from app.common.types import as_mapping_dict
+from app.common.types import WorkflowStateResult, to_serializable
 from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
 from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 
@@ -18,8 +18,16 @@ def persist_final_opportunity_state(cur, notice_id, opportunity, classification,
         derived_state,
         existing_workflow_status,
     )
-    opportunity = update_model_workflow(opportunity, {**as_mapping_dict(derived_state), 'workflow_status': workflow_status})
-    opportunity_payload = as_mapping_dict(opportunity) or {}
+    opportunity = update_model_workflow(
+        opportunity,
+        WorkflowStateResult(
+            proposal_status=derived_state.proposal_status,
+            submission_mode=derived_state.submission_mode,
+            submission_status=derived_state.submission_status,
+            workflow_status=workflow_status,
+        ),
+    )
+    opportunity_payload = to_serializable(opportunity) or {}
     cur.execute(
         '''
         UPDATE opportunities

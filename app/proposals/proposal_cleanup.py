@@ -1,6 +1,8 @@
 import re
 from typing import Dict
 
+from app.common.types import to_serializable
+
 PLACEHOLDER_REPLACEMENTS = {
     '[Contact Name]': 'Contracting Team',
     '[Government Point of Contact]': 'Contracting Team',
@@ -40,9 +42,10 @@ def enrich_opportunity_header_fields(opportunity: Dict, requirements: Dict = Non
 
 def clean_generated_text(text: str, opportunity: Dict = None) -> str:
     cleaned = text or ''
+    opportunity = to_serializable(opportunity) or {}
 
-    agency = (opportunity or {}).get('agency') or 'Contracting Team'
-    office = (opportunity or {}).get('office') or ''
+    agency = opportunity.get('agency') or 'Contracting Team'
+    office = opportunity.get('office') or ''
     team_name = office or agency or 'Contracting Team'
 
     cleaned = cleaned.replace('Dear Contracting Team,', f'Hello {team_name},')

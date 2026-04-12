@@ -1,9 +1,9 @@
 from app.proposals.proposal_strategy_router import route_proposal_strategy
-from app.common.types import SubmissionPackageResult
+from app.common.types import ClassificationResult, SubmissionPackageResult, to_serializable
 from app.workflow.workflow import assemble_submission_package, build_submission_email, run_validation_checks
 
 
-def test_submission_package_result_as_dict_round_trip():
+def test_submission_package_result_serializes_round_trip():
     payload = SubmissionPackageResult(
         base_dir='outputs/submissions/notice-1',
         package_type='fast_bid',
@@ -18,15 +18,16 @@ def test_submission_package_result_as_dict_round_trip():
         compliance_matrix_path='matrix.xlsx',
     )
 
-    assert payload['package_type'] == 'fast_bid'
-    assert payload['compliance_matrix_path'] == 'matrix.xlsx'
-    assert payload['proposal_docx_path'] is None
+    serialized = to_serializable(payload)
+    assert serialized['package_type'] == 'fast_bid'
+    assert serialized['compliance_matrix_path'] == 'matrix.xlsx'
+    assert serialized['proposal_docx_path'] is None
 
 
 def test_build_submission_email_changes_subject_for_capture():
     subject, body = build_submission_email(
         {'notice_id': 'N-1', 'title': 'AI Opportunity'},
-        {'go_type': 'GO_CAPTURE'},
+        ClassificationResult.from_dict({'go_type': 'GO_CAPTURE'}),
         {'capability_summary': 'Summary'},
     )
     assert 'Capability Response' in subject
@@ -36,7 +37,7 @@ def test_build_submission_email_changes_subject_for_capture():
 def test_run_validation_checks_flags_missing_title_as_error():
     result = run_validation_checks(
         {'agency': 'Air Force', 'url': 'https://example.com', 'notice_id': 'N-1'},
-        {'go_type': 'GO_BID'},
+        ClassificationResult.from_dict({'go_type': 'GO_BID'}),
         {},
         review_policy={'policy': 'light', 'review_depth': 'light', 'required_sections': []},
     )
@@ -45,7 +46,7 @@ def test_run_validation_checks_flags_missing_title_as_error():
 
 
 def test_go_capture_routes_to_capture_response_package():
-    strategy = route_proposal_strategy({'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'})
+    strategy = route_proposal_strategy(ClassificationResult.from_dict({'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'}))
     assert strategy['package_type'] == 'capture_response'
     assert 'capture_response_package' in strategy['artifacts']
 
@@ -54,7 +55,7 @@ def test_assemble_submission_package_includes_capture_modules(tmp_path):
     result = assemble_submission_package(
         str(tmp_path),
         {'notice_id': 'N-2', 'title': 'Capture Opportunity', 'agency': 'Navy', 'url': 'https://sam.gov/opp/2/view'},
-        {'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'},
+        ClassificationResult.from_dict({'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY'}),
         {
             'capture_response_package': 'Integrated capture response',
             'sources_sought_draft': 'Draft response',
@@ -67,7 +68,7 @@ def test_assemble_submission_package_includes_capture_modules(tmp_path):
         {'requirement_lines': ['shall provide support']},
     )
 
-    written = '\n'.join(result['written_files'])
+    written = '\n'.join(result.written_files)
     assert '01_capture_response_package.md' in written
     assert '06_capability_statement_email.md' in written
     assert '07_teaming_outreach.md' in written

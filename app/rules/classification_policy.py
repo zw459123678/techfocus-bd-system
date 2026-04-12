@@ -2,9 +2,9 @@ from typing import Dict
 
 from app.common.types import (
     ClassificationResult,
-    as_mapping_dict,
-    coerce_hard_rule_evaluation_result,
-    coerce_rule_evaluation_result,
+    HardRuleEvaluationResult,
+    RuleEvaluationResult,
+    to_serializable,
 )
 from app.rules.rule_engine import load_rules
 
@@ -30,10 +30,8 @@ ACTIVE_BID_TYPES = {'solicitation'}
 CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'}
 
 
-def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recommendation: str) -> Dict:
-    raw_rule_eval = as_mapping_dict(rule_eval) or {}
-    rule_eval = coerce_rule_evaluation_result(rule_eval)
-    hard_eval = coerce_hard_rule_evaluation_result(hard_eval)
+def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEvaluationResult, score: Dict, ai_recommendation: str) -> Dict:
+    raw_rule_eval = to_serializable(rule_eval) or {}
     policy = load_rules().get('classification_policy', {})
     notice_type = rule_eval.notice_type or 'other'
     total_score = int(score.get('total_score', 0) or 0)

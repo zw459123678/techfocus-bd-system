@@ -1,10 +1,9 @@
 from typing import Dict, List
 
-from app.common.types import coerce_classification_result
+from app.common.types import ClassificationResult
 
 
-def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classification: Dict) -> List[Dict]:
-    classification = coerce_classification_result(classification)
+def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classification: ClassificationResult) -> List[Dict]:
     rows = []
     requirement_lines = requirements.get('requirement_lines', [])
     for idx, line in enumerate(requirement_lines[:20], 1):

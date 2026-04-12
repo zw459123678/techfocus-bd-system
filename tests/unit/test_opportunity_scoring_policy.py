@@ -1,3 +1,4 @@
+from app.common.types import RuleEvaluationResult
 from app.opportunity.opportunity_scoring import score_opportunity_dimensions
 
 
@@ -9,7 +10,7 @@ def test_score_opportunity_dimensions_caps_non_it_named_platform_work():
         'setAside': 'Total Small Business Set-Aside',
         'noticeType': 'Solicitation',
     }
-    rule_eval = {
+    rule_eval = RuleEvaluationResult.from_dict({
         'agency': 'Department of Defense',
         'set_aside': 'Total Small Business Set-Aside',
         'notice_type': 'solicitation',
@@ -17,7 +18,7 @@ def test_score_opportunity_dimensions_caps_non_it_named_platform_work():
         'excluded_keywords': [],
         'is_past_due': False,
         'deadline_date': '2026-03-30',
-    }
+    })
     ai_score = {
         'is_true_it_opportunity': True,
         'platform_dependency': 'mandatory_named_platform',

@@ -1,12 +1,11 @@
 import json
 from typing import Dict
 
-from app.common.types import as_mapping_dict, coerce_rule_evaluation_result
+from app.common.types import ClassificationResult, RuleEvaluationResult, to_serializable
 
 
-def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):
-    rule_eval = coerce_rule_evaluation_result(rule_eval)
-    classification = as_mapping_dict(classification) or {}
+def persist_score(cur, notice_id: str, rule_eval: RuleEvaluationResult, classification: ClassificationResult, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):
+    classification_payload = to_serializable(classification) or {}
     cur.execute(
         '''
         INSERT INTO opportunity_scores 
@@ -44,7 +43,7 @@ def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, re
             rule_eval.rule_score,
             json.dumps({
                 'recommendation': recommendation,
-                'classification': classification,
+                'classification': classification_payload,
                 'score_breakdown': {
                     'capability_fit': score.get('capability_fit', 0),
                     'accessibility': score.get('accessibility', 0),

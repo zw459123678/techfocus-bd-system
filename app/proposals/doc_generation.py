@@ -5,6 +5,7 @@ from typing import Dict, List, Tuple
 
 from dotenv import load_dotenv
 
+from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
 from app.common.config import DOC_GEN_MODE
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
@@ -93,15 +94,17 @@ def _safe_json(text: str) -> Dict:
 
 
 def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
-    requirements = ai_score.get('requirements', {}) or {}
+    opportunity_payload = to_serializable(opportunity) or {}
+    ai_score_payload = to_serializable(ai_score) or {}
+    requirements = ai_score_payload.get('requirements', {}) or {}
     return build_proposal_assets(
         {
-            **opportunity,
-            'notice_type': (ai_score.get('classification') or {}).get('notice_type', opportunity.get('notice_type', '')),
+            **opportunity_payload,
+            'notice_type': (ai_score_payload.get('classification') or {}).get('notice_type', opportunity_payload.get('notice_type', '')),
         },
-        ai_score.get('classification', {}),
+        ClassificationResult.from_dict(ai_score_payload.get('classification', {}) or {}),
         requirements,
-        ai_score,
+        ai_score_payload,
     )
 
 
@@ -196,7 +199,9 @@ def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
     return {
-        'notice_id': opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'unknown_notice',
+        'notice_id': proposal_assets.get('normalized_opportunity', {}).get('notice_id')
+        or proposal_assets.get('normalized_opportunity', {}).get('solicitation_number')
+        or 'unknown_notice',
         'package_type': package_type,
         'prompt_context': proposal_assets.get('prompt_context', {}),
         'opportunity': proposal_assets.get('normalized_opportunity', {}),
@@ -213,7 +218,8 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
-    notice_id = opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'unknown_notice'
+    opportunity_payload = to_serializable(opportunity) or {}
+    notice_id = opportunity_payload.get('notice_id') or opportunity_payload.get('solicitation_number') or 'unknown_notice'
 
     if DOC_GEN_MODE == 'session_writeback':
         docs = resolve_docs_source(notice_id, package_type, {})

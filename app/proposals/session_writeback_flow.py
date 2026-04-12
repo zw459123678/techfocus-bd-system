@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import Dict, Tuple
 
-from app.common.types import coerce_classification_result, coerce_submission_package_result
+from app.common.types import ClassificationResult, SubmissionPackageResult
 from app.proposals.doc_generation import build_session_writeback_seed
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 from app.proposals.proposal_input import build_proposal_opportunity_from_exported_json, build_proposal_score_payload
@@ -53,7 +53,7 @@ def validate_writeback_payload(payload: Dict) -> Dict:
 
 def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: str = None) -> Dict:
     opportunity = json.loads(Path(opportunity_path).read_text(encoding='utf-8'))
-    classification = coerce_classification_result(opportunity.get('classification', {}) or {})
+    classification = ClassificationResult.from_dict(opportunity.get('classification', {}) or {})
     requirements = opportunity.get('parsed_requirements', {}) or {}
     scoring = opportunity.get('scoring', {}) or {}
     notice_id = opportunity.get('solicitation_number') or opportunity.get('source_record_id') or 'unknown_notice'
@@ -105,7 +105,8 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
         requirements=requirements,
         folder_name=folder_name,
     )
-    submission_package = coerce_submission_package_result(submission_package)
+    if not isinstance(submission_package, SubmissionPackageResult):
+        submission_package = SubmissionPackageResult.from_dict(submission_package)
     return {
         'notice_id': notice_id,
         'docs': docs,

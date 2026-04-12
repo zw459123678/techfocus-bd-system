@@ -134,9 +134,9 @@ def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp
         existing_email_hash=None,
     )
 
-    assert result["content_hash"] == "hash-123"
-    assert result["submission_package"]["base_dir"].endswith("submission")
-    assert result["result"] is None
+    assert result.content_hash == "hash-123"
+    assert result.submission_package.base_dir.endswith("submission")
+    assert result.result is None
     assert captured["sub_agency"] == "AFLCMC"
     assert events["history"][0][2] == "notice-1"
     assert events["history"][0][3] == "WATCH"

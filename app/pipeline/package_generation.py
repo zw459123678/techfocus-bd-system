@@ -1,12 +1,14 @@
+from dataclasses import replace
 import json
 import os
 import shutil
 from typing import Callable, Dict, List
 
 from app.common.types import (
+    ClassificationResult,
+    ProposalOpportunityResult,
     SubmissionPackageResult,
-    coerce_classification_result,
-    coerce_submission_package_result,
+    to_serializable,
 )
 from app.proposals.doc_generation import generate_go_docs as default_generate_go_docs, write_generated_docs as default_write_generated_docs
 from app.proposals.proposal_cleanup import clean_generated_docs
@@ -31,7 +33,8 @@ def generate_requirements(title: str, description: str, pdf_text: str) -> Dict:
     return extract_requirements(title, description, pdf_text)
 
 
-def _build_submission_opportunity(notice_id: str, opportunity_payload: Dict, defaults: Dict) -> Dict:
+def _build_submission_opportunity(notice_id: str, opportunity_payload: ProposalOpportunityResult, defaults: Dict) -> Dict:
+    opportunity_payload = to_serializable(opportunity_payload) or {}
     return {
         'notice_id': notice_id,
         'title': opportunity_payload.get('title', defaults.get('title', '')),
@@ -46,14 +49,14 @@ def _build_submission_opportunity(notice_id: str, opportunity_payload: Dict, def
 
 
 def _attach_proposal_docx(submission_package: SubmissionPackageResult, proposal_docx_path: str) -> SubmissionPackageResult:
-    submission_package = coerce_submission_package_result(submission_package)
     if not (proposal_docx_path and os.path.exists(proposal_docx_path)):
         return submission_package
 
     package_docx_path = os.path.join(submission_package.base_dir, os.path.basename(proposal_docx_path))
     shutil.copy2(proposal_docx_path, package_docx_path)
     written_files = list(submission_package.written_files) + [package_docx_path]
-    updated_submission_package = submission_package.with_updates(
+    updated_submission_package = replace(
+        submission_package,
         written_files=written_files,
         proposal_docx_path=package_docx_path,
     )
@@ -103,7 +106,8 @@ def generate_docs_and_package(
     generate_go_docs_fn: Callable = default_generate_go_docs,
     write_generated_docs_fn: Callable = default_write_generated_docs,
 ):
-    classification = coerce_classification_result(classification)
+    if not isinstance(classification, ClassificationResult):
+        classification = ClassificationResult.from_dict(classification)
     notice_type = (classification.classification_basis or {}).get('notice_type', '')
     opportunity_payload = build_proposal_opportunity(
         {
@@ -122,6 +126,7 @@ def generate_docs_and_package(
         requirements,
         notice_type=notice_type,
     )
+    opportunity_payload_dict = to_serializable(opportunity_payload) or {}
     docs = clean_generated_docs(
         generate_go_docs_fn(
             opportunity_payload,
@@ -164,18 +169,18 @@ def generate_docs_and_package(
             repo_root,
             {
                 'notice_id': notice_id,
-                'title': opportunity_payload.get('title', title),
-                'agency': opportunity_payload.get('agency', agency),
-                'set_aside': opportunity_payload.get('set_aside', set_aside),
-                'naics_code': opportunity_payload.get('naics_code', naics_code),
-                'url': opportunity_payload.get('url', url),
-                'office': opportunity_payload.get('office', office),
-                'deadline': opportunity_payload.get('deadline', deadline),
-                'notice_type': opportunity_payload.get('notice_type', notice_type),
-                'clearance_required': opportunity_payload.get('clearance_required', requirements.get('clearance_required', '')),
-                'response_type': opportunity_payload.get('response_type', requirements.get('response_type', '')),
-                'contract_type': opportunity_payload.get('contract_type', requirements.get('contract_type', '')),
-                'contract_vehicle': opportunity_payload.get('contract_vehicle', requirements.get('contract_vehicle', '')),
+                'title': opportunity_payload_dict.get('title', title),
+                'agency': opportunity_payload_dict.get('agency', agency),
+                'set_aside': opportunity_payload_dict.get('set_aside', set_aside),
+                'naics_code': opportunity_payload_dict.get('naics_code', naics_code),
+                'url': opportunity_payload_dict.get('url', url),
+                'office': opportunity_payload_dict.get('office', office),
+                'deadline': opportunity_payload_dict.get('deadline', deadline),
+                'notice_type': opportunity_payload_dict.get('notice_type', notice_type),
+                'clearance_required': opportunity_payload_dict.get('clearance_required', requirements.get('clearance_required', '')),
+                'response_type': opportunity_payload_dict.get('response_type', requirements.get('response_type', '')),
+                'contract_type': opportunity_payload_dict.get('contract_type', requirements.get('contract_type', '')),
+                'contract_vehicle': opportunity_payload_dict.get('contract_vehicle', requirements.get('contract_vehicle', '')),
             },
             docs,
             folder_name,

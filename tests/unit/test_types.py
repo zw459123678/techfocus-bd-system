@@ -1,6 +1,9 @@
+from dataclasses import replace
+
 from app.common.types import (
     AIScoreResult,
     ArtifactBundleResult,
+    ClassificationResult,
     ExistingOpportunityStateResult,
     HardRuleEvaluationResult,
     OpportunitySnapshotResult,
@@ -12,7 +15,7 @@ from app.common.types import (
     ScoredOpportunity,
     SubmissionPackageResult,
     WorkflowStateResult,
-    as_mapping_dict,
+    to_serializable,
 )
 
 
@@ -21,7 +24,13 @@ def test_scored_opportunity_as_dict_round_trip():
         score={'total_score': 80},
         opportunity={'title': 'Example'},
         recommendation='GO',
-        classification={'go_type': 'GO_BID'},
+        classification=ClassificationResult(
+            go_type='GO_BID',
+            tier='FAST_BID',
+            effort_level='medium',
+            workflow_status='QUALIFIED',
+            classification_basis={},
+        ),
         win_probability_value=0.75,
         combined_reason='Rules: fit\nAI: strong fit',
         ai_reason='strong fit',
@@ -29,7 +38,7 @@ def test_scored_opportunity_as_dict_round_trip():
     )
 
     assert payload.recommendation == 'GO'
-    assert payload.classification['go_type'] == 'GO_BID'
+    assert payload.classification.go_type == 'GO_BID'
     assert payload.win_probability_value == 0.75
 
 
@@ -41,7 +50,7 @@ def test_processing_context_result_exposes_fields():
         agency='Air Force',
         sub_agency='AFLCMC',
         office='Hanscom',
-        rule_eval={'passes': True},
+        rule_eval=RuleEvaluationResult.from_dict({'passes': True}),
         raw_desc='raw',
         desc='desc',
         poc_name='Jane Doe',
@@ -72,7 +81,7 @@ def test_processing_context_result_with_updates_returns_new_instance():
         agency='Air Force',
         sub_agency='AFLCMC',
         office='Hanscom',
-        rule_eval={'passes': True},
+        rule_eval=RuleEvaluationResult.from_dict({'passes': True}),
         raw_desc='raw',
         desc='desc',
         poc_name='Jane Doe',
@@ -90,7 +99,7 @@ def test_processing_context_result_with_updates_returns_new_instance():
         requirements=None,
     )
 
-    updated = payload.with_updates(requirements={'response_type': 'white paper'})
+    updated = replace(payload, requirements={'response_type': 'white paper'})
 
     assert payload.requirements is None
     assert updated.requirements['response_type'] == 'white paper'
@@ -108,7 +117,7 @@ def test_artifact_bundle_result_exposes_fields():
     assert payload.submission_package['base_dir'] == 'tmp'
 
 
-def test_mapping_backed_results_support_iteration_helpers():
+def test_submission_package_serializes_through_helper():
     payload = SubmissionPackageResult(
         base_dir='outputs/submissions/notice-1',
         package_type='fast_bid',
@@ -123,9 +132,9 @@ def test_mapping_backed_results_support_iteration_helpers():
         compliance_matrix_path='matrix.xlsx',
     )
 
-    assert 'package_type' in list(payload.keys())
-    assert payload['package_type'] in list(payload.values())
-    assert ('package_type', 'fast_bid') in list(payload.items())
+    serialized = to_serializable(payload)
+    assert serialized['package_type'] == 'fast_bid'
+    assert serialized['compliance_matrix_path'] == 'matrix.xlsx'
 
 
 def test_existing_state_and_score_context_results_support_mapping_access():
@@ -195,7 +204,7 @@ def test_rule_and_ai_result_types_expose_stable_fields():
     assert rule_eval.matched_keywords == ['cloud']
     assert hard_eval.hard_flags['product_dependency']['named_products'] == ['UiPath']
     assert ai_score.platform_dependency == 'mandatory_named_platform'
-    assert as_mapping_dict(ai_score)['reason'] == 'Needs review'
+    assert to_serializable(ai_score)['reason'] == 'Needs review'
 
 
 def test_snapshot_and_proposal_payload_results_expose_fields():

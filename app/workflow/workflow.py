@@ -5,8 +5,8 @@ from typing import Dict, List, Tuple
 
 from openpyxl import Workbook
 
+from app.common.types import ClassificationResult, to_serializable
 from app.proposals.artifact_manifest import build_artifact_manifest, write_manifest
-from app.common.types import as_mapping_dict, coerce_classification_result
 from app.workflow.compliance_mapper import build_compliance_matrix
 from app.workflow.review_policy import determine_review_policy, find_missing_review_sections
 from app.proposals.package_sections import get_section_manifest, resolve_section_body
@@ -25,14 +25,13 @@ COMPANY_FACTS = {
 }
 
 
-def select_output_mode(classification: Dict[str, str]) -> Dict[str, str]:
+def select_output_mode(classification: ClassificationResult) -> Dict[str, str]:
     return route_proposal_strategy(classification)
 
 
-def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Tuple[str, str]:
+def build_submission_email(opportunity: Dict, classification: ClassificationResult, docs: Dict[str, str]) -> Tuple[str, str]:
     solicitation_number = opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'Unknown'
     title = opportunity.get('title', '')
-    classification = coerce_classification_result(classification)
     go_type = classification.go_type
     if go_type == 'GO_CAPTURE':
         subject = f"Capability Response to {solicitation_number} – TechFocus LLC"
@@ -63,8 +62,7 @@ def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[s
     return subject, '\n'.join(lines)
 
 
-def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[str, str], review_policy: Dict = None) -> Dict:
-    classification = coerce_classification_result(classification)
+def run_validation_checks(opportunity: Dict, classification: ClassificationResult, docs: Dict[str, str], review_policy: Dict = None) -> Dict:
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -142,7 +140,7 @@ def _write_compliance_matrix_xlsx(path: str, compliance_rows: List[Dict]):
     wb.save(path)
 
 
-def assemble_submission_package(repo_root: str, opportunity: Dict, classification: Dict, docs: Dict[str, str], requirements: Dict = None) -> Dict:
+def assemble_submission_package(repo_root: str, opportunity: Dict, classification: ClassificationResult, docs: Dict[str, str], requirements: Dict = None) -> Dict:
     notice_id = opportunity.get('notice_id') or 'unknown_notice'
     base_dir = os.path.join(repo_root, SUBMISSION_ROOT, notice_id)
     os.makedirs(base_dir, exist_ok=True)
@@ -178,7 +176,7 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
     _write_json(metadata_path, {
         'opportunity_id': notice_id,
         'package_type': package_meta['package_type'],
-        'classification': as_mapping_dict(classification),
+        'classification': to_serializable(classification),
         'requirements': requirements or {},
         'compliance_row_count': len(compliance_rows),
         'written_files': written_files,
