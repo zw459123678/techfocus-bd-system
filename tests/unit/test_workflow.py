@@ -16,7 +16,7 @@ def test_submission_package_result_as_dict_round_trip():
         checklist_path='check.json',
         manifest_path='manifest.json',
         compliance_matrix_path='matrix.xlsx',
-    ).as_dict()
+    )
 
     assert payload['package_type'] == 'fast_bid'
     assert payload['compliance_matrix_path'] == 'matrix.xlsx'

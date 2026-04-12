@@ -1,5 +1,6 @@
 from typing import Dict
 
+from app.common.types import as_mapping_dict
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
 
 
@@ -19,4 +20,4 @@ def build_opportunity_snapshot(record: Dict, rule_eval: Dict, desc: str, poc_nam
         contract_type,
         place_of_performance,
     )
-    return build_snapshot_from_model(opportunity).as_dict()
+    return as_mapping_dict(build_snapshot_from_model(opportunity))

@@ -223,7 +223,7 @@ def build_opportunity_model(
 
 
 def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[str, Any]) -> CanonicalOpportunityResult:
-    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    opportunity_payload = as_mapping_dict(_coerce_canonical_opportunity(opportunity))
     prior_requirements = opportunity_payload.get('parsed_requirements', {}) or {}
     opportunity_payload['parsed_requirements'] = OpportunityRequirementsResult(
         capability_keywords=requirements.get('capability_keywords', []),
@@ -241,7 +241,7 @@ def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[st
 
 
 def update_model_attachments(opportunity: Dict[str, Any], attachments: List[Dict[str, Any]]) -> CanonicalOpportunityResult:
-    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    opportunity_payload = as_mapping_dict(_coerce_canonical_opportunity(opportunity))
     return _coerce_canonical_opportunity({
         **opportunity_payload,
         'attachments': attachments or [],
@@ -249,7 +249,7 @@ def update_model_attachments(opportunity: Dict[str, Any], attachments: List[Dict
 
 
 def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> CanonicalOpportunityResult:
-    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    opportunity_payload = as_mapping_dict(_coerce_canonical_opportunity(opportunity))
     return _coerce_canonical_opportunity({
         **opportunity_payload,
         'scoring': OpportunityScoringSummaryResult(
@@ -268,7 +268,7 @@ def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> 
 
 
 def update_model_classification(opportunity: Dict[str, Any], classification: Dict[str, Any]) -> CanonicalOpportunityResult:
-    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    opportunity_payload = as_mapping_dict(_coerce_canonical_opportunity(opportunity))
     classification = coerce_classification_result(classification)
     return _coerce_canonical_opportunity({
         **opportunity_payload,
@@ -282,7 +282,7 @@ def update_model_classification(opportunity: Dict[str, Any], classification: Dic
 
 
 def update_model_workflow(opportunity: Dict[str, Any], workflow_state: Dict[str, Any]) -> CanonicalOpportunityResult:
-    opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
+    opportunity_payload = as_mapping_dict(_coerce_canonical_opportunity(opportunity))
     workflow_state = coerce_workflow_state_result(workflow_state)
     current_workflow = opportunity_payload.get('workflow', {}) or {}
     return _coerce_canonical_opportunity({
