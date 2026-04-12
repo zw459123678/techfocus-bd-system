@@ -1,0 +1,187 @@
+from dataclasses import dataclass
+from typing import Dict
+
+import fitz
+import traceback
+
+from app.db.connection import get_db_conn
+from app.integrations.sam_fetcher import fetch_opportunity_details
+from app.opportunity.opportunity_context import build_processing_context
+from app.opportunity.opportunity_model import (
+    update_model_attachments,
+    update_model_classification,
+    update_model_requirements,
+)
+from app.opportunity.opportunity_persistence import persist_opportunity
+from app.pipeline.attachment_fetching import fetch_attachment_text, move_downloaded_files
+from app.pipeline.package_generation import (
+    build_target_dir,
+    generate_docs_and_package,
+    generate_requirements,
+    write_opportunity_description,
+)
+from app.pipeline.opportunity_processing_steps import (
+    build_score_context,
+    finalize_scored_opportunity,
+    load_existing_state,
+)
+from app.pipeline.pipeline_postprocess import persist_scored_opportunity, score_and_classify_opportunity
+from app.pipeline.pipeline_text import (
+    clean_html_text,
+    compute_content_hash,
+    extract_contact,
+    extract_contact_address,
+    extract_contact_details,
+    first_nonempty,
+    normalize_date,
+    normalize_win_probability_value,
+)
+from app.rules.classification_policy import classify_with_policy
+from app.rules.hard_rule_engine import evaluate_hard_rules
+from app.rules.rule_engine import classify_opportunity, evaluate_record, load_rules
+from app.rules.rule_filter_handler import handle_rule_filtered
+from app.scoring.ai_scoring import score_opportunity
+from app.scoring.win_probability import compute_win_probability
+from app.opportunity.opportunity_scoring import score_opportunity_dimensions
+from app.workflow.workflow_persistence import persist_rule_filtered_result
+
+
+@dataclass(frozen=True)
+class ProcessingRuntime:
+    run_id: str
+    repo_root: str
+    downloads_dir: str
+    run_downloads_dir: str
+    run_stats: Dict[str, int]
+    headers: Dict[str, str]
+
+
+def extract_pdf_text(filepath):
+    try:
+        doc = fitz.open(filepath)
+        text = ""
+        for i in range(min(25, doc.page_count)):
+            text += doc.load_page(i).get_text() + "\n"
+        doc.close()
+        return text
+    except Exception:
+        return ""
+
+
+def process_single_opportunity(r, runtime: ProcessingRuntime):
+    title = r.get("title") or r.get("solicitationNumber") or r.get("_id") or "unknown opportunity"
+    try:
+        if not r.get("_detail_record"):
+            detail_record = fetch_opportunity_details(runtime.headers, r.get("_id"))
+            if detail_record:
+                r["_detail_record"] = detail_record
+
+        context = build_processing_context(
+            r,
+            clean_html_text,
+            extract_contact,
+            extract_contact_details,
+            extract_contact_address,
+            first_nonempty,
+            normalize_date,
+            evaluate_record,
+        )
+        title = context["title"]
+        opp_id = context["opp_id"]
+        notice_id = context["notice_id"]
+        rule_eval = context["rule_eval"]
+        desc = context["desc"]
+        opportunity = context["opportunity"]
+        snapshot = context["snapshot"]
+        deadline = context["deadline"]
+        updated_date = context["updated_date"]
+
+        conn = get_db_conn(retries=6, retry_delay_seconds=5)
+        cur = conn.cursor()
+
+        existing_state = load_existing_state(cur, notice_id)
+
+        print(f"Processing: {title}")
+
+        initial_classification = classify_opportunity(rule_eval)
+        opportunity = update_model_classification(opportunity, initial_classification)
+        persist_opportunity(cur, snapshot, initial_classification, runtime.run_id)
+        conn.commit()
+
+        if not rule_eval.get("passes"):
+            result = handle_rule_filtered(
+                cur,
+                context,
+                r,
+                runtime.run_id,
+                runtime.run_stats,
+                compute_content_hash,
+                persist_rule_filtered_result,
+            )
+            conn.commit()
+            cur.close()
+            conn.close()
+            return result
+
+        pdf_text, downloaded_files, attachments = fetch_attachment_text(
+            opp_id,
+            runtime.headers,
+            runtime.downloads_dir,
+            extract_pdf_text,
+        )
+        opportunity = update_model_attachments(opportunity, attachments)
+
+        requirements = generate_requirements(title, desc, pdf_text)
+        opportunity = update_model_requirements(opportunity, requirements)
+
+        hard_eval = evaluate_hard_rules(r, rule_eval, requirements)
+        score_context = build_score_context(rule_eval, hard_eval, requirements)
+        score = score_opportunity(title, desc, pdf_text, score_context)
+
+        result = None
+        if score:
+            context["requirements"] = requirements
+            scored = score_and_classify_opportunity(
+                r,
+                rule_eval,
+                hard_eval,
+                score,
+                requirements,
+                opportunity,
+                notice_id,
+                classify_with_policy,
+                score_opportunity_dimensions,
+                compute_win_probability,
+                load_rules,
+                normalize_win_probability_value,
+            )
+            opportunity = scored["opportunity"]
+            recommendation = scored["recommendation"]
+            classification = scored["classification"]
+
+            persist_scored_opportunity(cur, notice_id, rule_eval, scored)
+            conn.commit()
+            print(f"Finished: {title} -> {recommendation}")
+
+            result = finalize_scored_opportunity(
+                cur=cur,
+                context=context,
+                record=r,
+                scored=scored,
+                runtime=runtime,
+                downloaded_files=downloaded_files,
+                existing_state=existing_state,
+                generate_docs_and_package=generate_docs_and_package,
+                write_opportunity_description=write_opportunity_description,
+                build_target_dir=build_target_dir,
+                move_downloaded_files=move_downloaded_files,
+                compute_content_hash=compute_content_hash,
+            )
+
+        cur.close()
+        conn.close()
+        return result
+    except Exception as e:
+        print(f"Error processing {title}: {e}")
+        traceback.print_exc()
+        return None
