@@ -154,7 +154,8 @@ Historical repair jobs.
 - GO-type reclassification
 
 ### `scripts/docx/`
-DOCX reconstruction/render utilities.
+Standalone DOCX reconstruction/render utilities.
+These are not the primary maintained proposal pipeline.
 
 ### `scripts/email/`
 Manual email/document send helpers.
@@ -171,8 +172,28 @@ scripts/pipeline/run_daily_capture.py
   -> app.pipeline.opportunity_processor.process_single_opportunity()
   -> app.rules.rule_engine / app.opportunity.*
   -> app.proposals.* + app.workflow.workflow
-  -> app.google_sheets_sync
-  -> app.reporting / app.emailing
+  -> app.integrations.google_sheets_sync
+  -> app.reporting / app.integrations.emailing
+```
+
+### Session writeback proposal flow
+```text
+scripts/analysis/create_session_writeback_template.py
+  -> app.proposals.session_writeback_flow.create_writeback_template_from_opportunity_json()
+  -> app.proposals.doc_generation.build_session_writeback_seed()
+  -> app.proposals.session_writeback.write_session_writeback_template()
+
+scripts/analysis/finalize_session_writeback.py
+  -> app.proposals.session_writeback_flow.finalize_from_writeback()
+  -> app.pipeline.package_generation.generate_docs_and_package()
+  -> app.workflow.workflow + app.proposals.proposal_docx
+```
+
+### Standalone JSON-to-DOCX utility
+```text
+scripts/docx/docx_render_from_json.py
+  -> direct JSON-to-DOCX rendering only
+  -> not used by the maintained daily pipeline
 ```
 
 ### Google Sheets sync
@@ -193,6 +214,7 @@ scripts/analysis/validate_docx_stages.py
 ## Practical navigation tips
 
 - If you are debugging opportunity evaluation, start at `app/pipeline/pipeline.py` and `app/rules/rule_engine.py`.
-- If you are debugging package output, start at `app/pipeline/pipeline_helpers.py`, `app/workflow/workflow.py`, and `app/proposals/proposal_docx.py`.
-- If you are debugging Sheets export, start at `app/google_sheets_sync.py`.
+- If you are debugging package output, start at `app/pipeline/package_generation.py`, `app/workflow/workflow.py`, and `app/proposals/proposal_docx.py`.
+- If you are debugging session-writeback proposal generation, start at `app/proposals/session_writeback_flow.py` and `app/proposals/session_writeback.py`.
+- If you are debugging Sheets export, start at `app/integrations/google_sheets_sync.py`.
 - If you are debugging script behavior, prefer the categorized implementation under `scripts/<category>/`; only a small curated wrapper set remains at `scripts/` root.

@@ -10,7 +10,7 @@ This directory contains operator-facing and maintenance scripts.
 - analysis / investigation: `scripts/analysis/` (`debug_score_sample_opportunity.py`, `inspect_pdf.py`, `inspect_recent_opportunities.py`)
 - knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)
 - backfills / historical repair: `scripts/backfill/` (`backfill_naics.py`, `backfill_contacts.py`, `reclassify_go_types.py`)
-- docx utilities: `scripts/docx/` (`docx_render_from_json.py`)
+- docx utilities: `scripts/docx/` (`docx_render_from_json.py`, standalone/manual renderer, not the main pipeline path)
 - email helpers: `scripts/email/` (`send_custom_docx_email.py`, `send_updated_daily_reports.py`)
 - external integrations: `scripts/integrations/` (`sync_google_sheet.py`)
 
@@ -21,6 +21,7 @@ All utilities should be invoked from their categorized module paths under `scrip
 - Want the daily ingestion/report flow? Start in `scripts/pipeline/` and `app/pipeline/`.
 - Want scoring / hard-filter logic? Start in `app/rules/` and `app/opportunity/`.
 - Want package assembly / submission artifacts? Start in `app/workflow/` and `app/proposals/` (including `app/proposals/generators/`).
+- Want the maintained proposal-generation flow? Start in `app/proposals/doc_generation.py`, `app/pipeline/package_generation.py`, and `app/proposals/proposal_docx.py`.
 - Want historical repair jobs? Start in `scripts/backfill/`.
 - Want external exports or syncs? Start in `scripts/integrations/` and `app/integrations/google_sheets_sync.py`.
 

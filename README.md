@@ -136,6 +136,11 @@ Recommended workflow:
 - Use `./venv/bin/python -m scripts.admin.check_config` before live runs to validate provider and integration settings.
 - Shared DB access now lives under `app/db/connection.py` so reporting/integrations do not depend on pipeline internals.
 - Proposal/doc input normalization is centralized in `app/proposals/proposal_input.py` and reused by both the main pipeline and session writeback.
+- Proposal generation has two distinct paths:
+  - Maintained path: `app/proposals/doc_generation.py` + `app/pipeline/package_generation.py` + `app/proposals/proposal_docx.py`
+  - Standalone utility: `scripts/docx/docx_render_from_json.py` for manual JSON-to-DOCX reconstruction only
+- The maintained proposal flow is not a single fixed DOCX-template render. It generates/merges named draft docs first, assembles a submission package, then renders the final proposal DOCX from the package type and section manifest.
+- `DOC_GEN_MODE=session_writeback` is the JSON-driven sidecar mode used by the maintained flow. In that mode, a writeback JSON file supplies the draft docs that later become package artifacts and proposal DOCX output.
 - See `docs/REPO_MAP.md` for the current repository map and main call chains.
 - See `scripts/README.md` for script categories and `knowledge_base/README.md` for knowledge-directory conventions.
 - See `docs/RUNBOOK.md` for first-run setup, runtime cleanup, and common operator recovery steps.
