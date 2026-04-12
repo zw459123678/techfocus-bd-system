@@ -13,7 +13,7 @@ def score_and_classify_opportunity(r, rule_eval, hard_eval, score, requirements,
     classification = classify_with_policy(rule_eval, hard_eval, score, recommendation)
     opportunity = update_model_classification(opportunity, classification)
     win_probability_value = score.get('win_probability_value') or normalize_win_probability_value(score.get('win_probability', ''))
-    rule_reason = '; '.join(rule_eval.get('reasons', []))
+    rule_reason = '; '.join(rule_eval.reasons)
     ai_reason = score.get('reason', '')
     combined_reason = f"Rules: {rule_reason}\nAI: {ai_reason}" if rule_reason else ai_reason
     suggested_next_step = score.get('suggested_next_step', '')
@@ -34,10 +34,10 @@ def persist_scored_opportunity(cur, notice_id, rule_eval, scored):
         cur,
         notice_id,
         rule_eval,
-        as_mapping_dict(scored['classification']),
-        scored['recommendation'],
-        scored['score'],
-        scored['combined_reason'],
-        scored['suggested_next_step'],
-        scored['win_probability_value'],
+        as_mapping_dict(scored.classification),
+        scored.recommendation,
+        scored.score,
+        scored.combined_reason,
+        scored.suggested_next_step,
+        scored.win_probability_value,
     )

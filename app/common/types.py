@@ -37,6 +37,89 @@ def as_mapping_dict(value: Any) -> Any:
     return value
 
 
+def coerce_classification_result(value: Any) -> "ClassificationResult":
+    if isinstance(value, ClassificationResult):
+        return value
+    payload = as_mapping_dict(value) or {}
+    return ClassificationResult(
+        go_type=str(payload.get('go_type', '') or ''),
+        tier=str(payload.get('tier', '') or ''),
+        effort_level=str(payload.get('effort_level', '') or ''),
+        workflow_status=str(payload.get('workflow_status', '') or ''),
+        classification_basis=dict(payload.get('classification_basis', {}) or {}),
+    )
+
+
+def coerce_workflow_state_result(value: Any) -> "WorkflowStateResult":
+    if isinstance(value, WorkflowStateResult):
+        return value
+    payload = as_mapping_dict(value) or {}
+    return WorkflowStateResult(
+        proposal_status=str(payload.get('proposal_status', '') or ''),
+        submission_mode=payload.get('submission_mode'),
+        submission_status=str(payload.get('submission_status', '') or ''),
+        workflow_status=str(payload.get('workflow_status', '') or ''),
+    )
+
+
+def coerce_rule_evaluation_result(value: Any) -> "RuleEvaluationResult":
+    if isinstance(value, RuleEvaluationResult):
+        return value
+    payload = as_mapping_dict(value) or {}
+    return RuleEvaluationResult(
+        passes=bool(payload.get('passes')),
+        rule_score=int(payload.get('rule_score', 0) or 0),
+        score_breakdown=dict(payload.get('score_breakdown', {}) or {}),
+        naics_code=payload.get('naics_code'),
+        set_aside=payload.get('set_aside'),
+        agency=str(payload.get('agency', '') or ''),
+        naics_match=bool(payload.get('naics_match')),
+        preferred_set_aside=bool(payload.get('preferred_set_aside')),
+        preferred_agency=bool(payload.get('preferred_agency')),
+        matched_keywords=list(payload.get('matched_keywords', []) or []),
+        excluded_keywords=list(payload.get('excluded_keywords', []) or []),
+        reasons=list(payload.get('reasons', []) or []),
+        watch_reasons=list(payload.get('watch_reasons', []) or []),
+        rule_disposition=str(payload.get('rule_disposition', '') or ''),
+        notice_type=str(payload.get('notice_type', '') or ''),
+        deadline_date=payload.get('deadline_date'),
+        is_past_due=bool(payload.get('is_past_due')),
+        high_fit_capture_signal=bool(payload.get('high_fit_capture_signal')),
+    )
+
+
+def coerce_hard_rule_evaluation_result(value: Any) -> "HardRuleEvaluationResult":
+    if isinstance(value, HardRuleEvaluationResult):
+        return value
+    payload = as_mapping_dict(value) or {}
+    return HardRuleEvaluationResult(
+        hard_disposition=str(payload.get('hard_disposition', '') or ''),
+        hard_reasons=list(payload.get('hard_reasons', []) or []),
+        watch_reasons=list(payload.get('watch_reasons', []) or []),
+        hard_flags=dict(payload.get('hard_flags', {}) or {}),
+    )
+
+
+def coerce_submission_package_result(value: Any) -> "SubmissionPackageResult":
+    if isinstance(value, SubmissionPackageResult):
+        return value
+    payload = as_mapping_dict(value) or {}
+    return SubmissionPackageResult(
+        base_dir=str(payload.get('base_dir', '') or ''),
+        package_type=str(payload.get('package_type', '') or ''),
+        review_policy=dict(payload.get('review_policy', {}) or {}),
+        email_subject=str(payload.get('email_subject', '') or ''),
+        email_body=str(payload.get('email_body', '') or ''),
+        validation=dict(payload.get('validation', {}) or {}),
+        written_files=list(payload.get('written_files', []) or []),
+        metadata_path=str(payload.get('metadata_path', '') or ''),
+        checklist_path=str(payload.get('checklist_path', '') or ''),
+        manifest_path=str(payload.get('manifest_path', '') or ''),
+        compliance_matrix_path=str(payload.get('compliance_matrix_path', '') or ''),
+        proposal_docx_path=payload.get('proposal_docx_path'),
+    )
+
+
 @dataclass(frozen=True)
 class ScoredOpportunity(MappingBackedResult):
     score: Dict[str, Any]

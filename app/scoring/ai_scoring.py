@@ -12,7 +12,7 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
-from app.common.types import AIScoreResult, as_mapping_dict
+from app.common.types import AIScoreResult, as_mapping_dict, coerce_hard_rule_evaluation_result, coerce_rule_evaluation_result
 from app.integrations.ai_client import generate_json
 
 
@@ -134,15 +134,17 @@ def _normalize_response(payload):
 
 
 def _fallback_score(title, description, pdf_text, rule_context=None):
-    rule_context = rule_context or {}
+    raw_rule_context = as_mapping_dict(rule_context) or {}
+    rule_context = coerce_rule_evaluation_result(raw_rule_context)
+    hard_context = coerce_hard_rule_evaluation_result(raw_rule_context)
     title_text = (title or '').lower()
     description_text = (description or '').lower()
     pdf_text_lower = (pdf_text or '').lower()
     text = ' '.join([title_text, description_text, pdf_text_lower]).lower()
-    matched_keywords = rule_context.get('matched_keywords', []) or []
-    notice_type = str(rule_context.get('notice_type', '') or '').lower()
-    past_due = bool(rule_context.get('is_past_due'))
-    hard_disposition = str(rule_context.get('hard_disposition', '') or '').upper().strip()
+    matched_keywords = rule_context.matched_keywords or []
+    notice_type = str(rule_context.notice_type or '').lower()
+    past_due = rule_context.is_past_due
+    hard_disposition = str(hard_context.hard_disposition or '').upper().strip()
 
     has_high_fit = any(term in text for term in HIGH_FIT_TERMS)
     has_high_fit_title = any(term in title_text for term in HIGH_FIT_TERMS)

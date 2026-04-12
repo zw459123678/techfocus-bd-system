@@ -3,7 +3,11 @@ import os
 import shutil
 from typing import Callable, Dict, List
 
-from app.common.types import SubmissionPackageResult
+from app.common.types import (
+    SubmissionPackageResult,
+    coerce_classification_result,
+    coerce_submission_package_result,
+)
 from app.proposals.doc_generation import generate_go_docs as default_generate_go_docs, write_generated_docs as default_write_generated_docs
 from app.proposals.proposal_cleanup import clean_generated_docs
 from app.proposals.proposal_docx import build_proposal_docx
@@ -42,33 +46,34 @@ def _build_submission_opportunity(notice_id: str, opportunity_payload: Dict, def
 
 
 def _attach_proposal_docx(submission_package: SubmissionPackageResult, proposal_docx_path: str) -> SubmissionPackageResult:
+    submission_package = coerce_submission_package_result(submission_package)
     if not (proposal_docx_path and os.path.exists(proposal_docx_path)):
         return submission_package
 
-    package_docx_path = os.path.join(submission_package['base_dir'], os.path.basename(proposal_docx_path))
+    package_docx_path = os.path.join(submission_package.base_dir, os.path.basename(proposal_docx_path))
     shutil.copy2(proposal_docx_path, package_docx_path)
-    written_files = list(submission_package['written_files']) + [package_docx_path]
+    written_files = list(submission_package.written_files) + [package_docx_path]
     updated_submission_package = submission_package.with_updates(
         written_files=written_files,
         proposal_docx_path=package_docx_path,
     )
 
-    metadata_path = updated_submission_package.get('metadata_path')
+    metadata_path = updated_submission_package.metadata_path
     if metadata_path and os.path.exists(metadata_path):
         with open(metadata_path, 'r', encoding='utf-8') as f:
             metadata = json.load(f)
-        metadata['written_files'] = updated_submission_package['written_files']
+        metadata['written_files'] = updated_submission_package.written_files
         metadata['final_proposal_docx'] = package_docx_path
         with open(metadata_path, 'w', encoding='utf-8') as f:
             json.dump(metadata, f, ensure_ascii=False, indent=2)
 
-    manifest_path = updated_submission_package.get('manifest_path')
+    manifest_path = updated_submission_package.manifest_path
     if manifest_path and os.path.exists(manifest_path):
         with open(manifest_path, 'r', encoding='utf-8') as f:
             manifest = json.load(f)
         manifest['artifacts'] = [
             {'path': path, 'filename': os.path.basename(path)}
-            for path in updated_submission_package['written_files']
+            for path in updated_submission_package.written_files
         ]
         with open(manifest_path, 'w', encoding='utf-8') as f:
             json.dump(manifest, f, ensure_ascii=False, indent=2)
@@ -98,7 +103,8 @@ def generate_docs_and_package(
     generate_go_docs_fn: Callable = default_generate_go_docs,
     write_generated_docs_fn: Callable = default_write_generated_docs,
 ):
-    notice_type = (classification.get('classification_basis') or {}).get('notice_type', '')
+    classification = coerce_classification_result(classification)
+    notice_type = (classification.classification_basis or {}).get('notice_type', '')
     opportunity_payload = build_proposal_opportunity(
         {
             'title': title,
@@ -152,7 +158,7 @@ def generate_docs_and_package(
         requirements,
     )
     proposal_docx_path = None
-    final_package_type = submission_package.get('package_type', 'full_proposal')
+    final_package_type = submission_package.package_type or 'full_proposal'
     if final_package_type != 'intel_only':
         proposal_docx_path = build_proposal_docx(
             repo_root,

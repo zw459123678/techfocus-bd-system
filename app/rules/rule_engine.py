@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from app.common.types import ClassificationResult, RuleEvaluationResult
+from app.common.types import ClassificationResult, RuleEvaluationResult, coerce_rule_evaluation_result
 from app.rules.rule_evaluation_helpers import (
     CAPTURE_LIKE_NOTICE_TYPES,
     apply_strategic_rules,
@@ -139,10 +139,11 @@ def get_core_naics() -> List[str]:
 
 def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> ClassificationResult:
     score = score or {}
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
     policy = load_rules().get('classification_policy', {})
-    notice_type = rule_eval.get('notice_type', 'other')
-    is_past_due = bool(rule_eval.get('is_past_due'))
-    rule_score = int(rule_eval.get('rule_score', 0) or 0)
+    notice_type = rule_eval.notice_type or 'other'
+    is_past_due = rule_eval.is_past_due
+    rule_score = rule_eval.rule_score
     total_score = int(score.get('total_score', 0) or 0)
     competition_risk = int(score.get('competition_risk', 0) or 0)
     timing_actionability = int(score.get('timing_actionability', 0) or 0)

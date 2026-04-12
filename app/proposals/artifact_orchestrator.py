@@ -39,22 +39,22 @@ def create_artifacts_bundle(
     existing_recommendation,
     existing_email_hash,
 ):
-    title = context['title']
-    opp_id = context['opp_id']
-    notice_id = context['notice_id']
-    agency = context['agency']
-    office = context['office']
-    rule_eval = context['rule_eval']
-    desc = context['desc']
-    deadline = context['deadline']
-    updated_date = context['updated_date']
+    title = context.title
+    opp_id = context.opp_id
+    notice_id = context.notice_id
+    agency = context.agency
+    office = context.office
+    rule_eval = context.rule_eval
+    desc = context.desc
+    deadline = context.deadline
+    updated_date = context.updated_date
 
-    recommendation = scored['recommendation']
-    classification = scored['classification']
-    score = scored['score']
-    ai_reason = scored['ai_reason']
-    suggested_next_step = scored['suggested_next_step']
-    requirements = context.get('requirements') or {}
+    recommendation = scored.recommendation
+    classification = scored.classification
+    score = scored.score
+    ai_reason = scored.ai_reason
+    suggested_next_step = scored.suggested_next_step
+    requirements = context.requirements or {}
 
     safe_title = ''.join([c for c in title if c.isalpha() or c.isdigit() or c == ' ']).rstrip()[:50]
     folder_name = f"{opp_id}_{safe_title}"
@@ -65,7 +65,7 @@ def create_artifacts_bundle(
         'description': desc,
         'updated_date': updated_date,
         'deadline': deadline,
-        'set_aside': rule_eval.get('set_aside', ''),
+        'set_aside': rule_eval.set_aside,
         'recommendation': recommendation,
         'query_bundle': r.get('_query_bundle', []),
         'query_set_aside_variant': r.get('_query_set_aside_variant', []),
@@ -76,9 +76,9 @@ def create_artifacts_bundle(
         run_id,
         title,
         opp_id,
-        rule_eval.get('naics_code', ''),
-        rule_eval.get('set_aside', ''),
-        rule_eval.get('reasons', []),
+        rule_eval.naics_code,
+        rule_eval.set_aside,
+        rule_eval.reasons,
         desc,
     )
     move_downloaded_files(downloaded_files, target_dir)
@@ -98,10 +98,10 @@ def create_artifacts_bundle(
                 notice_id,
                 title,
                 agency,
-                context.get('sub_agency') or r.get('subTier'),
+                context.sub_agency or r.get('subTier'),
                 office,
-                rule_eval.get('naics_code', ''),
-                rule_eval.get('set_aside', ''),
+                rule_eval.naics_code,
+                rule_eval.set_aside,
                 deadline,
                 f"https://sam.gov/opp/{opp_id}/view",
                 desc,
@@ -116,9 +116,9 @@ def create_artifacts_bundle(
             final_package_type = (submission_package or {}).get('package_type')
             persist_generated_docs(cur, notice_id, written_docs)
             persist_artifact_files(cur, notice_id, [
-                submission_package.get('metadata_path'),
-                submission_package.get('checklist_path'),
-                submission_package.get('manifest_path'),
+                submission_package.metadata_path,
+                submission_package.checklist_path,
+                submission_package.manifest_path,
             ])
 
             if recommendation == 'GO':
@@ -140,9 +140,9 @@ def create_artifacts_bundle(
                     send_go_package,
                     persist_run_history,
                     final_package_type,
-                    rule_eval.get('notice_type'),
+                    rule_eval.notice_type,
                     deadline,
-                    rule_eval.get('inactive_date') or context.get('inactive_date'),
+                    context.inactive_date,
                 )
         except Exception as exc:
             if not _is_fail_open_artifact_error(exc):

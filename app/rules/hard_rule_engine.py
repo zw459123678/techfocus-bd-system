@@ -1,7 +1,7 @@
 import re
 from typing import Any, Dict, List, Optional
 
-from app.common.types import HardRuleEvaluationResult
+from app.common.types import HardRuleEvaluationResult, coerce_rule_evaluation_result
 
 CAPTURE_NOTICE_TYPES = {
     'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'
@@ -161,10 +161,11 @@ def _extract_onsite_percent(text: str) -> int:
 
 def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requirements: Optional[Dict[str, Any]] = None) -> HardRuleEvaluationResult:
     requirements = requirements or {}
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
     text = _text(record)
     req_text = _first_requirement_lines(requirements)
     combined_text = ' '.join([text, req_text]).strip()
-    notice_type = rule_eval.get('notice_type', 'other')
+    notice_type = rule_eval.notice_type or 'other'
     reasons: List[str] = []
     watch_reasons: List[str] = []
     flags: Dict[str, Any] = {
@@ -177,7 +178,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requi
         'notice_stage_flags': [],
     }
 
-    if rule_eval.get('is_past_due'):
+    if rule_eval.is_past_due:
         flags['deadline_passed'] = True
         if notice_type in EARLY_SIGNAL_NOTICE_TYPES:
             flags['notice_stage_flags'].append('past_due_early_signal')

@@ -89,15 +89,15 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
             normalize_date,
             evaluate_record,
         )
-        title = context["title"]
-        opp_id = context["opp_id"]
-        notice_id = context["notice_id"]
-        rule_eval = context["rule_eval"]
-        desc = context["desc"]
-        opportunity = context["opportunity"]
-        snapshot = context["snapshot"]
-        deadline = context["deadline"]
-        updated_date = context["updated_date"]
+        title = context.title
+        opp_id = context.opp_id
+        notice_id = context.notice_id
+        rule_eval = context.rule_eval
+        desc = context.desc
+        opportunity = context.opportunity
+        snapshot = context.snapshot
+        deadline = context.deadline
+        updated_date = context.updated_date
 
         conn = get_db_conn(retries=6, retry_delay_seconds=5)
         cur = conn.cursor()
@@ -111,7 +111,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
         persist_opportunity(cur, snapshot, initial_classification, runtime.run_id)
         conn.commit()
 
-        if not rule_eval.get("passes"):
+        if not rule_eval.passes:
             result = handle_rule_filtered(
                 cur,
                 context,
@@ -156,9 +156,9 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 load_rules,
                 normalize_win_probability_value,
             )
-            opportunity = scored["opportunity"]
-            recommendation = scored["recommendation"]
-            classification = scored["classification"]
+            opportunity = scored.opportunity
+            recommendation = scored.recommendation
+            classification = scored.classification
 
             persist_scored_opportunity(cur, notice_id, rule_eval, scored)
             conn.commit()

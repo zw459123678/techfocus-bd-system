@@ -1,7 +1,10 @@
 from typing import Dict, List
 
+from app.common.types import coerce_classification_result
+
 
 def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classification: Dict) -> List[Dict]:
+    classification = coerce_classification_result(classification)
     rows = []
     requirement_lines = requirements.get('requirement_lines', [])
     for idx, line in enumerate(requirement_lines[:20], 1):
@@ -26,7 +29,7 @@ def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classifica
             'response_status': 'covered' if docs.get(response_location) else 'pending',
             'response_location': response_location,
             'confidence': requirements.get('requirement_parse_confidence', 0.0),
-            'go_type': classification.get('go_type', ''),
+            'go_type': classification.go_type,
         })
 
     if not rows:
@@ -38,6 +41,6 @@ def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classifica
             'response_status': 'pending',
             'response_location': 'manual_review',
             'confidence': requirements.get('requirement_parse_confidence', 0.0),
-            'go_type': classification.get('go_type', ''),
+            'go_type': classification.go_type,
         })
     return rows

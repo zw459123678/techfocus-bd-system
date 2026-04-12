@@ -1,15 +1,18 @@
 from typing import Dict, Tuple
 
+from app.common.types import coerce_rule_evaluation_result
+
 
 def determine_go_type(policy: Dict, rule_eval: Dict, recommendation: str, total_score: int, timing_actionability: int) -> str:
-    notice_type = rule_eval.get('notice_type', 'other')
-    is_past_due = bool(rule_eval.get('is_past_due'))
-    disposition = rule_eval.get('rule_disposition', 'reject')
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
+    notice_type = rule_eval.notice_type or 'other'
+    is_past_due = rule_eval.is_past_due
+    disposition = rule_eval.rule_disposition or 'reject'
     recommendation = (recommendation or '').upper().strip()
 
     if disposition == 'watch':
         return 'WATCH'
-    if not rule_eval.get('passes') and not is_past_due:
+    if not rule_eval.passes and not is_past_due:
         return 'NO_GO'
     if is_past_due:
         if notice_type == 'sources_sought' and total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)):

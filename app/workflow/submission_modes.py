@@ -1,5 +1,7 @@
 from typing import Dict
 
+from app.common.types import coerce_classification_result
+
 
 VALID_SUBMISSION_MODES = {
     'DRAFT_ONLY',
@@ -13,9 +15,10 @@ VALID_SUBMISSION_MODES = {
 
 def determine_submission_mode(classification: Dict, validation: Dict = None, recommendation: str = '') -> str:
     validation = validation or {}
-    go_type = classification.get('go_type', '')
-    tier = classification.get('tier', '')
-    effort_level = classification.get('effort_level', '')
+    classification = coerce_classification_result(classification)
+    go_type = classification.go_type
+    tier = classification.tier
+    effort_level = classification.effort_level
     rec = (recommendation or '').upper().strip()
 
     if go_type == 'GO_INTEL':

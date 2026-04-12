@@ -1,18 +1,25 @@
 from typing import Dict, Optional
 
-from app.common.types import WorkflowStateResult, as_mapping_dict
+from app.common.types import (
+    WorkflowStateResult,
+    coerce_classification_result,
+    coerce_submission_package_result,
+    coerce_workflow_state_result,
+)
 from app.workflow.state_machine import can_transition
 from app.workflow.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
 
 
 def derive_workflow_state(classification: Dict, submission_package: Optional[Dict], recommendation: str) -> WorkflowStateResult:
+    classification = coerce_classification_result(classification)
+    submission_package = coerce_submission_package_result(submission_package) if submission_package else None
     proposal_status = 'not_started'
     if recommendation in {'GO', 'WATCH'}:
         proposal_status = 'draft_generated'
-        if submission_package and submission_package.get('validation', {}).get('ok'):
+        if submission_package and submission_package.validation.get('ok'):
             proposal_status = 'package_ready'
 
-    validation = submission_package.get('validation') if submission_package else None
+    validation = submission_package.validation if submission_package else None
     submission_mode = determine_submission_mode(classification, validation, recommendation)
     submission_status = mode_to_submission_status(submission_mode)
     workflow_status = mode_to_workflow_status(submission_mode, 'UNDER_REVIEW')
@@ -26,8 +33,9 @@ def derive_workflow_state(classification: Dict, submission_package: Optional[Dic
 
 
 def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str, classification: Dict, derived_state: Dict, existing_workflow_status: Optional[str]):
-    derived_state = as_mapping_dict(derived_state) or {}
-    workflow_status = derived_state.get('workflow_status', 'UNDER_REVIEW')
+    classification = coerce_classification_result(classification)
+    derived_state = coerce_workflow_state_result(derived_state)
+    workflow_status = derived_state.workflow_status or 'UNDER_REVIEW'
     if not can_transition(existing_workflow_status, workflow_status):
         workflow_status = existing_workflow_status or workflow_status
 
@@ -63,12 +71,12 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
             content_hash,
             recommendation,
             run_id,
-            classification.get('go_type', 'WATCH'),
-            classification.get('tier', 'OPPORTUNITY'),
-            classification.get('effort_level', 'low'),
+            classification.go_type or 'WATCH',
+            classification.tier or 'OPPORTUNITY',
+            classification.effort_level or 'low',
             workflow_status,
-            derived_state.get('proposal_status', 'not_started'),
-            derived_state.get('submission_status', 'not_submitted'),
+            derived_state.proposal_status or 'not_started',
+            derived_state.submission_status or 'not_submitted',
             recommendation,
             is_go_change,
             notice_id,

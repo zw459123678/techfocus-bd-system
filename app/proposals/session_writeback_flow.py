@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from typing import Dict, Tuple
 
+from app.common.types import coerce_classification_result, coerce_submission_package_result
 from app.proposals.doc_generation import build_session_writeback_seed
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 from app.proposals.proposal_input import build_proposal_opportunity_from_exported_json, build_proposal_score_payload
@@ -52,7 +53,7 @@ def validate_writeback_payload(payload: Dict) -> Dict:
 
 def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: str = None) -> Dict:
     opportunity = json.loads(Path(opportunity_path).read_text(encoding='utf-8'))
-    classification = opportunity.get('classification', {}) or {}
+    classification = coerce_classification_result(opportunity.get('classification', {}) or {})
     requirements = opportunity.get('parsed_requirements', {}) or {}
     scoring = opportunity.get('scoring', {}) or {}
     notice_id = opportunity.get('solicitation_number') or opportunity.get('source_record_id') or 'unknown_notice'
@@ -60,13 +61,13 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
     final_target_dir = target_dir or str(Path(opportunity_path).resolve().parent)
 
     package_type_hint = 'archive_only'
-    if classification.get('go_type') == 'GO_CAPTURE':
+    if classification.go_type == 'GO_CAPTURE':
         package_type_hint = 'capture_response'
-    elif classification.get('go_type') == 'GO_BID':
-        package_type_hint = 'full_proposal' if classification.get('tier') == 'MUST_BID' else 'fast_bid'
-    elif classification.get('go_type') == 'WATCH':
+    elif classification.go_type == 'GO_BID':
+        package_type_hint = 'full_proposal' if classification.tier == 'MUST_BID' else 'fast_bid'
+    elif classification.go_type == 'WATCH':
         package_type_hint = 'opportunity_light'
-    elif classification.get('go_type') == 'GO_INTEL':
+    elif classification.go_type == 'GO_INTEL':
         package_type_hint = 'intel_only'
 
     session_docs = load_session_writeback_docs(notice_id, package_type_hint)
@@ -78,7 +79,7 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
     if not validation['ok']:
         raise ValueError('; '.join(validation['errors']))
 
-    recommendation = 'GO' if classification.get('go_type') in {'GO_BID', 'GO_CAPTURE'} else 'WATCH'
+    recommendation = 'GO' if classification.go_type in {'GO_BID', 'GO_CAPTURE'} else 'WATCH'
     docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
         repo_root=repo_root,
         target_dir=final_target_dir,
@@ -104,6 +105,7 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
         requirements=requirements,
         folder_name=folder_name,
     )
+    submission_package = coerce_submission_package_result(submission_package)
     return {
         'notice_id': notice_id,
         'docs': docs,

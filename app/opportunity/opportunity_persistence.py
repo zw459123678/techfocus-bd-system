@@ -1,8 +1,11 @@
 import json
 from typing import Dict
 
+from app.common.types import coerce_classification_result
+
 
 def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_id: str):
+    initial_classification = coerce_classification_result(initial_classification)
     canonical = snapshot.get('canonical', {})
     cur.execute(
         '''
@@ -94,10 +97,10 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Dict, run_i
             canonical.get('workflow', {}).get('assigned_to'),
             snapshot['url'],
             snapshot['status'],
-            initial_classification.get('go_type', 'WATCH'),
-            initial_classification.get('tier', 'OPPORTUNITY'),
-            initial_classification.get('effort_level', 'low'),
-            initial_classification.get('workflow_status', 'DISCOVERED'),
+            initial_classification.go_type or 'WATCH',
+            initial_classification.tier or 'OPPORTUNITY',
+            initial_classification.effort_level or 'low',
+            initial_classification.workflow_status or 'DISCOVERED',
             canonical.get('workflow', {}).get('proposal_status', 'not_started'),
             canonical.get('workflow', {}).get('submission_status', 'not_submitted'),
             run_id,

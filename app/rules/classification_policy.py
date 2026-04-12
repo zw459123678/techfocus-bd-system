@@ -1,7 +1,12 @@
 from typing import Dict
 
+from app.common.types import (
+    ClassificationResult,
+    as_mapping_dict,
+    coerce_hard_rule_evaluation_result,
+    coerce_rule_evaluation_result,
+)
 from app.rules.rule_engine import load_rules
-from app.common.types import ClassificationResult
 
 
 HIGH_FIT_CAPTURE_KEYWORDS = {
@@ -26,16 +31,19 @@ CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industr
 
 
 def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recommendation: str) -> Dict:
+    raw_rule_eval = as_mapping_dict(rule_eval) or {}
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
+    hard_eval = coerce_hard_rule_evaluation_result(hard_eval)
     policy = load_rules().get('classification_policy', {})
-    notice_type = rule_eval.get('notice_type', 'other')
+    notice_type = rule_eval.notice_type or 'other'
     total_score = int(score.get('total_score', 0) or 0)
     win_probability_value = float(score.get('win_probability_value', 0) or 0)
-    hard_disposition = hard_eval.get('hard_disposition', 'PASS')
+    hard_disposition = hard_eval.hard_disposition or 'PASS'
     recommendation = (ai_recommendation or '').upper().strip()
     timing_actionability = int(score.get('timing_actionability', 0) or 0)
     text_blob = ' '.join([
-        str(rule_eval.get('title', '') or ''),
-        str(rule_eval.get('description', '') or ''),
+        str(raw_rule_eval.get('title', '') or ''),
+        str(raw_rule_eval.get('description', '') or ''),
         str(score.get('reason', '') or ''),
     ]).lower()
     high_fit_capture_signal = any(keyword in text_blob for keyword in HIGH_FIT_CAPTURE_KEYWORDS)
@@ -61,7 +69,7 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
         go_type = 'GO_CAPTURE'
     elif win_probability_value < float(policy.get('go_capture_min_win_probability', 0.40)):
         go_type = 'WATCH' if hard_disposition != 'NO_GO' else 'NO_GO'
-    elif notice_type in ACTIVE_BID_TYPES and not rule_eval.get('is_past_due'):
+    elif notice_type in ACTIVE_BID_TYPES and not rule_eval.is_past_due:
         go_type = 'GO_BID' if recommendation == 'GO' and total_score >= int(policy.get('solicitation_go_bid_min', 69)) else 'WATCH'
     elif notice_type in CAPTURE_TYPES:
         standard_capture_go = (
@@ -73,7 +81,7 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
             go_type = 'GO_CAPTURE'
         else:
             go_type = 'WATCH'
-    elif rule_eval.get('is_past_due'):
+    elif rule_eval.is_past_due:
         go_type = 'GO_INTEL' if total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)) else 'NO_GO'
     elif recommendation == 'WATCH':
         go_type = 'WATCH'

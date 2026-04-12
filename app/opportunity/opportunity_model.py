@@ -3,13 +3,18 @@ from typing import Any, Dict, List, Tuple
 
 from app.common.types import (
     CanonicalOpportunityResult,
+    ClassificationResult,
     OpportunityClassificationStateResult,
     OpportunityContactsResult,
     OpportunityRequirementsResult,
     OpportunityScoringSummaryResult,
     OpportunitySnapshotResult,
     OpportunityWorkflowInfoResult,
+    WorkflowStateResult,
     as_mapping_dict,
+    coerce_classification_result,
+    coerce_rule_evaluation_result,
+    coerce_workflow_state_result,
 )
 from app.common.value_normalizer import normalize_scalar
 
@@ -39,9 +44,10 @@ def _as_list(value: Any) -> List[str]:
 
 
 def _normalize_status(rule_eval: Dict[str, Any]) -> Tuple[str, str]:
-    pipeline_status = 'rule_passed' if rule_eval.get('passes') else ('rule_watch' if rule_eval.get('rule_disposition') == 'watch' else 'rule_rejected')
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
+    pipeline_status = 'rule_passed' if rule_eval.passes else ('rule_watch' if rule_eval.rule_disposition == 'watch' else 'rule_rejected')
     source_status = 'active'
-    if rule_eval.get('is_past_due') and rule_eval.get('notice_type') == 'solicitation':
+    if rule_eval.is_past_due and rule_eval.notice_type == 'solicitation':
         source_status = 'closed'
     return source_status, pipeline_status
 
@@ -135,6 +141,7 @@ def build_opportunity_model(
     contact_address: str = '',
     contact_details: List[Dict[str, Any]] = None,
 ):
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
     opp_id = record.get('_id')
     solicitation_number = normalize_scalar(record.get('solicitationNumber'))
     opportunity_id = f"sam:{opp_id}"
@@ -152,11 +159,11 @@ def build_opportunity_model(
         agency=normalize_scalar(record.get('_extracted_agency') or record.get('department')),
         sub_agency=normalize_scalar(record.get('_extracted_sub_agency') or record.get('subTier')),
         office=normalize_scalar(record.get('_extracted_office') or record.get('office')),
-        notice_type=normalize_scalar(rule_eval.get('notice_type', 'other')),
+        notice_type=normalize_scalar(rule_eval.notice_type or 'other'),
         solicitation_number=solicitation_number,
-        naics=_as_list(rule_eval.get('naics_code') or record.get('naicsCode') or record.get('naics')),
+        naics=_as_list(rule_eval.naics_code or record.get('naicsCode') or record.get('naics')),
         psc=_as_list(record.get('classificationCode') or record.get('psc')),
-        set_aside=_as_list(rule_eval.get('set_aside') or record.get('typeOfSetAsideDescription') or record.get('setAside') or record.get('typeOfSetAside')),
+        set_aside=_as_list(rule_eval.set_aside or record.get('typeOfSetAsideDescription') or record.get('setAside') or record.get('typeOfSetAside')),
         place_of_performance=normalize_scalar(place_of_performance),
         posted_date=normalize_scalar(posted_date),
         updated_date=normalize_scalar(updated_date),
@@ -262,30 +269,30 @@ def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> 
 
 def update_model_classification(opportunity: Dict[str, Any], classification: Dict[str, Any]) -> CanonicalOpportunityResult:
     opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
-    classification = as_mapping_dict(classification) or {}
+    classification = coerce_classification_result(classification)
     return _coerce_canonical_opportunity({
         **opportunity_payload,
         'classification': OpportunityClassificationStateResult(
-            tier=classification.get('tier', 'OPPORTUNITY'),
-            go_type=classification.get('go_type', 'WATCH'),
-            effort_level=classification.get('effort_level', 'low'),
-            classification_basis=classification.get('classification_basis', {}),
+            tier=classification.tier or 'OPPORTUNITY',
+            go_type=classification.go_type or 'WATCH',
+            effort_level=classification.effort_level or 'low',
+            classification_basis=classification.classification_basis or {},
         ),
     })
 
 
 def update_model_workflow(opportunity: Dict[str, Any], workflow_state: Dict[str, Any]) -> CanonicalOpportunityResult:
     opportunity_payload = _coerce_canonical_opportunity(opportunity).as_dict()
-    workflow_state = as_mapping_dict(workflow_state) or {}
+    workflow_state = coerce_workflow_state_result(workflow_state)
     current_workflow = opportunity_payload.get('workflow', {}) or {}
     return _coerce_canonical_opportunity({
         **opportunity_payload,
         'workflow': OpportunityWorkflowInfoResult(
             assigned_to=current_workflow.get('assigned_to'),
-            proposal_status=workflow_state.get('proposal_status', 'not_started'),
-            submission_status=workflow_state.get('submission_status', 'not_submitted'),
-            workflow_status=workflow_state.get('workflow_status', 'DISCOVERED'),
-            submission_mode=workflow_state.get('submission_mode'),
+            proposal_status=workflow_state.proposal_status or 'not_started',
+            submission_status=workflow_state.submission_status or 'not_submitted',
+            workflow_status=workflow_state.workflow_status or 'DISCOVERED',
+            submission_mode=workflow_state.submission_mode,
         ),
     })
 

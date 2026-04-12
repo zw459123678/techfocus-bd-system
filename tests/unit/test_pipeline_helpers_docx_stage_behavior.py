@@ -41,7 +41,7 @@ def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: P
         folder_name='WATCH-1_folder',
     )
 
-    assert submission_package['package_type'] == 'opportunity_light'
+    assert submission_package.package_type == 'opportunity_light'
     assert proposal_docx_path is not None
     assert proposal_docx_path.endswith('_opportunity_light.docx')
 
@@ -72,6 +72,6 @@ def test_generate_docs_and_package_skips_docx_for_go_intel(tmp_path: Path, monke
         folder_name='INTEL-1_folder',
     )
 
-    assert submission_package['package_type'] == 'intel_only'
+    assert submission_package.package_type == 'intel_only'
     assert proposal_docx_path is None
-    assert all(not path.endswith('.docx') for path in submission_package['written_files'])
+    assert all(not path.endswith('.docx') for path in submission_package.written_files)

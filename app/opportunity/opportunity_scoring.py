@@ -1,5 +1,6 @@
 from typing import Any, Dict
 
+from app.common.types import coerce_rule_evaluation_result
 from app.rules.rule_engine import load_rules
 from app.knowledge.past_performance_router import select_relevant_experience
 
@@ -65,6 +66,7 @@ def _count_capability_hits(text: str) -> int:
 def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, Any], ai_score: Dict[str, Any] = None, requirements: Dict[str, Any] = None) -> Dict[str, Any]:
     ai_score = ai_score or {}
     requirements = requirements or {}
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
     rules = load_rules()
     weights = rules.get('dimension_weights', {})
     win_policy = rules.get('win_probability_policy', {})
@@ -77,13 +79,13 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     strategic_max = int(weights.get('strategic_value', 10))
     title = _lower(record.get('title'))
     desc = _lower(record.get('description')) or _lower((record.get('descriptions') or [{}])[0].get('content'))
-    agency = _lower(rule_eval.get('agency') or record.get('department'))
-    set_aside = _lower(rule_eval.get('set_aside') or record.get('setAside') or record.get('typeOfSetAside'))
+    agency = _lower(rule_eval.agency or record.get('department'))
+    set_aside = _lower(rule_eval.set_aside or record.get('setAside') or record.get('typeOfSetAside'))
     contract_type = _lower(record.get('type') or record.get('noticeType'))
     text = ' '.join([title, desc, agency, set_aside, contract_type])
-    notice_type = rule_eval.get('notice_type', 'other')
-    matched_keywords = rule_eval.get('matched_keywords', []) or []
-    excluded_keywords = rule_eval.get('excluded_keywords', []) or []
+    notice_type = rule_eval.notice_type or 'other'
+    matched_keywords = rule_eval.matched_keywords or []
+    excluded_keywords = rule_eval.excluded_keywords or []
     is_true_it_opportunity = ai_score.get('is_true_it_opportunity', True)
     platform_dependency = _lower(ai_score.get('platform_dependency'))
     mandatory_blockers = ai_score.get('mandatory_blockers', []) or []
@@ -122,14 +124,14 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
         competition_risk = max(0, competition_risk - 2)
 
     timing_actionability = max(1, timing_max - 3)
-    if rule_eval.get('is_past_due'):
+    if rule_eval.is_past_due:
         if notice_type == 'solicitation':
             timing_actionability = 0
         elif notice_type in {'sources_sought', 'rfi'}:
             timing_actionability = max(1, timing_max // 3)
         else:
             timing_actionability = max(1, timing_max // 4)
-    elif rule_eval.get('deadline_date'):
+    elif rule_eval.deadline_date:
         timing_actionability = max(1, timing_max - 1)
 
     contract_type_fit = max(1, contract_type_max // 2)
@@ -160,7 +162,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: Dict[str, An
     experience_items = select_relevant_experience({
         'title': record.get('title', ''),
         'description': desc,
-        'agency': rule_eval.get('agency') or record.get('department') or '',
+        'agency': rule_eval.agency or record.get('department') or '',
     }, requirements, top_n=3)
     best_experience_score = max([item.get('score', 0) for item in experience_items] or [0])
     past_performance_match = min(1.0, best_experience_score / 6.0)

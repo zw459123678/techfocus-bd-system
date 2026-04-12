@@ -1,11 +1,11 @@
 import json
 from typing import Dict
 
-from app.common.types import as_mapping_dict
+from app.common.types import as_mapping_dict, coerce_rule_evaluation_result
 
 
 def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):
-    rule_eval = as_mapping_dict(rule_eval) or {}
+    rule_eval = coerce_rule_evaluation_result(rule_eval)
     classification = as_mapping_dict(classification) or {}
     cur.execute(
         '''
@@ -41,7 +41,7 @@ def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, re
             score.get('contract_type_fit', 0),
             score.get('strategic_value', 0),
             score.get('total_score', 0),
-            rule_eval.get('rule_score', 0),
+            rule_eval.rule_score,
             json.dumps({
                 'recommendation': recommendation,
                 'classification': classification,
@@ -55,7 +55,7 @@ def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, re
                     'strategic_value': score.get('strategic_value', 0),
                     'total_score': score.get('total_score', 0),
                 },
-                'rule_context': rule_eval.get('score_breakdown', {}),
+                'rule_context': rule_eval.score_breakdown,
                 'model_version': score.get('model_version', 'bd_100_v1'),
             }),
             recommendation,

@@ -26,14 +26,14 @@ def test_scored_opportunity_as_dict_round_trip():
         combined_reason='Rules: fit\nAI: strong fit',
         ai_reason='strong fit',
         suggested_next_step='Submit',
-    ).as_dict()
+    )
 
-    assert payload['recommendation'] == 'GO'
-    assert payload['classification']['go_type'] == 'GO_BID'
-    assert payload['win_probability_value'] == 0.75
+    assert payload.recommendation == 'GO'
+    assert payload.classification['go_type'] == 'GO_BID'
+    assert payload.win_probability_value == 0.75
 
 
-def test_processing_context_result_supports_mapping_access():
+def test_processing_context_result_exposes_fields():
     payload = ProcessingContextResult(
         title='Example',
         opp_id='opp-1',
@@ -59,9 +59,9 @@ def test_processing_context_result_supports_mapping_access():
         requirements=None,
     )
 
-    assert payload['sub_agency'] == 'AFLCMC'
-    assert payload.get('agency') == 'Air Force'
-    assert 'notice_id' in payload
+    assert payload.sub_agency == 'AFLCMC'
+    assert payload.agency == 'Air Force'
+    assert payload.notice_id == 'n-1'
 
 
 def test_processing_context_result_with_updates_returns_new_instance():
@@ -92,11 +92,11 @@ def test_processing_context_result_with_updates_returns_new_instance():
 
     updated = payload.with_updates(requirements={'response_type': 'white paper'})
 
-    assert payload.get('requirements') is None
-    assert updated['requirements']['response_type'] == 'white paper'
+    assert payload.requirements is None
+    assert updated.requirements['response_type'] == 'white paper'
 
 
-def test_artifact_bundle_result_supports_mapping_access():
+def test_artifact_bundle_result_exposes_fields():
     payload = ArtifactBundleResult(
         content_hash='hash-1',
         submission_package={'base_dir': 'tmp'},
@@ -104,8 +104,8 @@ def test_artifact_bundle_result_supports_mapping_access():
         result=('Cloud Support', 'Strong fit', 'https://sam.gov/opp/1/view'),
     )
 
-    assert payload['content_hash'] == 'hash-1'
-    assert payload.get('submission_package')['base_dir'] == 'tmp'
+    assert payload.content_hash == 'hash-1'
+    assert payload.submission_package['base_dir'] == 'tmp'
 
 
 def test_mapping_backed_results_support_iteration_helpers():
@@ -147,9 +147,9 @@ def test_existing_state_and_score_context_results_support_mapping_access():
         requirements={'response_type': 'white paper'},
     )
 
-    assert existing_state['workflow_status'] == 'QUALIFIED'
-    assert score_context['hard_disposition'] == 'WATCH'
-    assert score_context['requirements']['response_type'] == 'white paper'
+    assert existing_state.workflow_status == 'QUALIFIED'
+    assert score_context.hard_disposition == 'WATCH'
+    assert score_context.requirements['response_type'] == 'white paper'
 
 
 def test_rule_and_ai_result_types_expose_stable_fields():
@@ -192,13 +192,13 @@ def test_rule_and_ai_result_types_expose_stable_fields():
         mandatory_blockers=['No UiPath-certified personnel'],
     )
 
-    assert rule_eval['matched_keywords'] == ['cloud']
-    assert hard_eval['hard_flags']['product_dependency']['named_products'] == ['UiPath']
-    assert ai_score['platform_dependency'] == 'mandatory_named_platform'
+    assert rule_eval.matched_keywords == ['cloud']
+    assert hard_eval.hard_flags['product_dependency']['named_products'] == ['UiPath']
+    assert ai_score.platform_dependency == 'mandatory_named_platform'
     assert as_mapping_dict(ai_score)['reason'] == 'Needs review'
 
 
-def test_snapshot_and_proposal_payload_results_support_mapping_access():
+def test_snapshot_and_proposal_payload_results_expose_fields():
     snapshot = OpportunitySnapshotResult({"notice_id": "n-1", "canonical": {"title": "Example"}})
     proposal = ProposalOpportunityResult({"notice_id": "n-1", "title": "Example"})
     score_payload = ProposalScorePayloadResult({"recommendation": "WATCH", "classification": {"go_type": "WATCH"}})
@@ -209,7 +209,7 @@ def test_snapshot_and_proposal_payload_results_support_mapping_access():
         workflow_status="UNDER_REVIEW",
     )
 
-    assert snapshot["canonical"]["title"] == "Example"
-    assert proposal["notice_id"] == "n-1"
-    assert score_payload["classification"]["go_type"] == "WATCH"
-    assert workflow_state["workflow_status"] == "UNDER_REVIEW"
+    assert snapshot.payload["canonical"]["title"] == "Example"
+    assert proposal.payload["notice_id"] == "n-1"
+    assert score_payload.payload["classification"]["go_type"] == "WATCH"
+    assert workflow_state.workflow_status == "UNDER_REVIEW"

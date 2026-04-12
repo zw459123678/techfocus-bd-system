@@ -3,6 +3,8 @@ import os
 from datetime import datetime
 from typing import Dict, List
 
+from app.common.types import as_mapping_dict
+
 
 def build_artifact_manifest(
     opportunity: Dict,
@@ -24,10 +26,10 @@ def build_artifact_manifest(
             'agency': opportunity.get('agency'),
             'url': opportunity.get('url'),
         },
-        'classification_snapshot': classification,
+        'classification_snapshot': as_mapping_dict(classification),
         'package_type': package_type,
-        'requirements_snapshot': requirements or {},
-        'review_policy': review_policy,
+        'requirements_snapshot': as_mapping_dict(requirements) or {},
+        'review_policy': as_mapping_dict(review_policy),
         'email_subject': email_subject,
         'artifacts': [
             {

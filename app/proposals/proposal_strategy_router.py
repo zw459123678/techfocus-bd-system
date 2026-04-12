@@ -1,5 +1,7 @@
 from typing import Dict, List
 
+from app.common.types import coerce_classification_result
+
 
 FULL_PROPOSAL_ARTIFACTS = [
     'executive_summary',
@@ -47,8 +49,9 @@ OPPORTUNITY_ARTIFACTS = [
 
 
 def route_proposal_strategy(classification: Dict, notice_type: str = '') -> Dict:
-    go_type = classification.get('go_type', '')
-    tier = classification.get('tier', '')
+    classification = coerce_classification_result(classification)
+    go_type = classification.go_type
+    tier = classification.tier
     normalized_notice_type = (notice_type or '').strip().lower()
     is_sources_sought_like = normalized_notice_type in {'sources_sought', 'sources sought', 'rfi', 'request_for_information'}
 

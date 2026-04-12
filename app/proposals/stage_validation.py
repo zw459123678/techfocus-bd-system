@@ -6,6 +6,7 @@ from typing import Dict, List, Optional
 from docx import Document
 
 import app.pipeline.pipeline_helpers as pipeline_helpers
+from app.common.types import coerce_submission_package_result
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
@@ -185,12 +186,13 @@ def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Di
                 requirements=sample['requirements'],
                 folder_name=f"{sample['notice_id']}_folder",
             )
+            submission_package = coerce_submission_package_result(submission_package)
             record = {
                 'name': sample['name'],
-                'package_type': submission_package.get('package_type'),
+                'package_type': submission_package.package_type,
                 'docx_generated': bool(proposal_docx_path and os.path.exists(proposal_docx_path)),
                 'docx_path': proposal_docx_path,
-                'written_files': [os.path.basename(path) for path in submission_package.get('written_files', [])],
+                'written_files': [os.path.basename(path) for path in submission_package.written_files],
             }
             if record['docx_generated']:
                 record.update(_extract_docx_details(str(proposal_docx_path)))

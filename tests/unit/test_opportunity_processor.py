@@ -1,3 +1,4 @@
+from app.common.types import ProcessingContextResult, RuleEvaluationResult
 from app.pipeline.opportunity_processor import ProcessingRuntime, process_single_opportunity
 
 
@@ -31,17 +32,48 @@ def test_process_single_opportunity_closes_db_resources_on_exception(monkeypatch
     monkeypatch.setattr('app.pipeline.opportunity_processor.fetch_opportunity_details', lambda headers, opp_id: None)
     monkeypatch.setattr(
         'app.pipeline.opportunity_processor.build_processing_context',
-        lambda *args, **kwargs: {
-            'title': 'Cloud Support',
-            'opp_id': 'opp-1',
-            'notice_id': 'notice-1',
-            'rule_eval': {'passes': True},
-            'desc': 'desc',
-            'opportunity': {},
-            'snapshot': {},
-            'deadline': '2026-05-01',
-            'updated_date': '2026-04-01',
-        },
+        lambda *args, **kwargs: ProcessingContextResult(
+            title='Cloud Support',
+            opp_id='opp-1',
+            notice_id='notice-1',
+            agency='Air Force',
+            sub_agency='AFLCMC',
+            office='AFLCMC',
+            rule_eval=RuleEvaluationResult(
+                passes=True,
+                rule_score=0,
+                score_breakdown={},
+                naics_code='541519',
+                set_aside='',
+                agency='Air Force',
+                naics_match=True,
+                preferred_set_aside=False,
+                preferred_agency=True,
+                matched_keywords=[],
+                excluded_keywords=[],
+                reasons=[],
+                watch_reasons=[],
+                rule_disposition='GO',
+                notice_type='sources_sought',
+                deadline_date='2026-05-01',
+                is_past_due=False,
+                high_fit_capture_signal=False,
+            ),
+            raw_desc='desc',
+            desc='desc',
+            poc_name='',
+            poc_email='',
+            contact_details=[],
+            contact_address='',
+            deadline='2026-05-01',
+            inactive_date='',
+            posted_date='2026-04-01',
+            updated_date='2026-04-01',
+            contract_type='',
+            place_of_performance='',
+            opportunity={},
+            snapshot={},
+        ),
     )
     monkeypatch.setattr('app.pipeline.opportunity_processor.get_db_conn', lambda **kwargs: conn)
     monkeypatch.setattr('app.pipeline.opportunity_processor.load_existing_state', lambda cur, notice_id: {})

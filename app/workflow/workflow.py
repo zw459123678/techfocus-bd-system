@@ -6,6 +6,7 @@ from typing import Dict, List, Tuple
 from openpyxl import Workbook
 
 from app.proposals.artifact_manifest import build_artifact_manifest, write_manifest
+from app.common.types import as_mapping_dict, coerce_classification_result
 from app.workflow.compliance_mapper import build_compliance_matrix
 from app.workflow.review_policy import determine_review_policy, find_missing_review_sections
 from app.proposals.package_sections import get_section_manifest, resolve_section_body
@@ -31,7 +32,8 @@ def select_output_mode(classification: Dict[str, str]) -> Dict[str, str]:
 def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[str, str]) -> Tuple[str, str]:
     solicitation_number = opportunity.get('notice_id') or opportunity.get('solicitation_number') or 'Unknown'
     title = opportunity.get('title', '')
-    go_type = classification.get('go_type', '')
+    classification = coerce_classification_result(classification)
+    go_type = classification.go_type
     if go_type == 'GO_CAPTURE':
         subject = f"Capability Response to {solicitation_number} – TechFocus LLC"
     else:
@@ -62,10 +64,11 @@ def build_submission_email(opportunity: Dict, classification: Dict, docs: Dict[s
 
 
 def run_validation_checks(opportunity: Dict, classification: Dict, docs: Dict[str, str], review_policy: Dict = None) -> Dict:
+    classification = coerce_classification_result(classification)
     errors: List[str] = []
     warnings: List[str] = []
 
-    if not opportunity.get('deadline') and classification.get('go_type') == 'GO_BID':
+    if not opportunity.get('deadline') and classification.go_type == 'GO_BID':
         warnings.append('Missing due date for GO_BID opportunity.')
     if not opportunity.get('agency'):
         warnings.append('Agency missing.')
@@ -175,7 +178,7 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
     _write_json(metadata_path, {
         'opportunity_id': notice_id,
         'package_type': package_meta['package_type'],
-        'classification': classification,
+        'classification': as_mapping_dict(classification),
         'requirements': requirements or {},
         'compliance_row_count': len(compliance_rows),
         'written_files': written_files,

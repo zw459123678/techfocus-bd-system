@@ -1,3 +1,4 @@
+from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
 from app.pipeline.opportunity_processing_steps import build_score_context, load_existing_state
 
 
@@ -27,8 +28,32 @@ def test_load_existing_state_reads_expected_notice_id_query():
 
 def test_build_score_context_includes_rule_and_hard_eval_fields():
     payload = build_score_context(
-        {"rule_score": 3, "score_breakdown": {"fit": 1}, "notice_type": "sources_sought", "deadline_date": "2026-04-30", "is_past_due": False, "reasons": ["fit"]},
-        {"hard_disposition": "WATCH", "hard_reasons": ["platform"]},
+        RuleEvaluationResult(
+            passes=True,
+            rule_score=3,
+            score_breakdown={"fit": 1},
+            naics_code="541519",
+            set_aside="",
+            agency="",
+            naics_match=True,
+            preferred_set_aside=False,
+            preferred_agency=False,
+            matched_keywords=[],
+            excluded_keywords=[],
+            reasons=["fit"],
+            watch_reasons=[],
+            rule_disposition="GO",
+            notice_type="sources_sought",
+            deadline_date="2026-04-30",
+            is_past_due=False,
+            high_fit_capture_signal=False,
+        ),
+        HardRuleEvaluationResult(
+            hard_disposition="WATCH",
+            hard_reasons=["platform"],
+            watch_reasons=[],
+            hard_flags={},
+        ),
         {"response_type": "white paper"},
     )
 

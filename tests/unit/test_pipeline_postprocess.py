@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.common.types import RuleEvaluationResult
 from app.opportunity.final_state_persistence import write_final_opportunity_json
 from app.pipeline.pipeline_postprocess import score_and_classify_opportunity
 
@@ -7,7 +8,26 @@ from app.pipeline.pipeline_postprocess import score_and_classify_opportunity
 def test_score_and_classify_opportunity_merges_scores_and_builds_reasoning():
     scored = score_and_classify_opportunity(
         r={},
-        rule_eval={"reasons": ["NAICS match", "Preferred agency"]},
+        rule_eval=RuleEvaluationResult(
+            passes=True,
+            rule_score=0,
+            score_breakdown={},
+            naics_code="",
+            set_aside="",
+            agency="",
+            naics_match=False,
+            preferred_set_aside=False,
+            preferred_agency=False,
+            matched_keywords=[],
+            excluded_keywords=[],
+            reasons=["NAICS match", "Preferred agency"],
+            watch_reasons=[],
+            rule_disposition="GO",
+            notice_type="sources_sought",
+            deadline_date="2026-04-30",
+            is_past_due=False,
+            high_fit_capture_signal=False,
+        ),
         hard_eval={"hard_disposition": "PASS"},
         score={"recommendation": "GO", "reason": "Strong fit", "win_probability": "high"},
         requirements={},
@@ -20,11 +40,11 @@ def test_score_and_classify_opportunity_merges_scores_and_builds_reasoning():
         normalize_win_probability_value=lambda value: 0.75,
     )
 
-    assert scored["recommendation"] == "GO"
-    assert scored["classification"]["go_type"] == "GO_BID"
-    assert scored["score"]["total_score"] == 88
-    assert scored["win_probability_value"] == 0.75
-    assert scored["combined_reason"] == "Rules: NAICS match; Preferred agency\nAI: Strong fit"
+    assert scored.recommendation == "GO"
+    assert scored.classification["go_type"] == "GO_BID"
+    assert scored.score["total_score"] == 88
+    assert scored.win_probability_value == 0.75
+    assert scored.combined_reason == "Rules: NAICS match; Preferred agency\nAI: Strong fit"
 
 
 def test_write_final_opportunity_json_writes_file(tmp_path: Path):

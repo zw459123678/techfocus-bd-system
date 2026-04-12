@@ -24,14 +24,14 @@ def load_existing_state(cur, notice_id: str) -> ExistingOpportunityStateResult:
 
 def build_score_context(rule_eval: Dict, hard_eval: Dict, requirements: Dict) -> ScoreContextResult:
     return ScoreContextResult(
-        rule_score=rule_eval.get("rule_score", 0),
-        score_breakdown=rule_eval.get("score_breakdown", {}),
-        notice_type=rule_eval.get("notice_type"),
-        deadline_date=rule_eval.get("deadline_date"),
-        is_past_due=rule_eval.get("is_past_due", False),
-        rule_reasons=list(rule_eval.get("reasons", [])),
-        hard_disposition=hard_eval.get("hard_disposition"),
-        hard_reasons=list(hard_eval.get("hard_reasons", [])),
+        rule_score=rule_eval.rule_score,
+        score_breakdown=rule_eval.score_breakdown,
+        notice_type=rule_eval.notice_type,
+        deadline_date=rule_eval.deadline_date,
+        is_past_due=rule_eval.is_past_due,
+        rule_reasons=list(rule_eval.reasons),
+        hard_disposition=hard_eval.hard_disposition,
+        hard_reasons=list(hard_eval.hard_reasons),
         requirements=requirements,
     )
 
@@ -68,22 +68,22 @@ def finalize_scored_opportunity(
         decide_go_email_action,
         send_go_package,
         downloaded_files,
-        existing_state["recommendation"],
-        existing_state["email_hash"],
+        existing_state.recommendation,
+        existing_state.email_hash,
     )
     conn = cur.connection
     conn.commit()
 
     opportunity = persist_final_opportunity_state(
         cur,
-        context["notice_id"],
-        scored["opportunity"],
-        scored["classification"],
+        context.notice_id,
+        scored.opportunity,
+        scored.classification,
         artifact_result["submission_package"],
-        scored["recommendation"],
+        scored.recommendation,
         artifact_result["content_hash"],
         runtime.run_id,
-        existing_state["workflow_status"],
+        existing_state.workflow_status,
     )
     write_final_opportunity_json(artifact_result["target_dir"], opportunity)
     conn.commit()
