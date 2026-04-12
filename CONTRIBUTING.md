@@ -19,6 +19,7 @@ cp .env.example .env
 - runtime bootstrap: `./venv/bin/python -m scripts.admin.bootstrap_runtime`
 - runtime cleanup: `./venv/bin/python -m scripts.admin.clean_runtime`
 - config validation: `./venv/bin/python -m scripts.admin.check_config`
+- recent run inspection: `./venv/bin/python -m scripts.admin.inspect_recent_runs --limit 5`
 
 ## Test expectations
 

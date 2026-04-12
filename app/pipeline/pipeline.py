@@ -12,6 +12,7 @@ from app.pipeline.daily_run_support import (
     merge_opportunity_results,
     partition_processing_results,
     print_processing_summary,
+    write_run_summary_artifact,
 )
 from app.pipeline.pipeline_config import HEADERS, TARGET_NAICS, QUERY_BUNDLES, SET_ASIDE_VARIANTS, RESULTS_PER_QUERY, build_run_stats, build_runtime_paths
 from app.integrations.sam_fetcher import fetch_query_matrix_results
@@ -116,6 +117,17 @@ def process_daily():
         run_reports_dir=run_reports_dir,
         run_downloads_dir=run_downloads_dir,
     )
+    run_summary_path = write_run_summary_artifact(
+        run_id=run_id,
+        run_stats=run_stats,
+        query_stats=query_stats,
+        visibility_diagnostics=visibility_diagnostics,
+        classification_counts=_classification_counts,
+        summary_subject=summary_subject,
+        summary_attachments=summary_attachments,
+        run_reports_dir=run_reports_dir,
+    )
+    print(f"Run summary written: {run_summary_path}")
 
     summary_email_sent = send_summary_email(summary_subject, summary_body, summary_attachments)
 

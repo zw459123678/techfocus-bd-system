@@ -38,6 +38,12 @@ Reset generated runtime artifacts:
 ./venv/bin/python -m scripts.admin.clean_runtime
 ```
 
+Inspect recent pipeline runs:
+
+```bash
+./venv/bin/python -m scripts.admin.inspect_recent_runs --limit 5
+```
+
 Also clear session writeback artifacts:
 
 ```bash
@@ -70,3 +76,5 @@ Live probes:
   Check `AUTO_EMAIL_GO`, `RESEND_API_KEY`, and the output of `scripts.admin.check_config`.
 - Runtime directories are missing:
   Re-run `scripts.admin.bootstrap_runtime`.
+- A run looks suspicious and you want quick counts:
+  Use `scripts.admin.inspect_recent_runs --limit 5` and inspect the matching `outputs/reports/runs/<run_id>/run_summary.json`.

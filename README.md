@@ -63,6 +63,7 @@ That file controls things like:
 ./venv/bin/python -m scripts.admin.upgrade_db
 ./venv/bin/python -m scripts.admin.bootstrap_runtime
 ./venv/bin/python -m scripts.admin.check_config
+./venv/bin/python -m scripts.admin.inspect_recent_runs --limit 5
 ./venv/bin/python -m scripts.pipeline.run_daily_capture
 ./venv/bin/python -m scripts.pipeline.generate_report
 ./venv/bin/python -m scripts.email.send_test_email

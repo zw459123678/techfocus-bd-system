@@ -5,7 +5,7 @@ This directory contains operator-facing and maintenance scripts.
 ## Categories
 
 - pipeline runners: `scripts/pipeline/` (`run_daily_capture.py`, `generate_report.py`)
-- database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `_operator_db.py`)
+- database admin: `scripts/admin/` (`init_db.py`, `upgrade_db.py`, `check_config.py`, `inspect_recent_runs.py`)
 - workflow ops: `scripts/workflow/` (`mark_reviewed.py`, `mark_ready_to_send.py`, `mark_submitted.py`, `log_outcome.py`)
 - analysis / investigation: `scripts/analysis/` (`debug_score_sample_opportunity.py`, `inspect_pdf.py`, `inspect_recent_opportunities.py`)
 - knowledge processing: `scripts/knowledge/` (`extract_staff_profiles.py`, `index_resumes.py`)

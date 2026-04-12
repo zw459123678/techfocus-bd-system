@@ -31,6 +31,7 @@ def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits
             go_count = %s,
             watch_count = %s,
             no_go_count = %s,
+            processing_error_count = %s,
             go_emails_sent = %s,
             go_emails_skipped = %s,
             summary_email_sent = %s
@@ -42,6 +43,7 @@ def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits
             run_stats['go_candidates'],
             run_stats['watches'],
             run_stats['no_gos'],
+            run_stats['processing_errors'],
             run_stats['go_emails_sent'],
             run_stats['go_emails_skipped'],
             bool(summary_email_sent),

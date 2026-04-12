@@ -99,6 +99,11 @@ def test_process_daily_smoke_path_runs_end_to_end_with_mocked_dependencies(monke
     )
     monkeypatch.setattr(
         pipeline,
+        "write_run_summary_artifact",
+        lambda **kwargs: calls.setdefault("run_summary", []).append(kwargs["run_id"]) or "/tmp/outputs/reports/runs/run-1/run_summary.json",
+    )
+    monkeypatch.setattr(
+        pipeline,
         "send_summary_email",
         lambda subject, body, attachments: calls["summary_email"].append((subject, body, attachments)) or True,
     )
@@ -122,6 +127,7 @@ def test_process_daily_smoke_path_runs_end_to_end_with_mocked_dependencies(monke
     assert calls["ensure_runtime_dirs"] == [
         ("/tmp/downloads", "/tmp/downloads/runs/run-1", "/tmp/outputs/reports/runs/run-1")
     ]
+    assert calls["run_summary"] == ["run-1"]
     assert calls["summary_email"][0][0] == "Digest subject"
     assert calls["sync"] == ["synced"]
     assert calls["finalize_run_record"] == [("run-1", 1, 1, 1, True)]

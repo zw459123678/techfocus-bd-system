@@ -1,4 +1,6 @@
+import json
 import os
+from datetime import datetime, timezone
 from typing import Callable, Dict, Iterable, List, Sequence, Tuple
 
 from app.reporting.run_digest import build_run_digest
@@ -162,3 +164,42 @@ def build_summary_email_payload(
         f"GO-INTEL: {classification_counts.get('GO_INTEL', 0)}"
     )
     return subject, "\n".join(summary_lines), attachments, classification_counts
+
+
+def write_run_summary_artifact(
+    run_id: str,
+    run_stats: Dict[str, int],
+    query_stats: Sequence[Tuple],
+    visibility_diagnostics: Dict[str, int],
+    classification_counts: Dict[str, int],
+    summary_subject: str,
+    summary_attachments: Sequence[str],
+    run_reports_dir: str,
+) -> str:
+    os.makedirs(run_reports_dir, exist_ok=True)
+    summary_path = os.path.join(run_reports_dir, "run_summary.json")
+    payload = {
+        "run_id": run_id,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "summary_subject": summary_subject,
+        "run_stats": {
+            key: value
+            for key, value in dict(run_stats).items()
+            if not str(key).startswith("_")
+        },
+        "query_stats": [
+            {
+                "bundle_name": bundle_name,
+                "variant_label": variant_label,
+                "raw_count": raw_count,
+                "unique_count": unique_count,
+            }
+            for bundle_name, variant_label, raw_count, unique_count in query_stats
+        ],
+        "visibility_diagnostics": dict(visibility_diagnostics or {}),
+        "classification_counts": dict(classification_counts or {}),
+        "attachments": list(summary_attachments),
+    }
+    with open(summary_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, sort_keys=True)
+    return summary_path

@@ -1,7 +1,10 @@
+import json
+
 from app.pipeline.daily_run_support import (
     build_summary_email_payload,
     merge_opportunity_results,
     partition_processing_results,
+    write_run_summary_artifact,
 )
 
 
@@ -80,3 +83,24 @@ def test_build_summary_email_payload_appends_artifact_locations():
     assert "Missing expected artifacts:" in body
     assert attachments == []
     assert classification_counts["GO_CAPTURE"] == 1
+
+
+def test_write_run_summary_artifact_writes_machine_readable_payload(tmp_path):
+    summary_path = write_run_summary_artifact(
+        run_id="run-1",
+        run_stats={"go_candidates": 1, "processing_errors": 0, "_lock": object()},
+        query_stats=[("primary", "all", 10, 8)],
+        visibility_diagnostics={"daily_visible_go_total": 1},
+        classification_counts={"GO_BID": 1},
+        summary_subject="Digest subject",
+        summary_attachments=["/tmp/report.md"],
+        run_reports_dir=str(tmp_path),
+    )
+
+    payload = json.loads((tmp_path / "run_summary.json").read_text(encoding="utf-8"))
+    assert summary_path == str(tmp_path / "run_summary.json")
+    assert payload["run_id"] == "run-1"
+    assert payload["summary_subject"] == "Digest subject"
+    assert payload["run_stats"]["go_candidates"] == 1
+    assert "_lock" not in payload["run_stats"]
+    assert payload["query_stats"][0]["bundle_name"] == "primary"

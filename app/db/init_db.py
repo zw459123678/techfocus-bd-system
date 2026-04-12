@@ -126,6 +126,7 @@ def init_db():
             go_count INTEGER DEFAULT 0,
             watch_count INTEGER DEFAULT 0,
             no_go_count INTEGER DEFAULT 0,
+            processing_error_count INTEGER DEFAULT 0,
             go_emails_sent INTEGER DEFAULT 0,
             go_emails_skipped INTEGER DEFAULT 0,
             summary_email_sent BOOLEAN DEFAULT FALSE

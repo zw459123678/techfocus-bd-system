@@ -81,6 +81,12 @@ Validate configuration before live runs:
 ./venv/bin/python -m scripts.admin.check_config
 ```
 
+Inspect recent pipeline runs:
+
+```bash
+./venv/bin/python -m scripts.admin.inspect_recent_runs --limit 5
+```
+
 Reset generated runtime artifacts safely:
 
 ```bash
