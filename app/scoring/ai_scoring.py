@@ -12,6 +12,7 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
+from app.common.types import AIScoreResult, as_mapping_dict
 from app.integrations.ai_client import generate_json
 
 
@@ -118,7 +119,18 @@ def _normalize_response(payload):
     payload.setdefault('suggested_next_step', '')
     payload.setdefault('recommendation', 'NO-GO')
     payload.setdefault('win_probability', 'Low')
-    return payload
+    return AIScoreResult(
+        recommendation=payload['recommendation'],
+        win_probability=payload['win_probability'],
+        reason=payload['reason'],
+        risks=list(payload['risks']),
+        missing_capabilities=list(payload['missing_capabilities']),
+        suggested_next_step=payload['suggested_next_step'],
+        core_work_type=payload['core_work_type'],
+        is_true_it_opportunity=bool(payload['is_true_it_opportunity']),
+        platform_dependency=payload['platform_dependency'],
+        mandatory_blockers=list(payload['mandatory_blockers']),
+    )
 
 
 def _fallback_score(title, description, pdf_text, rule_context=None):
@@ -241,7 +253,7 @@ def score_opportunity(title, description, pdf_text, rule_context=None):
     prompt = PROMPT_TEMPLATE.format(
         title=title,
         description=description,
-        rule_context=json.dumps(rule_context, ensure_ascii=False),
+        rule_context=json.dumps(as_mapping_dict(rule_context), ensure_ascii=False),
         pdf_text=(pdf_text or '')[:15000],
     )
     try:

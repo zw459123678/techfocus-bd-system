@@ -1,8 +1,12 @@
 import json
 from typing import Dict
 
+from app.common.types import as_mapping_dict
+
 
 def persist_score(cur, notice_id: str, rule_eval: Dict, classification: Dict, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):
+    rule_eval = as_mapping_dict(rule_eval) or {}
+    classification = as_mapping_dict(classification) or {}
     cur.execute(
         '''
         INSERT INTO opportunity_scores 

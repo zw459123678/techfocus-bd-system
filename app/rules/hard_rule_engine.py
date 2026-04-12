@@ -1,6 +1,7 @@
 import re
 from typing import Any, Dict, List, Optional
 
+from app.common.types import HardRuleEvaluationResult
 
 CAPTURE_NOTICE_TYPES = {
     'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'
@@ -158,7 +159,7 @@ def _extract_onsite_percent(text: str) -> int:
     return 0
 
 
-def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requirements: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requirements: Optional[Dict[str, Any]] = None) -> HardRuleEvaluationResult:
     requirements = requirements or {}
     text = _text(record)
     req_text = _first_requirement_lines(requirements)
@@ -277,12 +278,12 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requi
             watch_reasons.append('Delivery model risk detected: heavy onsite / local presence burden')
 
     if notice_type in INTEL_NOTICE_TYPES:
-        return {
-            'hard_disposition': 'GO_INTEL',
-            'hard_reasons': [f'Intel notice type: {notice_type}'],
-            'watch_reasons': watch_reasons,
-            'hard_flags': flags,
-        }
+        return HardRuleEvaluationResult(
+            hard_disposition='GO_INTEL',
+            hard_reasons=[f'Intel notice type: {notice_type}'],
+            watch_reasons=watch_reasons,
+            hard_flags=flags,
+        )
 
     disqualifying_reasons = [
         reason for reason in reasons
@@ -290,27 +291,32 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: Dict[str, Any], requi
     ]
 
     if disqualifying_reasons:
-        return {
-            'hard_disposition': 'NO_GO',
-            'hard_reasons': disqualifying_reasons,
-            'watch_reasons': watch_reasons,
-            'hard_flags': flags,
-        }
+        return HardRuleEvaluationResult(
+            hard_disposition='NO_GO',
+            hard_reasons=disqualifying_reasons,
+            watch_reasons=watch_reasons,
+            hard_flags=flags,
+        )
 
     if watch_reasons:
-        return {
-            'hard_disposition': 'WATCH',
-            'hard_reasons': watch_reasons,
-            'watch_reasons': watch_reasons,
-            'hard_flags': flags,
-        }
+        return HardRuleEvaluationResult(
+            hard_disposition='WATCH',
+            hard_reasons=watch_reasons,
+            watch_reasons=watch_reasons,
+            hard_flags=flags,
+        )
 
     if notice_type in CAPTURE_NOTICE_TYPES:
-        return {
-            'hard_disposition': 'PASS',
-            'hard_reasons': [f'Capture notice type: {notice_type}'],
-            'watch_reasons': [],
-            'hard_flags': flags,
-        }
+        return HardRuleEvaluationResult(
+            hard_disposition='PASS',
+            hard_reasons=[f'Capture notice type: {notice_type}'],
+            watch_reasons=[],
+            hard_flags=flags,
+        )
 
-    return {'hard_disposition': 'PASS', 'hard_reasons': [], 'watch_reasons': [], 'hard_flags': flags}
+    return HardRuleEvaluationResult(
+        hard_disposition='PASS',
+        hard_reasons=[],
+        watch_reasons=[],
+        hard_flags=flags,
+    )

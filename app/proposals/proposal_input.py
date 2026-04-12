@@ -1,5 +1,6 @@
 from typing import Any, Dict
 
+from app.common.types import as_mapping_dict
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 
 
@@ -59,6 +60,6 @@ def build_proposal_score_payload(
         "risks": score.get("risks", []) or [],
         "missing_capabilities": score.get("missing_capabilities", []) or [],
         "suggested_next_step": suggested_next_step,
-        "classification": classification or {},
+        "classification": as_mapping_dict(classification) or {},
         "requirements": requirements or {},
     }

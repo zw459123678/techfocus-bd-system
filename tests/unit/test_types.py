@@ -1,10 +1,14 @@
 from app.common.types import (
+    AIScoreResult,
     ArtifactBundleResult,
     ExistingOpportunityStateResult,
+    HardRuleEvaluationResult,
     ProcessingContextResult,
+    RuleEvaluationResult,
     ScoreContextResult,
     ScoredOpportunity,
     SubmissionPackageResult,
+    as_mapping_dict,
 )
 
 
@@ -142,3 +146,49 @@ def test_existing_state_and_score_context_results_support_mapping_access():
     assert existing_state['workflow_status'] == 'QUALIFIED'
     assert score_context['hard_disposition'] == 'WATCH'
     assert score_context['requirements']['response_type'] == 'white paper'
+
+
+def test_rule_and_ai_result_types_expose_stable_fields():
+    rule_eval = RuleEvaluationResult(
+        passes=True,
+        rule_score=5,
+        score_breakdown={'naics_match': 3},
+        naics_code=['541519'],
+        set_aside='WOSB',
+        agency='Air Force',
+        naics_match=True,
+        preferred_set_aside=True,
+        preferred_agency=True,
+        matched_keywords=['cloud'],
+        excluded_keywords=[],
+        reasons=['Keyword match: cloud'],
+        watch_reasons=[],
+        rule_disposition='pass',
+        notice_type='sources_sought',
+        deadline_date='2026-05-01',
+        is_past_due=False,
+        high_fit_capture_signal=False,
+    )
+    hard_eval = HardRuleEvaluationResult(
+        hard_disposition='WATCH',
+        hard_reasons=['Platform dependency'],
+        watch_reasons=['Platform dependency'],
+        hard_flags={'product_dependency': {'named_products': ['UiPath']}},
+    )
+    ai_score = AIScoreResult(
+        recommendation='WATCH',
+        win_probability='Low',
+        reason='Needs review',
+        risks=['Platform-specific delivery risk'],
+        missing_capabilities=['UiPath-certified personnel'],
+        suggested_next_step='Review the attachments.',
+        core_work_type='it_services_capture',
+        is_true_it_opportunity=True,
+        platform_dependency='mandatory_named_platform',
+        mandatory_blockers=['No UiPath-certified personnel'],
+    )
+
+    assert rule_eval['matched_keywords'] == ['cloud']
+    assert hard_eval['hard_flags']['product_dependency']['named_products'] == ['UiPath']
+    assert ai_score['platform_dependency'] == 'mandatory_named_platform'
+    assert as_mapping_dict(ai_score)['reason'] == 'Needs review'

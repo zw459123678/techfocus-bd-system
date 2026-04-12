@@ -31,6 +31,12 @@ class MappingBackedResult:
         return replace(self, **changes)
 
 
+def as_mapping_dict(value: Any) -> Any:
+    if isinstance(value, MappingBackedResult):
+        return value.as_dict()
+    return value
+
+
 @dataclass(frozen=True)
 class ScoredOpportunity(MappingBackedResult):
     score: Dict[str, Any]
@@ -44,10 +50,10 @@ class ScoredOpportunity(MappingBackedResult):
 
     def as_dict(self) -> Dict[str, Any]:
         return {
-            'score': self.score,
+            'score': as_mapping_dict(self.score),
             'opportunity': self.opportunity,
             'recommendation': self.recommendation,
-            'classification': self.classification,
+            'classification': as_mapping_dict(self.classification),
             'win_probability_value': self.win_probability_value,
             'combined_reason': self.combined_reason,
             'ai_reason': self.ai_reason,
@@ -204,6 +210,94 @@ class ScoreContextResult(MappingBackedResult):
             'hard_disposition': self.hard_disposition,
             'hard_reasons': self.hard_reasons,
             'requirements': self.requirements,
+        }
+
+
+@dataclass(frozen=True)
+class RuleEvaluationResult(MappingBackedResult):
+    passes: bool
+    rule_score: int
+    score_breakdown: Dict[str, int]
+    naics_code: Any
+    set_aside: Any
+    agency: str
+    naics_match: bool
+    preferred_set_aside: bool
+    preferred_agency: bool
+    matched_keywords: List[str]
+    excluded_keywords: List[str]
+    reasons: List[str]
+    watch_reasons: List[str]
+    rule_disposition: str
+    notice_type: str
+    deadline_date: Optional[str]
+    is_past_due: bool
+    high_fit_capture_signal: bool
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'passes': self.passes,
+            'rule_score': self.rule_score,
+            'score_breakdown': self.score_breakdown,
+            'naics_code': self.naics_code,
+            'set_aside': self.set_aside,
+            'agency': self.agency,
+            'naics_match': self.naics_match,
+            'preferred_set_aside': self.preferred_set_aside,
+            'preferred_agency': self.preferred_agency,
+            'matched_keywords': self.matched_keywords,
+            'excluded_keywords': self.excluded_keywords,
+            'reasons': self.reasons,
+            'watch_reasons': self.watch_reasons,
+            'rule_disposition': self.rule_disposition,
+            'notice_type': self.notice_type,
+            'deadline_date': self.deadline_date,
+            'is_past_due': self.is_past_due,
+            'high_fit_capture_signal': self.high_fit_capture_signal,
+        }
+
+
+@dataclass(frozen=True)
+class HardRuleEvaluationResult(MappingBackedResult):
+    hard_disposition: str
+    hard_reasons: List[str]
+    watch_reasons: List[str]
+    hard_flags: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'hard_disposition': self.hard_disposition,
+            'hard_reasons': self.hard_reasons,
+            'watch_reasons': self.watch_reasons,
+            'hard_flags': self.hard_flags,
+        }
+
+
+@dataclass(frozen=True)
+class AIScoreResult(MappingBackedResult):
+    recommendation: str
+    win_probability: str
+    reason: str
+    risks: List[str]
+    missing_capabilities: List[str]
+    suggested_next_step: str
+    core_work_type: str
+    is_true_it_opportunity: bool
+    platform_dependency: str
+    mandatory_blockers: List[str]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'recommendation': self.recommendation,
+            'win_probability': self.win_probability,
+            'reason': self.reason,
+            'risks': self.risks,
+            'missing_capabilities': self.missing_capabilities,
+            'suggested_next_step': self.suggested_next_step,
+            'core_work_type': self.core_work_type,
+            'is_true_it_opportunity': self.is_true_it_opportunity,
+            'platform_dependency': self.platform_dependency,
+            'mandatory_blockers': self.mandatory_blockers,
         }
 
 

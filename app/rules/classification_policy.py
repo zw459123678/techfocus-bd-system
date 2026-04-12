@@ -118,4 +118,4 @@ def classify_with_policy(rule_eval: Dict, hard_eval: Dict, score: Dict, ai_recom
             'timing_actionability': timing_actionability,
             'high_fit_capture_signal': high_fit_capture_signal,
         },
-    ).as_dict()
+    )

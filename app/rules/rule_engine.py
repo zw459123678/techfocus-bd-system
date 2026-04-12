@@ -3,6 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.common.types import ClassificationResult, RuleEvaluationResult
 from app.rules.rule_evaluation_helpers import (
     CAPTURE_LIKE_NOTICE_TYPES,
     apply_strategic_rules,
@@ -136,7 +137,7 @@ def get_core_naics() -> List[str]:
     return load_rules()['naics']['core']
 
 
-def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[str] = None, ai_win_probability: Optional[str] = None, score: Optional[Dict[str, Any]] = None) -> ClassificationResult:
     score = score or {}
     policy = load_rules().get('classification_policy', {})
     notice_type = rule_eval.get('notice_type', 'other')
@@ -160,12 +161,12 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
     )
     workflow_status = workflow_status_for_go_type(go_type)
 
-    return {
-        'go_type': go_type,
-        'tier': tier,
-        'effort_level': effort_level,
-        'workflow_status': workflow_status,
-        'classification_basis': {
+    return ClassificationResult(
+        go_type=go_type,
+        tier=tier,
+        effort_level=effort_level,
+        workflow_status=workflow_status,
+        classification_basis={
             'total_score': total_score,
             'rule_score': rule_score,
             'competition_risk': competition_risk,
@@ -176,10 +177,10 @@ def classify_opportunity(rule_eval: Dict[str, Any], ai_recommendation: Optional[
             'recommendation': recommendation,
             'win_probability': win_probability,
         },
-    }
+    )
 
 
-def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
+def evaluate_record(record: Dict[str, Any]) -> RuleEvaluationResult:
     rules = load_rules()
     text = _collect_text(record)
     naics = _extract_naics(record)
@@ -281,23 +282,23 @@ def evaluate_record(record: Dict[str, Any]) -> Dict[str, Any]:
         rule_disposition = 'pass'
         reasons.append('High-fit capture signal: allow downstream AI scoring/classification instead of early WATCH filter')
 
-    return {
-        'passes': passes,
-        'rule_score': rule_score,
-        'score_breakdown': score_breakdown,
-        'naics_code': naics,
-        'set_aside': set_aside,
-        'agency': agency,
-        'naics_match': naics_match,
-        'preferred_set_aside': preferred_set_aside,
-        'preferred_agency': preferred_agency,
-        'matched_keywords': matched_keywords,
-        'excluded_keywords': excluded_keywords,
-        'reasons': reasons,
-        'watch_reasons': watch_reasons,
-        'rule_disposition': rule_disposition,
-        'notice_type': notice_type,
-        'deadline_date': deadline_date.isoformat() if deadline_date else None,
-        'is_past_due': is_past_due,
-        'high_fit_capture_signal': high_fit_capture_signal,
-    }
+    return RuleEvaluationResult(
+        passes=passes,
+        rule_score=rule_score,
+        score_breakdown=score_breakdown,
+        naics_code=naics,
+        set_aside=set_aside,
+        agency=agency,
+        naics_match=naics_match,
+        preferred_set_aside=preferred_set_aside,
+        preferred_agency=preferred_agency,
+        matched_keywords=matched_keywords,
+        excluded_keywords=excluded_keywords,
+        reasons=reasons,
+        watch_reasons=watch_reasons,
+        rule_disposition=rule_disposition,
+        notice_type=notice_type,
+        deadline_date=deadline_date.isoformat() if deadline_date else None,
+        is_past_due=is_past_due,
+        high_fit_capture_signal=high_fit_capture_signal,
+    )
