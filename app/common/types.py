@@ -1,5 +1,10 @@
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from typing import Any, Dict, List, Optional
+
+
+def _normalized_payload(payload: Any) -> Dict[str, Any]:
+    serialized = to_serializable(payload)
+    return serialized if isinstance(serialized, dict) else {}
 
 
 def to_serializable(value: Any) -> Any:
@@ -7,10 +12,7 @@ def to_serializable(value: Any) -> Any:
         model_fields = fields(value)
         if len(model_fields) == 1 and model_fields[0].metadata.get('serialize_unwrap'):
             return to_serializable(getattr(value, model_fields[0].name))
-        return {
-            model_field.name: to_serializable(getattr(value, model_field.name))
-            for model_field in model_fields
-        }
+        return asdict(value)
     if isinstance(value, dict):
         return {key: to_serializable(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -30,7 +32,7 @@ class ClassificationResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "ClassificationResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         return cls(
             go_type=str(payload.get('go_type', '') or ''),
             tier=str(payload.get('tier', '') or ''),
@@ -49,7 +51,7 @@ class WorkflowStateResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "WorkflowStateResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         return cls(
             proposal_status=str(payload.get('proposal_status', '') or ''),
             submission_mode=payload.get('submission_mode'),
@@ -81,7 +83,7 @@ class RuleEvaluationResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "RuleEvaluationResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         return cls(
             passes=bool(payload.get('passes')),
             rule_score=int(payload.get('rule_score', 0) or 0),
@@ -113,7 +115,7 @@ class HardRuleEvaluationResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "HardRuleEvaluationResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         return cls(
             hard_disposition=str(payload.get('hard_disposition', '') or ''),
             hard_reasons=list(payload.get('hard_reasons', []) or []),
@@ -139,7 +141,7 @@ class SubmissionPackageResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "SubmissionPackageResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         return cls(
             base_dir=str(payload.get('base_dir', '') or ''),
             package_type=str(payload.get('package_type', '') or ''),
@@ -270,7 +272,7 @@ class CanonicalOpportunityResult:
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "CanonicalOpportunityResult":
-        payload = to_serializable(payload) or {}
+        payload = _normalized_payload(payload)
         contacts = payload.get('contacts') or {}
         requirements = payload.get('parsed_requirements') or {}
         scoring = payload.get('scoring') or {}
