@@ -1,16 +1,14 @@
 import os
 import socket
 import time
-from datetime import date
 from typing import List, Sequence
-
-from app.go_visibility_policy import can_surface_go_today
 
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 
 from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
 from app.db.connection import get_db_conn
+from app.integrations.google_sheets_support import HEADERS, filter_daily_go_rows, to_cell
 
 SCOPES = [
     'https://www.googleapis.com/auth/spreadsheets',
@@ -20,36 +18,6 @@ SCOPES = [
 SHEET_NAME = 'sam机会筛选'
 ALL_GO_SHEET_NAME = '所有go'
 ALL_OPPORTUNITIES_SHEET_NAME = '所有机会'
-HEADERS = [
-    'notice_id',
-    'url',
-    'title',
-    'agency',
-    'office',
-    'notice_type',
-    'naics_code',
-    'set_aside',
-    'posted_date',
-    'deadline',
-    'inactive_date',
-    'score',
-    'score_detail',
-    'reason',
-    'go_type',
-    'tier',
-    'package_type',
-    'workflow_status',
-    'proposal_status',
-    'submission_status',
-    'contact_address',
-    'poc_name',
-    'poc_email',
-    'poc_phone',
-    'poc2_name',
-    'poc2_email',
-    'poc2_phone',
-    'last_processed_at',
-]
 
 
 def is_enabled() -> bool:
@@ -139,43 +107,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
     rows = cur.fetchall()
     cur.close()
     conn.close()
-    return [[_to_cell(value) for value in row] for row in rows]
-
-
-def _filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:
-    today_str = date.today().isoformat()
-    filtered = []
-    for row in rows:
-        notice_type = row[5]
-        deadline_text = row[9]
-        inactive_date_text = row[10]
-        recommendation = row[14]
-        first_detected_today = True
-        allowed, _reason = can_surface_go_today(
-            notice_type=notice_type,
-            deadline_text=deadline_text,
-            inactive_date_text=inactive_date_text,
-            first_detected_today=first_detected_today,
-            recommendation=recommendation,
-        )
-        if allowed:
-            filtered.append(row)
-    return filtered
-
-
-def _to_cell(value) -> str:
-    if value is None:
-        return ''
-    if isinstance(value, str):
-        stripped = value.strip()
-        if stripped.startswith('{') and stripped.endswith('}'):
-            try:
-                payload = __import__('json').loads(stripped)
-                if isinstance(payload, dict) and payload.get('package_type'):
-                    return str(payload.get('package_type'))
-            except Exception:
-                pass
-    return str(value)
+    return [[to_cell(value) for value in row] for row in rows]
 
 
 def _ensure_sheet(service, spreadsheet_id: str, title: str):
@@ -271,7 +203,7 @@ def sync_opportunities(limit: int = 5000) -> int:
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
-    daily_go_rows = _filter_daily_go_rows(daily_go_rows)
+    daily_go_rows = filter_daily_go_rows(daily_go_rows)
     daily_go_values = [HEADERS] + daily_go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, daily_go_values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
