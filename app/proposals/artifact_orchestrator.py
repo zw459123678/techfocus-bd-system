@@ -54,7 +54,7 @@ def create_artifacts_bundle(
     score = scored['score']
     ai_reason = scored['ai_reason']
     suggested_next_step = scored['suggested_next_step']
-    requirements = context['requirements']
+    requirements = context.get('requirements') or {}
 
     safe_title = ''.join([c for c in title if c.isalpha() or c.isdigit() or c == ' ']).rstrip()[:50]
     folder_name = f"{opp_id}_{safe_title}"

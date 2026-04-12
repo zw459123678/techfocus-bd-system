@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Optional
 
 
@@ -11,6 +11,9 @@ class MappingBackedResult:
 
     def __contains__(self, key: str) -> bool:
         return key in self.as_dict()
+
+    def with_updates(self, **changes):
+        return replace(self, **changes)
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,7 @@ class ProcessingContextResult(MappingBackedResult):
     place_of_performance: str
     opportunity: Dict[str, Any]
     snapshot: Dict[str, Any]
+    requirements: Optional[Dict[str, Any]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -138,6 +142,7 @@ class ProcessingContextResult(MappingBackedResult):
             'updated_date': self.updated_date,
             'contract_type': self.contract_type,
             'place_of_performance': self.place_of_performance,
+            'requirements': self.requirements,
             'opportunity': self.opportunity,
             'snapshot': self.snapshot,
         }

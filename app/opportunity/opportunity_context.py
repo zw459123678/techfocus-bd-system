@@ -141,4 +141,5 @@ def build_processing_context(
         place_of_performance=place_of_performance,
         opportunity=opportunity,
         snapshot=build_snapshot_from_model(opportunity),
+        requirements=None,
     )

@@ -32,14 +32,19 @@ except Exception:
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-RUNTIME_PATHS = build_runtime_paths(REPO_ROOT)
-RUN_ID = RUNTIME_PATHS['run_id']
-DOWNLOADS_DIR = RUNTIME_PATHS['downloads_dir']
-RUN_DOWNLOADS_DIR = RUNTIME_PATHS['run_downloads_dir']
-RUN_REPORTS_DIR = RUNTIME_PATHS['run_reports_dir']
-RUN_STATS = build_run_stats()
+
+
+def _build_daily_runtime_state():
+    runtime_paths = build_runtime_paths(REPO_ROOT)
+    return runtime_paths, build_run_stats()
 
 def process_daily():
+    runtime_paths, run_stats = _build_daily_runtime_state()
+    run_id = runtime_paths['run_id']
+    downloads_dir = runtime_paths['downloads_dir']
+    run_downloads_dir = runtime_paths['run_downloads_dir']
+    run_reports_dir = runtime_paths['run_reports_dir']
+
     print("--- Starting Daily SAM.gov Capture & AI Scoring (Optimized & Saving PDFs) ---")
     print(f"Rule engine active. NAICS prefilter: {', '.join(TARGET_NAICS)}")
 
@@ -69,21 +74,21 @@ def process_daily():
         supplemental_stats,
     )
 
-    ensure_run_record(get_db_conn, RUN_ID, len(raw_results) + len(supplemental_results), len(results))
-    print(f"Run ID: {RUN_ID}")
+    ensure_run_record(get_db_conn, run_id, len(raw_results) + len(supplemental_results), len(results))
+    print(f"Run ID: {run_id}")
     print(f"Fetched {len(raw_results)} raw opportunities across primary query matrix.")
     print(f"Fetched {len(supplemental_results)} raw opportunities across supplemental API fetch.")
     print(f"Supplemental unique adds after merge: {supplemental_new}")
     print(f"Unique opportunities after merged dedupe: {len(results)}")
     
-    ensure_runtime_dirs(DOWNLOADS_DIR, RUN_DOWNLOADS_DIR, RUN_REPORTS_DIR)
+    ensure_runtime_dirs(downloads_dir, run_downloads_dir, run_reports_dir)
     
     runtime = ProcessingRuntime(
-        run_id=RUN_ID,
+        run_id=run_id,
         repo_root=REPO_ROOT,
-        downloads_dir=DOWNLOADS_DIR,
-        run_downloads_dir=RUN_DOWNLOADS_DIR,
-        run_stats=RUN_STATS,
+        downloads_dir=downloads_dir,
+        run_downloads_dir=run_downloads_dir,
+        run_stats=run_stats,
         headers=HEADERS,
     )
     
@@ -94,7 +99,7 @@ def process_daily():
         process_results = [future.result() for future in concurrent.futures.as_completed(futures)]
 
     new_goes, rule_watches = partition_processing_results(process_results)
-    print_processing_summary(RUN_STATS, new_goes, rule_watches)
+    print_processing_summary(run_stats, new_goes, rule_watches)
 
     print("\nSkipping final report file generation (temporarily disabled).")
     print("Report files attached to summary email may be stale until final report generation is re-enabled.")
@@ -102,13 +107,13 @@ def process_daily():
     visibility_diagnostics = compute_go_visibility_diagnostics()
     summary_subject, summary_body, summary_attachments, _classification_counts = build_summary_email_payload(
         get_db_conn_fn=get_db_conn,
-        run_id=RUN_ID,
-        run_stats=RUN_STATS,
+        run_id=run_id,
+        run_stats=run_stats,
         rule_watches=rule_watches,
         query_stats=query_stats,
         visibility_diagnostics=visibility_diagnostics,
-        run_reports_dir=RUN_REPORTS_DIR,
-        run_downloads_dir=RUN_DOWNLOADS_DIR,
+        run_reports_dir=run_reports_dir,
+        run_downloads_dir=run_downloads_dir,
     )
 
     send_summary_email(summary_subject, summary_body, summary_attachments)
@@ -122,7 +127,7 @@ def process_daily():
     else:
         print('Google Sheets sync skipped: missing configuration.')
 
-    finalize_run_record(get_db_conn, RUN_ID, RUN_STATS, len(raw_results), len(results))
+    finalize_run_record(get_db_conn, run_id, run_stats, len(raw_results), len(results))
 
 if __name__ == "__main__":
     process_daily()

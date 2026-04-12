@@ -140,7 +140,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
 
         result = None
         if score:
-            context["requirements"] = requirements
+            context = context.with_updates(requirements=requirements)
             scored = score_and_classify_opportunity(
                 r,
                 rule_eval,
