@@ -195,16 +195,16 @@ def assemble_submission_package(repo_root: str, opportunity: Dict, classificatio
         )
     )
 
-    return {
-        'base_dir': base_dir,
-        'package_type': package_meta['package_type'],
-        'review_policy': review_policy,
-        'email_subject': subject,
-        'email_body': email_body,
-        'validation': validation,
-        'written_files': written_files,
-        'metadata_path': metadata_path,
-        'checklist_path': checklist_path,
-        'manifest_path': manifest_path,
-        'compliance_matrix_path': compliance_path,
-    }
+    return SubmissionPackageResult(
+        base_dir=base_dir,
+        package_type=package_meta['package_type'],
+        review_policy=review_policy,
+        email_subject=subject,
+        email_body=email_body,
+        validation=validation,
+        written_files=written_files,
+        metadata_path=metadata_path,
+        checklist_path=checklist_path,
+        manifest_path=manifest_path,
+        compliance_matrix_path=compliance_path,
+    )

@@ -24,7 +24,7 @@ def score_and_classify_opportunity(r, rule_eval, hard_eval, score, requirements,
         combined_reason=combined_reason,
         ai_reason=ai_reason,
         suggested_next_step=suggested_next_step,
-    ).as_dict()
+    )
 
 
 def persist_scored_opportunity(cur, notice_id, rule_eval, scored):

@@ -20,6 +20,7 @@ def test_submission_package_result_as_dict_round_trip():
 
     assert payload['package_type'] == 'fast_bid'
     assert payload['compliance_matrix_path'] == 'matrix.xlsx'
+    assert payload['proposal_docx_path'] is None
 
 
 def test_build_submission_email_changes_subject_for_capture():

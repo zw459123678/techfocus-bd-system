@@ -1,5 +1,5 @@
 from dataclasses import dataclass, replace
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 
 class MappingBackedResult:
@@ -11,6 +11,21 @@ class MappingBackedResult:
 
     def __contains__(self, key: str) -> bool:
         return key in self.as_dict()
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.as_dict())
+
+    def __len__(self) -> int:
+        return len(self.as_dict())
+
+    def keys(self):
+        return self.as_dict().keys()
+
+    def items(self):
+        return self.as_dict().items()
+
+    def values(self):
+        return self.as_dict().values()
 
     def with_updates(self, **changes):
         return replace(self, **changes)
@@ -53,6 +68,7 @@ class SubmissionPackageResult(MappingBackedResult):
     checklist_path: str
     manifest_path: str
     compliance_matrix_path: str
+    proposal_docx_path: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -67,6 +83,7 @@ class SubmissionPackageResult(MappingBackedResult):
             'checklist_path': self.checklist_path,
             'manifest_path': self.manifest_path,
             'compliance_matrix_path': self.compliance_matrix_path,
+            'proposal_docx_path': self.proposal_docx_path,
         }
 
 
@@ -149,9 +166,51 @@ class ProcessingContextResult(MappingBackedResult):
 
 
 @dataclass(frozen=True)
+class ExistingOpportunityStateResult(MappingBackedResult):
+    content_hash: Optional[str]
+    email_hash: Optional[str]
+    recommendation: Optional[str]
+    workflow_status: str
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'content_hash': self.content_hash,
+            'email_hash': self.email_hash,
+            'recommendation': self.recommendation,
+            'workflow_status': self.workflow_status,
+        }
+
+
+@dataclass(frozen=True)
+class ScoreContextResult(MappingBackedResult):
+    rule_score: int
+    score_breakdown: Dict[str, Any]
+    notice_type: Optional[str]
+    deadline_date: Optional[str]
+    is_past_due: bool
+    rule_reasons: List[str]
+    hard_disposition: Optional[str]
+    hard_reasons: List[str]
+    requirements: Dict[str, Any]
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'rule_score': self.rule_score,
+            'score_breakdown': self.score_breakdown,
+            'notice_type': self.notice_type,
+            'deadline_date': self.deadline_date,
+            'is_past_due': self.is_past_due,
+            'rule_reasons': self.rule_reasons,
+            'hard_disposition': self.hard_disposition,
+            'hard_reasons': self.hard_reasons,
+            'requirements': self.requirements,
+        }
+
+
+@dataclass(frozen=True)
 class ArtifactBundleResult(MappingBackedResult):
     content_hash: str
-    submission_package: Optional[Dict[str, Any]]
+    submission_package: Optional[Any]
     target_dir: str
     result: Any
 

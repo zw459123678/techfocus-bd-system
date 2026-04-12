@@ -1,4 +1,11 @@
-from app.common.types import ArtifactBundleResult, ProcessingContextResult, ScoredOpportunity
+from app.common.types import (
+    ArtifactBundleResult,
+    ExistingOpportunityStateResult,
+    ProcessingContextResult,
+    ScoreContextResult,
+    ScoredOpportunity,
+    SubmissionPackageResult,
+)
 
 
 def test_scored_opportunity_as_dict_round_trip():
@@ -91,3 +98,47 @@ def test_artifact_bundle_result_supports_mapping_access():
 
     assert payload['content_hash'] == 'hash-1'
     assert payload.get('submission_package')['base_dir'] == 'tmp'
+
+
+def test_mapping_backed_results_support_iteration_helpers():
+    payload = SubmissionPackageResult(
+        base_dir='outputs/submissions/notice-1',
+        package_type='fast_bid',
+        review_policy={'policy': 'light'},
+        email_subject='Subject',
+        email_body='Body',
+        validation={'ok': True},
+        written_files=['a.md'],
+        metadata_path='meta.json',
+        checklist_path='check.json',
+        manifest_path='manifest.json',
+        compliance_matrix_path='matrix.xlsx',
+    )
+
+    assert 'package_type' in list(payload.keys())
+    assert payload['package_type'] in list(payload.values())
+    assert ('package_type', 'fast_bid') in list(payload.items())
+
+
+def test_existing_state_and_score_context_results_support_mapping_access():
+    existing_state = ExistingOpportunityStateResult(
+        content_hash='content',
+        email_hash='email',
+        recommendation='GO',
+        workflow_status='QUALIFIED',
+    )
+    score_context = ScoreContextResult(
+        rule_score=3,
+        score_breakdown={'fit': 1},
+        notice_type='sources_sought',
+        deadline_date='2026-04-30',
+        is_past_due=False,
+        rule_reasons=['fit'],
+        hard_disposition='WATCH',
+        hard_reasons=['platform'],
+        requirements={'response_type': 'white paper'},
+    )
+
+    assert existing_state['workflow_status'] == 'QUALIFIED'
+    assert score_context['hard_disposition'] == 'WATCH'
+    assert score_context['requirements']['response_type'] == 'white paper'
