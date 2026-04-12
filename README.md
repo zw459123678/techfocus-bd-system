@@ -27,7 +27,7 @@ tests/
   unit/                # automated pytest suite
   manual/              # manual/live debug scripts
 docs/                  # architecture notes
-knowledges/            # rules, resumes, company knowledge, and reusable data assets
+knowledge_base/        # rules, resumes, company knowledge, and reusable data assets
 downloads/             # fetched opportunity files and related source artifacts
 outputs/               # generated reports, proposals, submissions, validation output
 tmp/                   # scratch / temporary repo-local artifacts
@@ -46,7 +46,7 @@ tmp/                   # scratch / temporary repo-local artifacts
 Business-rule filters live in:
 
 ```text
-knowledges/rules_config.json
+knowledge_base/rules_config.json
 ```
 
 That file controls things like:
@@ -133,7 +133,7 @@ Recommended workflow:
 - Shared DB access now lives under `app/db/connection.py` so reporting/integrations do not depend on pipeline internals.
 - Proposal/doc input normalization is centralized in `app/proposals/proposal_input.py` and reused by both the main pipeline and session writeback.
 - See `docs/REPO_MAP.md` for the current repository map and main call chains.
-- See `scripts/README.md` for script categories and `knowledges/README.md` for knowledge-directory conventions.
+- See `scripts/README.md` for script categories and `knowledge_base/README.md` for knowledge-directory conventions.
 
 ## Google Sheets sync
 

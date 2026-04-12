@@ -21,10 +21,10 @@ from app.knowledge.resume_profile_parser import (
 from app.knowledge.resume_workbook import build_financial_summary, parse_xlsx_summary, parse_xlsx_text_cells
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-RAW_RESUME_DIR = os.path.join(REPO_ROOT, 'knowledges', 'resume_raw')
-PROFILE_DIR = os.path.join(REPO_ROOT, 'knowledges', 'staff_profiles')
-INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
-FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financial_summary.json')
+RAW_RESUME_DIR = os.path.join(REPO_ROOT, 'knowledge_base', 'resume_raw')
+PROFILE_DIR = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_profiles')
+INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
+FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'paragon_financial_summary.json')
 
 def _increment_counters(profile: Dict, category_counter: Counter, cert_counter: Counter, agency_counter: Counter) -> None:
     for category in profile['skill_categories']:

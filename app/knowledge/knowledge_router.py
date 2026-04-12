@@ -3,7 +3,7 @@ import os
 from typing import Dict, List
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-KNOWLEDGE_ROOT = os.path.join(REPO_ROOT, 'knowledges')
+KNOWLEDGE_ROOT = os.path.join(REPO_ROOT, 'knowledge_base')
 BOILERPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'boilerplate')
 TEMPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'templates')
 COMPANY_PROFILE_PATH = os.path.join(KNOWLEDGE_ROOT, 'combined_company_profile.json')

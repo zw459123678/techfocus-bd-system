@@ -1,6 +1,6 @@
 # Knowledge Directories
 
-This directory stores reusable business-development knowledge inputs.
+This directory stores reusable business-development knowledge inputs and data assets.
 
 ## Structure
 

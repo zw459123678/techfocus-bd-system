@@ -23,9 +23,9 @@ from app.proposals.proposal_assets import build_proposal_assets
 from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
-COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledges', 'combined_company_profile.json')
-FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledges', 'paragon_financial_summary.json')
+STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
+COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'combined_company_profile.json')
+FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'paragon_financial_summary.json')
 
 load_dotenv()
 

@@ -24,7 +24,7 @@ from app.rules.rule_parsing import (
 from app.rules.rule_scoring import apply_base_signals, apply_exclusion_and_timing
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledges', 'rules_config.json')
+RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'rules_config.json')
 
 HIGH_FIT_CAPTURE_TERMS = [
     'technology transformation',

@@ -9,7 +9,7 @@ app/                 core runtime code
 scripts/             operator entrypoints and maintenance utilities
 tests/               automated and manual validation
 docs/                architecture and development notes
-knowledges/          business rules, staff profiles, company knowledge, reusable data assets
+knowledge_base/      business rules, staff profiles, company knowledge, reusable data assets
 downloads/           fetched source artifacts from opportunities
 outputs/             generated reports, proposals, and submissions
 tmp/                 repo-local temporary/debug artifacts

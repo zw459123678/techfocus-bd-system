@@ -11,8 +11,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(REPO_ROOT / '.env')
 genai.configure(api_key=os.getenv('GEMINI_API_KEY'))
 
-RAW_DIR = REPO_ROOT / 'knowledges' / 'resume_raw'
-OUT_DIR = REPO_ROOT / 'knowledges' / 'staff_profiles'
+RAW_DIR = REPO_ROOT / 'knowledge_base' / 'resume_raw'
+OUT_DIR = REPO_ROOT / 'knowledge_base' / 'staff_profiles'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 MODEL = genai.GenerativeModel('gemini-2.5-pro')

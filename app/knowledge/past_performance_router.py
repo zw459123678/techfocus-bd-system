@@ -3,8 +3,8 @@ import os
 from typing import Dict, List
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledges', 'combined_company_profile.json')
-STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledges', 'staff_capability_index.json')
+COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'combined_company_profile.json')
+STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
 
 
 def _load_json(path: str, default):

@@ -39,6 +39,6 @@ htmlcov/
 .idea/
 
 # Raw knowledge sources
-knowledges/resume_raw/
+knowledge_base/resume_raw/
 
 secrets/

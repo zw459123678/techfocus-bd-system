@@ -34,7 +34,7 @@ All utilities should be invoked from their categorized module paths under `scrip
 
 ### `extract_staff_profiles.py`
 
-Reads PDF resumes from `knowledges/resume_raw/` and writes structured JSON capability profiles into `knowledges/staff_profiles/` using Gemini.
+Reads PDF resumes from `knowledge_base/resume_raw/` and writes structured JSON capability profiles into `knowledge_base/staff_profiles/` using Gemini.
 
 Suggested usage:
 
@@ -44,7 +44,7 @@ Suggested usage:
 
 Requirements:
 - `.env` with `GEMINI_API_KEY`
-- raw resume PDFs present under `knowledges/resume_raw/`
+- raw resume PDFs present under `knowledge_base/resume_raw/`
 
 ## Invocation convention
 
