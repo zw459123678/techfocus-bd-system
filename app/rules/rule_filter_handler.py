@@ -1,3 +1,6 @@
+from app.common.run_stats import increment_run_stat
+
+
 def handle_rule_filtered(cur, context, record, run_id, run_stats, compute_content_hash, persist_rule_filtered_result):
     title = context['title']
     notice_id = context['notice_id']
@@ -24,10 +27,10 @@ def handle_rule_filtered(cur, context, record, run_id, run_stats, compute_conten
     persist_rule_filtered_result(cur, notice_id, content_hash, recommendation, run_id)
 
     if disposition == 'watch':
-        run_stats['watches'] += 1
+        increment_run_stat(run_stats, 'watches')
         print(f"Rule-watch: {title} :: {combined_reason}")
         return ('RULE_WATCH', title, combined_reason, f'https://sam.gov/opp/{opp_id}/view')
 
-    run_stats['no_gos'] += 1
+    increment_run_stat(run_stats, 'no_gos')
     print(f"Rule-rejected: {title} :: {combined_reason}")
     return None

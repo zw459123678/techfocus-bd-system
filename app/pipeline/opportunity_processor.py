@@ -70,6 +70,8 @@ def extract_pdf_text(filepath):
 
 def process_single_opportunity(r, runtime: ProcessingRuntime):
     title = r.get("title") or r.get("solicitationNumber") or r.get("_id") or "unknown opportunity"
+    conn = None
+    cur = None
     try:
         if not r.get("_detail_record"):
             detail_record = fetch_opportunity_details(runtime.headers, r.get("_id"))
@@ -119,8 +121,6 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 persist_rule_filtered_result,
             )
             conn.commit()
-            cur.close()
-            conn.close()
             return result
 
         pdf_text, downloaded_files, attachments = fetch_attachment_text(
@@ -178,10 +178,24 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 compute_content_hash=compute_content_hash,
             )
 
-        cur.close()
-        conn.close()
         return result
     except Exception as e:
         print(f"Error processing {title}: {e}")
         traceback.print_exc()
         return None
+    finally:
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+        if cur is not None:
+            try:
+                cur.close()
+            except Exception:
+                pass
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass

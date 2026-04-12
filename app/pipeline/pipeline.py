@@ -4,6 +4,7 @@ from functools import partial
 import warnings
 
 from app.db.connection import get_db_conn
+from app.common.run_stats import attach_run_stats_lock
 from app.integrations.emailing import send_summary_email
 from app.common.config import PIPELINE_MAX_WORKERS
 from app.pipeline.daily_run_support import (
@@ -36,7 +37,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 
 def _build_daily_runtime_state():
     runtime_paths = build_runtime_paths(REPO_ROOT)
-    return runtime_paths, build_run_stats()
+    return runtime_paths, attach_run_stats_lock(build_run_stats())
 
 def process_daily():
     runtime_paths, run_stats = _build_daily_runtime_state()
@@ -116,7 +117,7 @@ def process_daily():
         run_downloads_dir=run_downloads_dir,
     )
 
-    send_summary_email(summary_subject, summary_body, summary_attachments)
+    summary_email_sent = send_summary_email(summary_subject, summary_body, summary_attachments)
 
     if google_sheets_sync_enabled():
         try:
@@ -127,7 +128,7 @@ def process_daily():
     else:
         print('Google Sheets sync skipped: missing configuration.')
 
-    finalize_run_record(get_db_conn, run_id, run_stats, len(raw_results), len(results))
+    finalize_run_record(get_db_conn, run_id, run_stats, len(raw_results), len(results), summary_email_sent=summary_email_sent)
 
 if __name__ == "__main__":
     process_daily()

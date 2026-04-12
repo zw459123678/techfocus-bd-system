@@ -19,7 +19,7 @@ def ensure_run_record(get_db_conn_fn, run_id, raw_hits=0, unique_hits=0):
     conn.close()
 
 
-def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits):
+def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits, summary_email_sent=False):
     conn = get_db_conn_fn(retries=6, retry_delay_seconds=5)
     cur = conn.cursor()
     cur.execute(
@@ -33,17 +33,18 @@ def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits
             no_go_count = %s,
             go_emails_sent = %s,
             go_emails_skipped = %s,
-            summary_email_sent = TRUE
+            summary_email_sent = %s
         WHERE run_id = %s
         ''',
         (
             raw_hits,
             unique_hits,
-            run_stats['new_goes'],
+            run_stats['go_candidates'],
             run_stats['watches'],
             run_stats['no_gos'],
             run_stats['go_emails_sent'],
             run_stats['go_emails_skipped'],
+            bool(summary_email_sent),
             run_id,
         )
     )
