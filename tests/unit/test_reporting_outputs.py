@@ -1,4 +1,4 @@
-from app.reporting_pkg.report_outputs import partition_rows
+from app.reporting.report_outputs import partition_rows
 
 
 def test_partition_rows_groups_recommendations_and_rule_watchs():

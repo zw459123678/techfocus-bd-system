@@ -5,6 +5,7 @@ This directory stores reusable business-development knowledge inputs.
 ## Structure
 
 - `rules_config.json` — editable scoring and rule configuration
+- `company_knowledge_base.json` — reusable company facts/positioning reference data
 - `resume_raw/` — raw source resumes or staffing source documents
 - `staff_profiles/` — generated structured staff capability profiles
 - `boilerplate/` — reusable narrative fragments / proposal boilerplate

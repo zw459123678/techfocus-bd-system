@@ -11,7 +11,7 @@ app/
   proposals/           # proposal/docx/package assembly helpers
   proposal_generators/ # content generators for specific proposal sections
   db/                  # schema initialization, upgrades, and shared DB connection helpers
-  reporting_pkg/       # markdown/xlsx report generation and digest builders
+  reporting/           # markdown/xlsx report generation and digest builders
   integrations/        # SAM fetchers, email, and Google Sheets sync
 scripts/
   pipeline/            # ingestion/reporting/sync entrypoints
@@ -27,7 +27,7 @@ tests/
   unit/                # automated pytest suite
   manual/              # manual/live debug scripts
 docs/                  # architecture notes
-knowledges/            # rules, resumes, company knowledge, financial summaries
+knowledges/            # rules, resumes, company knowledge, and reusable data assets
 downloads/             # fetched opportunity files and related source artifacts
 outputs/               # generated reports, proposals, submissions, validation output
 tmp/                   # scratch / temporary repo-local artifacts

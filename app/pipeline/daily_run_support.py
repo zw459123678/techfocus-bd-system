@@ -1,7 +1,7 @@
 import os
 from typing import Callable, Dict, Iterable, List, Sequence, Tuple
 
-from app.reporting_pkg.run_digest import build_run_digest
+from app.reporting.run_digest import build_run_digest
 
 
 SUPPLEMENTAL_MERGE_FIELDS = (

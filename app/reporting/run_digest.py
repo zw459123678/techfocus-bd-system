@@ -1,5 +1,5 @@
-from app.reporting_pkg.digest_builder import append_ranked_items, build_summary_lines
-from app.reporting_pkg.digest_queries import fetch_notable_no_go_rows, fetch_top_go_rows, fetch_top_rule_watch_rows, fetch_top_watch_rows
+from app.reporting.digest_builder import append_ranked_items, build_summary_lines
+from app.reporting.digest_queries import fetch_notable_no_go_rows, fetch_top_go_rows, fetch_top_rule_watch_rows, fetch_top_watch_rows
 
 
 def load_classification_counts(get_db_conn_fn, run_id):

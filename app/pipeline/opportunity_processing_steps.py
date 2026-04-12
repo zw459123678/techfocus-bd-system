@@ -4,7 +4,7 @@ from app.opportunity.final_state_persistence import persist_final_opportunity_st
 from app.workflow.email_policy import decide_go_email_action
 from app.integrations.emailing import send_go_package
 from app.proposals.artifact_orchestrator import create_artifacts_bundle
-from app.reporting_pkg.run_history import persist_run_history
+from app.reporting.run_history import persist_run_history
 
 
 def load_existing_state(cur, notice_id: str) -> Dict:

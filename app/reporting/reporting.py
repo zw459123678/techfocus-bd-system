@@ -3,8 +3,8 @@ import os
 
 from app.common.config import REPORTS_DIR
 from app.db.connection import get_db_conn
-from app.reporting_pkg.report_outputs import build_workbook, write_markdown_report
-from app.reporting_pkg.report_queries import fetch_opportunity_rows
+from app.reporting.report_outputs import build_workbook, write_markdown_report
+from app.reporting.report_queries import fetch_opportunity_rows
 
 
 def main():

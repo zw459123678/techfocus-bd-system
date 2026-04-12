@@ -3,7 +3,7 @@ from pathlib import Path
 
 ENTRYPOINTS = {
     'scripts/pipeline/run_daily_capture.py': ('process_daily', 'app.pipeline'),
-    'scripts/pipeline/generate_report.py': ('main', 'app.reporting_pkg.reporting'),
+    'scripts/pipeline/generate_report.py': ('main', 'app.reporting.reporting'),
 }
 
 

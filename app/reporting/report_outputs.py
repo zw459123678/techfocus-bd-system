@@ -4,7 +4,7 @@ from typing import Dict, List
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from app.reporting_pkg.report_queries import (
+from app.reporting.report_queries import (
     count_metric,
     fetch_outcomes,
     fetch_ready_to_send,
