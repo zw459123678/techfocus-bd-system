@@ -2,44 +2,22 @@ import json
 from pathlib import Path
 from typing import Dict, Tuple
 
-from app.doc_generator import build_session_writeback_seed
+from app.proposals.doc_generation import build_session_writeback_seed
 from app.pipeline.pipeline_helpers import generate_docs_and_package
-from app.proposals.proposal_cleanup import clean_generated_docs, enrich_opportunity_header_fields
+from app.proposals.proposal_input import build_proposal_opportunity_from_exported_json, build_proposal_score_payload
 from app.session_writeback import load_session_writeback_docs, write_session_writeback_template
 
 
 def build_opportunity_payload_from_json(opportunity: Dict) -> Dict:
-    requirements = opportunity.get('parsed_requirements', {}) or {}
-    classification = opportunity.get('classification', {}) or {}
-    notice_id = opportunity.get('solicitation_number') or opportunity.get('source_record_id') or 'unknown_notice'
-    return enrich_opportunity_header_fields(
-        {
-            'title': opportunity.get('title', ''),
-            'notice_id': notice_id,
-            'agency': opportunity.get('agency') or '',
-            'subagency': opportunity.get('sub_agency') or '',
-            'office': opportunity.get('office') or '',
-            'naics_code': ((opportunity.get('naics') or [''])[0] if isinstance(opportunity.get('naics'), list) and opportunity.get('naics') else ''),
-            'set_aside': ((opportunity.get('set_aside') or [''])[0] if isinstance(opportunity.get('set_aside'), list) and opportunity.get('set_aside') else ''),
-            'deadline': opportunity.get('due_date') or '',
-            'url': (opportunity.get('links') or {}).get('sam', ''),
-            'description': opportunity.get('normalized_description') or opportunity.get('raw_description') or '',
-            'notice_type': opportunity.get('notice_type', ''),
-            'clearance_required': requirements.get('clearance_required', ''),
-            'response_type': requirements.get('response_type', ''),
-            'contract_type': requirements.get('contract_type', ''),
-            'contract_vehicle': requirements.get('contract_vehicle', ''),
-        },
-        requirements,
-    )
+    return build_proposal_opportunity_from_exported_json(opportunity)
 
 
 def build_ai_score_from_json(opportunity: Dict, reason: str = 'Manual session writeback draft.') -> Dict:
-    return {
-        'classification': opportunity.get('classification', {}),
-        'requirements': opportunity.get('parsed_requirements', {}),
-        'reason': reason,
-    }
+    return build_proposal_score_payload(
+        ai_reason=reason,
+        classification=opportunity.get('classification', {}),
+        requirements=opportunity.get('parsed_requirements', {}),
+    )
 
 
 def create_writeback_template_from_opportunity_json(opportunity_path: str) -> Tuple[str, Dict]:
