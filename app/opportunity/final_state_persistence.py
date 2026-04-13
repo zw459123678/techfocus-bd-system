@@ -23,6 +23,11 @@ def persist_final_opportunity_state(
     artifacts_reused: bool = False,
 ):
     opportunity = ensure_canonical_opportunity_result(opportunity)
+    package_dir = submission_package.base_dir if submission_package else None
+    proposal_docx_path = submission_package.proposal_docx_path if submission_package else None
+    metadata_path = submission_package.metadata_path if submission_package else None
+    manifest_path = submission_package.manifest_path if submission_package else None
+    compliance_matrix_path = submission_package.compliance_matrix_path if submission_package else None
     derived_state = derive_workflow_state(classification, submission_package, recommendation)
     if artifacts_reused:
         derived_state = WorkflowStateResult(
@@ -67,7 +72,12 @@ def persist_final_opportunity_state(
             solicitation_number = %s,
             source_record_id = %s,
             opportunity_id = %s,
-            psc_code = %s
+            psc_code = %s,
+            package_dir = COALESCE(%s, package_dir),
+            proposal_docx_path = COALESCE(%s, proposal_docx_path),
+            proposal_metadata_path = COALESCE(%s, proposal_metadata_path),
+            proposal_manifest_path = COALESCE(%s, proposal_manifest_path),
+            compliance_matrix_path = COALESCE(%s, compliance_matrix_path)
         WHERE notice_id = %s
         ''',
         (
@@ -85,6 +95,11 @@ def persist_final_opportunity_state(
             opportunity_payload.get('source_record_id'),
             opportunity_payload.get('opportunity_id'),
             ', '.join(opportunity_payload.get('psc', [])),
+            package_dir,
+            proposal_docx_path,
+            metadata_path,
+            manifest_path,
+            compliance_matrix_path,
             notice_id,
         )
     )

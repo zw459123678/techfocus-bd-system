@@ -48,6 +48,11 @@ def upgrade_db():
             workflow_status VARCHAR(50) DEFAULT 'DISCOVERED',
             proposal_status VARCHAR(50) DEFAULT 'not_started',
             submission_status VARCHAR(50) DEFAULT 'not_submitted',
+            package_dir TEXT,
+            proposal_docx_path TEXT,
+            proposal_metadata_path TEXT,
+            proposal_manifest_path TEXT,
+            compliance_matrix_path TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
@@ -80,6 +85,11 @@ def upgrade_db():
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS workflow_status VARCHAR(50) DEFAULT 'DISCOVERED'",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS proposal_status VARCHAR(50) DEFAULT 'not_started'",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS submission_status VARCHAR(50) DEFAULT 'not_submitted'",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS package_dir TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS proposal_docx_path TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS proposal_metadata_path TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS proposal_manifest_path TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS compliance_matrix_path TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS raw_description TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS normalized_description TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS source_status TEXT",

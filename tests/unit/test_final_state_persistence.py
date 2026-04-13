@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.common.type_models.proposals import SubmissionPackageResult
 from app.common.type_models.pipeline import WorkflowStateResult
 from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
 
@@ -47,6 +48,71 @@ def test_persist_final_opportunity_state_updates_record(monkeypatch):
     assert updated.workflow.workflow_status == 'QUALIFIED'
     assert len(cur.calls) == 1
     assert cur.calls[0][1][-1] == 'notice-1'
+
+
+def test_persist_final_opportunity_state_persists_local_artifact_paths(monkeypatch):
+    monkeypatch.setattr(
+        'app.opportunity.final_state_persistence.derive_workflow_state',
+        lambda classification, submission_package, recommendation: WorkflowStateResult(
+            proposal_status='package_ready',
+            submission_mode='email',
+            submission_status='not_submitted',
+            workflow_status='QUALIFIED',
+        ),
+    )
+    monkeypatch.setattr(
+        'app.opportunity.final_state_persistence.persist_workflow_state',
+        lambda cur, notice_id, content_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
+    )
+
+    cur = RecordingCur()
+    opportunity = {
+        'attachments': [],
+        'links': {},
+        'parsed_requirements': {},
+        'workflow': {},
+        'source_status': 'active',
+        'pipeline_status': 'qualified',
+        'raw_description': 'raw',
+        'normalized_description': 'normalized',
+        'solicitation_number': 'sol-1',
+        'source_record_id': 'src-1',
+        'opportunity_id': 'opp-1',
+        'psc': ['R425'],
+    }
+    submission_package = SubmissionPackageResult(
+        base_dir='outputs/submissions/notice-1',
+        package_type='capture_response',
+        review_policy={},
+        email_subject='subject',
+        email_body='body',
+        validation={},
+        written_files=[],
+        metadata_path='outputs/submissions/notice-1/metadata.json',
+        checklist_path='outputs/submissions/notice-1/checklist.json',
+        manifest_path='outputs/submissions/notice-1/artifact_manifest.json',
+        compliance_matrix_path='outputs/submissions/notice-1/compliance.xlsx',
+        proposal_docx_path='outputs/submissions/notice-1/final.docx',
+    )
+
+    persist_final_opportunity_state(
+        cur,
+        'notice-1',
+        opportunity,
+        {'go_type': 'GO_BID'},
+        submission_package,
+        'GO',
+        'hash',
+        'run-1',
+        'DISCOVERED',
+    )
+
+    params = cur.calls[0][1]
+    assert params[-6] == 'outputs/submissions/notice-1'
+    assert params[-5] == 'outputs/submissions/notice-1/final.docx'
+    assert params[-4] == 'outputs/submissions/notice-1/metadata.json'
+    assert params[-3] == 'outputs/submissions/notice-1/artifact_manifest.json'
+    assert params[-2] == 'outputs/submissions/notice-1/compliance.xlsx'
 
 
 def test_persist_final_opportunity_state_preserves_existing_status_when_artifacts_reused(monkeypatch):
