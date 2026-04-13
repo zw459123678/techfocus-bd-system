@@ -1,0 +1,56 @@
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+from app.common.type_models.serialization import normalized_payload
+
+
+@dataclass(frozen=True)
+class ProposalOpportunityResult:
+    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+
+
+@dataclass(frozen=True)
+class ProposalScorePayloadResult:
+    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+
+
+@dataclass(frozen=True)
+class SubmissionPackageResult:
+    base_dir: str
+    package_type: str
+    review_policy: Dict[str, Any]
+    email_subject: str
+    email_body: str
+    validation: Dict[str, Any]
+    written_files: List[str]
+    metadata_path: str
+    checklist_path: str
+    manifest_path: str
+    compliance_matrix_path: str
+    proposal_docx_path: Optional[str] = None
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "SubmissionPackageResult":
+        payload = normalized_payload(payload)
+        return cls(
+            base_dir=str(payload.get('base_dir', '') or ''),
+            package_type=str(payload.get('package_type', '') or ''),
+            review_policy=dict(payload.get('review_policy', {}) or {}),
+            email_subject=str(payload.get('email_subject', '') or ''),
+            email_body=str(payload.get('email_body', '') or ''),
+            validation=dict(payload.get('validation', {}) or {}),
+            written_files=list(payload.get('written_files', []) or []),
+            metadata_path=str(payload.get('metadata_path', '') or ''),
+            checklist_path=str(payload.get('checklist_path', '') or ''),
+            manifest_path=str(payload.get('manifest_path', '') or ''),
+            compliance_matrix_path=str(payload.get('compliance_matrix_path', '') or ''),
+            proposal_docx_path=payload.get('proposal_docx_path'),
+        )
+
+
+@dataclass(frozen=True)
+class ArtifactBundleResult:
+    content_hash: str
+    submission_package: Optional[Any]
+    target_dir: str
+    result: Any
