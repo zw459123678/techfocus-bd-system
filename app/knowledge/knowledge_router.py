@@ -1,7 +1,7 @@
 import json
 import os
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from app.common.paths import KNOWLEDGE_BASE_DIR, KNOWLEDGE_TEMPLATES_DIR
 
@@ -118,32 +118,79 @@ def build_company_facts(company_profile: Dict) -> Dict:
     }
 
 
+def _normalize_terms(values: Sequence[str]) -> List[str]:
+    terms: List[str] = []
+    for value in values:
+        text = str(value or '').strip().lower()
+        if not text:
+            continue
+        if text not in terms:
+            terms.append(text)
+    return terms
+
+
+def _context_terms(opportunity: Dict, requirements: Dict) -> List[str]:
+    requirement_lines = requirements.get('requirement_lines', []) or []
+    named_products = requirements.get('named_products', []) or []
+    values: List[str] = [
+        opportunity.get('title', ''),
+        opportunity.get('agency', ''),
+        opportunity.get('office', ''),
+        opportunity.get('notice_type', ''),
+        requirements.get('contract_type', ''),
+        requirements.get('response_type', ''),
+        requirements.get('clearance_required', ''),
+    ]
+    values.extend(requirements.get('capability_keywords', []) or [])
+    values.extend(named_products[:6])
+    values.extend(requirement_lines[:8])
+    return _normalize_terms(values)
+
+
+def _score_against_terms(text: str, terms: Sequence[str]) -> Tuple[int, List[str]]:
+    hay = str(text or '').lower()
+    score = 0
+    reasons: List[str] = []
+    for term in terms:
+        if not term:
+            continue
+        if term in hay:
+            weight = 3 if ' ' in term else 1
+            score += weight
+            reasons.append(term)
+    return score, reasons[:4]
+
+
+def _rank_text_items(items: Sequence[str], terms: Sequence[str], limit: int) -> List[str]:
+    normalized = [str(item).strip() for item in items if str(item).strip()]
+    ranked = sorted(normalized, key=lambda item: _score_against_terms(item, terms)[0], reverse=True)
+    matched = [item for item in ranked if _score_against_terms(item, terms)[0] > 0]
+    return (matched or ranked)[:limit]
+
+
+def _rank_dict_items(items: Sequence[Dict], terms: Sequence[str], *, text_fields: Sequence[str], limit: int) -> List[Dict]:
+    ranked: List[Tuple[int, Dict]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        search_text = ' '.join(str(item.get(field, '') or '') for field in text_fields)
+        score, reasons = _score_against_terms(search_text, terms)
+        payload = dict(item)
+        payload['selection_score'] = score
+        payload['selection_reasons'] = reasons
+        ranked.append((score, payload))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    selected = [payload for _score, payload in ranked if _score > 0]
+    if not selected:
+        selected = [payload for _score, payload in ranked]
+    return selected[:limit]
+
+
 def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requirements: Optional[Dict] = None) -> Dict:
     requirements = requirements or {}
     opportunity = opportunity or {}
     selected = dict(company_facts or {})
-    keywords = [str(value).lower() for value in (requirements.get('capability_keywords') or []) if value]
-    haystack = ' '.join(
-        str(value or '')
-        for value in [
-            opportunity.get('title', ''),
-            opportunity.get('agency', ''),
-            opportunity.get('notice_type', ''),
-            requirements.get('contract_type', ''),
-            requirements.get('response_type', ''),
-            ' '.join(requirements.get('requirement_lines', [])[:10]),
-        ]
-    ).lower()
-
-    def _score(item: str) -> int:
-        text = str(item or '').lower()
-        score = 0
-        for keyword in keywords:
-            if keyword and keyword in text:
-                score += 2
-        if haystack and text and any(token in text for token in haystack.split()):
-            score += 1
-        return score
+    terms = _context_terms(opportunity, requirements)
 
     for key, limit in [
         ('core_capabilities', 6),
@@ -154,9 +201,37 @@ def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requir
         items = list(selected.get(key, []) or [])
         if not items:
             continue
-        ranked = sorted(items, key=_score, reverse=True)
-        matched = [item for item in ranked if _score(item) > 0]
-        selected[key] = (matched or ranked)[:limit]
+        selected[key] = _rank_text_items(items, terms, limit)
+
+    company_knowledge_base = load_company_knowledge_base()
+    selected['selected_personnel'] = _rank_dict_items(
+        company_knowledge_base.get('key_personnel', []) or [],
+        terms,
+        text_fields=('name', 'role', 'expertise'),
+        limit=5,
+    )
+    selected['selected_past_performance'] = _rank_dict_items(
+        company_knowledge_base.get('past_performance_highlights', []) or [],
+        terms,
+        text_fields=('project', 'agency', 'scope', 'headline', 'relevance'),
+        limit=5,
+    )
+    technical = company_knowledge_base.get('technical_capabilities', {}) or {}
+    selected['selected_technical_capabilities'] = sorted(
+        [
+            {
+                'category': category,
+                'items': _rank_text_items(values or [], terms, 4),
+                'selection_score': _score_against_terms(' '.join(values or []), terms)[0],
+                'selection_reasons': _score_against_terms(' '.join(values or []), terms)[1],
+            }
+            for category, values in technical.items()
+            if _rank_text_items(values or [], terms, 4)
+        ],
+        key=lambda item: int(item.get('selection_score', 0) or 0),
+        reverse=True,
+    )
+    selected['selection_context_terms'] = terms[:20]
 
     return selected
 

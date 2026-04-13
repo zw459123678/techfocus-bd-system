@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Sequence, Tuple
 
 from app.common.paths import KNOWLEDGE_BASE_DIR
 
@@ -25,13 +25,43 @@ def _score_text_against_keywords(text: str, keywords: List[str]) -> int:
     return score
 
 
+def _selection_reasons(text: str, keywords: Sequence[str]) -> List[str]:
+    hay = (text or '').lower()
+    reasons = [kw for kw in keywords if kw and kw.lower() in hay]
+    return reasons[:4]
+
+
+def _context_keywords(opportunity: Dict, requirements: Dict) -> List[str]:
+    values: List[str] = []
+    values.extend(requirements.get('capability_keywords', []) or [])
+    values.extend((requirements.get('named_products') or [])[:6])
+    values.extend((requirements.get('requirement_lines') or [])[:8])
+    values.extend([
+        opportunity.get('title', ''),
+        opportunity.get('agency', ''),
+        opportunity.get('notice_type', ''),
+        requirements.get('contract_type', ''),
+        requirements.get('response_type', ''),
+    ])
+    keywords: List[str] = []
+    for value in values:
+        text = str(value or '').strip()
+        if text and text not in keywords:
+            keywords.append(text)
+    return keywords
+
+
+def _rank_item(score: int, payload: Dict) -> Tuple[int, Dict]:
+    return score, payload
+
+
 def select_relevant_experience(opportunity: Dict, requirements: Dict, top_n: int = 5) -> List[Dict]:
     staff_index = _load_json(STAFF_INDEX_PATH, {'profiles': []})
     company_profile = _load_json(COMPANY_PROFILE_PATH, {})
-    keywords = requirements.get('capability_keywords', [])
+    keywords = _context_keywords(opportunity, requirements)
     title_desc = f"{opportunity.get('title', '')} {opportunity.get('description', '')}"
 
-    ranked = []
+    ranked: List[Tuple[int, Dict]] = []
     for profile in staff_index.get('profiles', []):
         profile_text = ' '.join([
             profile.get('headline', ''),
@@ -45,14 +75,15 @@ def select_relevant_experience(opportunity: Dict, requirements: Dict, top_n: int
         if agency_text and agency_text in profile_agencies:
             score += 2
         if score > 0:
-            ranked.append({
+            ranked.append(_rank_item(score, {
                 'type': 'staff_profile',
                 'name': profile.get('name', 'Unknown'),
                 'headline': profile.get('headline', ''),
                 'skills': profile.get('top_skills', [])[:8],
                 'score': score,
+                'selection_reasons': _selection_reasons(profile_text, keywords),
                 'summary': profile.get('summary_excerpt', '')[:600],
-            })
+            }))
 
     capabilities = company_profile.get('capabilities', {})
     capability_summary = {
@@ -61,12 +92,13 @@ def select_relevant_experience(opportunity: Dict, requirements: Dict, top_n: int
         'headline': 'Company capability context',
         'skills': capabilities.get('core', [])[:10],
         'score': _score_text_against_keywords(title_desc, capabilities.get('core', [])),
+        'selection_reasons': _selection_reasons(title_desc, capabilities.get('core', [])),
         'summary': company_profile.get('positioning_guidance', {}).get('default', ''),
     }
-    ranked.append(capability_summary)
+    ranked.append(_rank_item(capability_summary['score'], capability_summary))
 
-    ranked.sort(key=lambda x: x['score'], reverse=True)
-    return ranked[:top_n]
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    return [payload for _score, payload in ranked[:top_n]]
 
 
 def render_experience_summary(items: List[Dict]) -> str:
@@ -75,6 +107,8 @@ def render_experience_summary(items: List[Dict]) -> str:
     lines = []
     for item in items:
         lines.append(f"- {item.get('name', 'Unknown')} | score={item.get('score', 0)} | {item.get('headline', '')}")
+        if item.get('selection_reasons'):
+            lines.append(f"  Match: {', '.join(item.get('selection_reasons', [])[:4])}")
         if item.get('skills'):
             lines.append(f"  Skills: {', '.join(item.get('skills', [])[:8])}")
         if item.get('summary'):

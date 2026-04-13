@@ -80,6 +80,10 @@ def template_fields_prompt_fragment() -> str:
     return json.dumps(TEMPLATE_FIELDS_SCHEMA, ensure_ascii=False, separators=(",", ":"))
 
 
+def template_section_prompt_fragment(section_key: str) -> str:
+    return json.dumps(TEMPLATE_FIELDS_SCHEMA[section_key], ensure_ascii=False, separators=(",", ":"))
+
+
 def _string(value: Any) -> str:
     if value is None:
         return ""
@@ -170,6 +174,12 @@ def normalize_template_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
     normalized["points_of_contact_and_closing"]["paragraphs"] = _normalize_strings(section.get("paragraphs"), 2)
 
     return normalized
+
+
+def normalize_template_section(section_key: str, payload: Any) -> Dict[str, Any]:
+    if section_key not in TEMPLATE_FIELDS_SCHEMA:
+        raise KeyError(f"Unknown template section: {section_key}")
+    return normalize_template_fields({section_key: payload})[section_key]
 
 
 def assert_template_payload_contract(payload: Dict[str, Any]) -> None:

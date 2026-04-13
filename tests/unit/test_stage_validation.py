@@ -5,7 +5,7 @@ from app.proposals.stage_validation import run_stage_validation, validate_stage_
 
 @pytest.fixture(autouse=True)
 def _disable_ai_template_calls(monkeypatch):
-    monkeypatch.setattr("app.proposals.template_payload_builder.generate_field_json", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("disabled in unit test")))
+    monkeypatch.setattr("app.proposals.template_ai_sections.generate_field_json", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("disabled in unit test")))
 
 
 def test_validate_stage_outputs_accepts_expected_shape():

@@ -1,6 +1,7 @@
 import pytest
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
+from app.proposals.proposal_quality import ProposalQualityError, assert_template_payload_quality
 from app.proposals.template_schema import (
     TemplatePayloadContractError,
     assert_template_payload_contract,
@@ -59,3 +60,25 @@ def test_assert_template_payload_contract_rejects_missing_required_section():
 
     with pytest.raises(TemplatePayloadContractError):
         assert_template_payload_contract(payload)
+
+
+def test_assert_template_payload_quality_rejects_duplicate_rows_and_markdown():
+    payload = build_docx_payload_seed_from_opportunity(
+        {
+            "source_record_id": "sam:test-2",
+            "solicitation_number": "TEST-2",
+            "title": "Test Opportunity",
+            "agency": "Test Agency",
+            "notice_type": "sources_sought",
+            "links": {"sam": "https://sam.gov/opp/test-2/view"},
+            "classification": {"go_type": "GO_CAPTURE", "classification_basis": {"notice_type": "sources_sought"}},
+            "parsed_requirements": {},
+            "scoring": {},
+        }
+    )
+    sections = {section["key"]: section for section in payload["sections"]}
+    sections["technical_capability_matrix"]["table"]["rows"] = [["same", "same", "same"], ["same", "same", "same"]]
+    sections["executive_summary"]["blocks"][0]["text"] = "**bad markdown**"
+
+    with pytest.raises(ProposalQualityError):
+        assert_template_payload_quality(payload)

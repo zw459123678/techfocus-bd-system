@@ -20,7 +20,7 @@ INTEL_DOCS = {
 
 @pytest.fixture(autouse=True)
 def _disable_ai_template_calls(monkeypatch):
-    monkeypatch.setattr('app.proposals.template_payload_builder.generate_field_json', lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError('disabled in unit test')))
+    monkeypatch.setattr('app.proposals.template_ai_sections.generate_field_json', lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError('disabled in unit test')))
 
 
 def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: Path, monkeypatch):

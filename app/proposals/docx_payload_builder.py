@@ -91,37 +91,69 @@ def _positioning_differentiators(context: Dict[str, Any], limit: int) -> list:
 
 
 def _technical_rows(context: Dict[str, Any], notice_id: str) -> list:
-    company_knowledge_base = context.get("company_knowledge_base") or {}
-    technical = company_knowledge_base.get("technical_capabilities") or {}
-    rows = [
-        ["Cloud Hosting & Migration", ", ".join(_text_list(technical.get("cloud_hosting_migration"), 4)), notice_id],
-        ["Security & Compliance", ", ".join(_text_list(technical.get("security_compliance"), 4)), "FISMA / ATO readiness"],
-        ["Web Systems & CMS", ", ".join(_text_list(technical.get("web_systems_cms"), 4)), "Enterprise system operations"],
-        ["AI / ML & Analytics", ", ".join(_text_list(technical.get("ai_ml_analytics"), 4)), "Mission analytics fit"],
-        ["Project Management", ", ".join(_text_list(technical.get("project_management"), 4)), "Delivery discipline"],
-        ["Content & Dissemination", ", ".join(_text_list(technical.get("content_and_dissemination"), 4)), "User communication support"],
-    ]
+    selected_capabilities = _list(context.get("selected_technical_capabilities"))
+    rows = []
+    reference_map = {
+        "cloud_hosting_migration": notice_id,
+        "security_compliance": "FISMA / ATO readiness",
+        "web_systems_cms": "Enterprise system operations",
+        "ai_ml_analytics": "Mission analytics fit",
+        "project_management": "Delivery discipline",
+        "content_and_dissemination": "User communication support",
+    }
+    label_map = {
+        "cloud_hosting_migration": "Cloud Hosting & Migration",
+        "security_compliance": "Security & Compliance",
+        "web_systems_cms": "Web Systems & CMS",
+        "ai_ml_analytics": "AI / ML & Analytics",
+        "project_management": "Project Management",
+        "content_and_dissemination": "Content & Dissemination",
+    }
+    for item in selected_capabilities[:6]:
+        if not isinstance(item, dict):
+            continue
+        category = str(item.get("category") or "")
+        points = _text_list(item.get("items"), 4)
+        if not points:
+            continue
+        rows.append([
+            label_map.get(category, category.replace("_", " ").title()),
+            ", ".join(points),
+            reference_map.get(category, notice_id),
+        ])
+    if not rows:
+        company_knowledge_base = context.get("company_knowledge_base") or {}
+        technical = company_knowledge_base.get("technical_capabilities") or {}
+        rows = [
+            ["Cloud Hosting & Migration", ", ".join(_text_list(technical.get("cloud_hosting_migration"), 4)), notice_id],
+            ["Security & Compliance", ", ".join(_text_list(technical.get("security_compliance"), 4)), "FISMA / ATO readiness"],
+            ["Web Systems & CMS", ", ".join(_text_list(technical.get("web_systems_cms"), 4)), "Enterprise system operations"],
+            ["AI / ML & Analytics", ", ".join(_text_list(technical.get("ai_ml_analytics"), 4)), "Mission analytics fit"],
+            ["Project Management", ", ".join(_text_list(technical.get("project_management"), 4)), "Delivery discipline"],
+            ["Content & Dissemination", ", ".join(_text_list(technical.get("content_and_dissemination"), 4)), "User communication support"],
+        ]
     return [row for row in rows if row[1]]
 
 
 def _key_personnel_rows(context: Dict[str, Any]) -> list:
-    company_knowledge_base = (context.get("company_knowledge_base") or {})
-    personnel = _list(company_knowledge_base.get("key_personnel"))[:6]
+    personnel = _list(context.get("selected_personnel"))[:6]
     rows = []
     for person in personnel:
         if not isinstance(person, dict):
             continue
+        expertise = str(person.get("expertise") or "")
+        if person.get("selection_reasons"):
+            expertise = f"{expertise} | Match: {', '.join(person.get('selection_reasons', [])[:2])}".strip(" |")
         rows.append([
             str(person.get("name") or ""),
             str(person.get("role") or ""),
-            str(person.get("expertise") or ""),
+            expertise,
         ])
     return [row for row in rows if row[0]]
 
 
 def _past_performance_rows(context: Dict[str, Any]) -> list:
-    company_knowledge_base = (context.get("company_knowledge_base") or {})
-    highlights = _list(company_knowledge_base.get("past_performance_highlights"))[:5]
+    highlights = _list(context.get("selected_past_performance"))[:5]
     rows = []
     for item in highlights:
         if not isinstance(item, dict):
@@ -130,7 +162,7 @@ def _past_performance_rows(context: Dict[str, Any]) -> list:
             str(item.get("project") or ""),
             str(item.get("agency") or ""),
             str(item.get("scope") or item.get("headline") or "Federal systems support"),
-            str(item.get("relevance") or ""),
+            str(item.get("relevance") or ', '.join(item.get("selection_reasons", [])[:3])),
         ])
     return [row for row in rows if row[0]]
 

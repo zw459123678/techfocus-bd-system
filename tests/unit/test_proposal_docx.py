@@ -9,7 +9,7 @@ from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx
 
 @pytest.fixture(autouse=True)
 def _disable_ai_template_calls(monkeypatch):
-    monkeypatch.setattr("app.proposals.template_payload_builder.generate_field_json", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("disabled in unit test")))
+    monkeypatch.setattr("app.proposals.template_ai_sections.generate_field_json", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("disabled in unit test")))
 
 
 def test_expand_text_blocks_cleans_markdown_and_bullets():

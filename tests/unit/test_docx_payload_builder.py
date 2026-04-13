@@ -28,6 +28,9 @@ def test_build_docx_payload_from_real_opportunity_snapshot():
         if isinstance(block, dict)
     )
     assert "selected_company_context" in payload["meta"]
+    assert payload["meta"]["selected_company_context"].get("selected_personnel")
+    assert payload["meta"]["selected_company_context"].get("selected_past_performance")
+    assert payload["meta"]["selected_company_context"].get("selected_technical_capabilities")
 
 
 def test_build_docx_payload_seed_function_matches_compat_entrypoint():
