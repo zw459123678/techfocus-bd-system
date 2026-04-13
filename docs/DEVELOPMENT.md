@@ -18,6 +18,10 @@ Example `.env` settings:
 AI_PROVIDER=gemini
 GEMINI_API_KEY=...
 # or
+AI_PROVIDER=claude
+CLAUDE_API_KEY=...
+CLAUDE_MODEL=claude-sonnet-4-20250514
+# or
 AI_PROVIDER=openai
 OPENAI_API_KEY=...
 OPENAI_MODEL=gpt-5.4

@@ -22,3 +22,68 @@ def test_generate_text_allows_explicit_provider_override(monkeypatch):
     monkeypatch.setattr(ai_client, '_openai_generate', lambda prompt, json_mode=False: 'openai-ok')
 
     assert ai_client.generate_text('hello', provider='openai') == 'openai-ok'
+
+
+def test_generate_text_routes_to_claude(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'claude')
+    monkeypatch.setattr(ai_client, '_claude_generate', lambda prompt, json_mode=False: 'claude-ok')
+
+    assert ai_client.generate_text('hello') == 'claude-ok'
+
+
+def test_generate_json_routes_to_claude(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'claude')
+    monkeypatch.setattr(ai_client, '_claude_generate', lambda prompt, json_mode=False: '{"ok": true}')
+
+    assert ai_client.generate_json('hello') == {'ok': True}
+
+
+def test_generate_text_falls_back_from_gemini_to_claude(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'gemini')
+    monkeypatch.setattr(ai_client, 'CLAUDE_API_KEY', 'claude-key')
+    monkeypatch.setattr(ai_client, 'OPENAI_API_KEY', '')
+    monkeypatch.setattr(ai_client, '_gemini_generate', lambda prompt: (_ for _ in ()).throw(RuntimeError('429 quota exceeded')))
+    monkeypatch.setattr(ai_client, '_claude_generate', lambda prompt, json_mode=False: 'claude-fallback')
+
+    assert ai_client.generate_text('hello') == 'claude-fallback'
+
+
+def test_generate_field_result_text_builds_targeted_prompt(monkeypatch):
+    captured = {}
+
+    def _fake_generate_text(prompt, provider=None):
+        captured['prompt'] = prompt
+        captured['provider'] = provider
+        return 'field-output'
+
+    monkeypatch.setattr(ai_client, 'generate_text', _fake_generate_text)
+
+    result = ai_client.generate_field_result(
+        'executive_summary',
+        {'title': 'Example opportunity'},
+        instructions='Keep it short.',
+        provider='claude',
+    )
+
+    assert result == 'field-output'
+    assert 'Target field: executive_summary' in captured['prompt']
+    assert 'Example opportunity' in captured['prompt']
+    assert captured['provider'] == 'claude'
+
+
+def test_generate_field_result_json_unwraps_named_field(monkeypatch):
+    monkeypatch.setattr(
+        ai_client,
+        'generate_json',
+        lambda prompt, provider=None: {
+            'technical_capability_matrix': {'rows': [['A', 'B', 'C']]},
+        },
+    )
+
+    result = ai_client.generate_field_result(
+        'technical_capability_matrix',
+        {'title': 'Example opportunity'},
+        output_kind='json',
+    )
+
+    assert result == {'rows': [['A', 'B', 'C']]}

@@ -1,10 +1,21 @@
 import json
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import requests
 
-from app.common.config import AI_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL
+from app.common.config import (
+    AI_PROVIDER,
+    CLAUDE_API_KEY,
+    CLAUDE_BASE_URL,
+    CLAUDE_MODEL,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    OPENAI_API_KEY,
+    OPENAI_BASE_URL,
+    OPENAI_MODEL,
+)
+from app.common.types import to_serializable
 
 warnings.filterwarnings(
     "ignore",
@@ -25,6 +36,13 @@ def _strip_code_fence(text: str) -> str:
     if raw.startswith('```'):
         return raw[3:-3].strip()
     return raw
+
+
+def _json_only_prompt(prompt: str) -> str:
+    return (
+        f"{prompt.rstrip()}\n\n"
+        "Return only a valid JSON object. Do not include markdown fences, commentary, or extra text."
+    )
 
 
 def _gemini_generate(prompt: str) -> str:
@@ -68,6 +86,36 @@ def _openai_generate(prompt: str, json_mode: bool = False) -> str:
     return ((data.get('choices') or [{}])[0].get('message') or {}).get('content', '').strip()
 
 
+def _claude_generate(prompt: str, json_mode: bool = False) -> str:
+    if not CLAUDE_API_KEY:
+        raise RuntimeError('CLAUDE_API_KEY is not configured.')
+
+    response = requests.post(
+        f"{CLAUDE_BASE_URL.rstrip('/')}/messages",
+        headers={
+            'x-api-key': CLAUDE_API_KEY,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+        },
+        json={
+            'model': CLAUDE_MODEL,
+            'max_tokens': 4096,
+            'messages': [
+                {
+                    'role': 'user',
+                    'content': _json_only_prompt(prompt) if json_mode else prompt,
+                }
+            ],
+        },
+        timeout=120,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    content = payload.get('content') or []
+    text_parts = [item.get('text', '') for item in content if isinstance(item, dict) and item.get('type') == 'text']
+    return '\n'.join(part for part in text_parts if part).strip()
+
+
 def _is_retryable_gemini_quota_error(exc: Exception) -> bool:
     message = str(exc).lower()
     return any(token in message for token in [
@@ -81,34 +129,129 @@ def _is_retryable_gemini_quota_error(exc: Exception) -> bool:
     ])
 
 
+def _gemini_quota_fallback_provider() -> Optional[str]:
+    if CLAUDE_API_KEY:
+        return 'claude'
+    if OPENAI_API_KEY:
+        return 'openai'
+    return None
+
+
+def _generate_with_provider(prompt: str, provider: str, *, json_mode: bool = False) -> str:
+    if provider == 'openai':
+        return _openai_generate(prompt, json_mode=json_mode)
+    if provider == 'claude':
+        return _claude_generate(prompt, json_mode=json_mode)
+    if provider == 'gemini':
+        return _gemini_generate(prompt)
+    raise ValueError(f'Unsupported AI provider: {provider}')
+
+
 def generate_text(prompt: str, provider: Optional[str] = None) -> str:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
-    if active_provider == 'openai':
-        return _openai_generate(prompt, json_mode=False)
+    if active_provider in {'openai', 'claude'}:
+        return _generate_with_provider(prompt, active_provider, json_mode=False)
     if active_provider == 'gemini':
         try:
             return _gemini_generate(prompt)
         except Exception as exc:
-            if OPENAI_API_KEY and _is_retryable_gemini_quota_error(exc):
-                print(f'Gemini unavailable ({exc}); falling back to OpenAI for text generation.')
-                return _openai_generate(prompt, json_mode=False)
+            fallback_provider = _gemini_quota_fallback_provider()
+            if fallback_provider and _is_retryable_gemini_quota_error(exc):
+                print(
+                    f'Gemini unavailable ({exc}); falling back to '
+                    f'{fallback_provider.capitalize()} for text generation.'
+                )
+                return _generate_with_provider(prompt, fallback_provider, json_mode=False)
             raise
     raise ValueError(f'Unsupported AI provider: {active_provider}')
 
 
 def generate_json(prompt: str, provider: Optional[str] = None) -> Dict[str, Any]:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
-    if active_provider == 'openai':
-        text = _openai_generate(prompt, json_mode=True)
+    if active_provider in {'openai', 'claude'}:
+        text = _generate_with_provider(prompt, active_provider, json_mode=True)
     elif active_provider == 'gemini':
         try:
-            text = _gemini_generate(prompt)
+            text = _gemini_generate(_json_only_prompt(prompt))
         except Exception as exc:
-            if OPENAI_API_KEY and _is_retryable_gemini_quota_error(exc):
-                print(f'Gemini unavailable ({exc}); falling back to OpenAI for JSON generation.')
-                text = _openai_generate(prompt, json_mode=True)
+            fallback_provider = _gemini_quota_fallback_provider()
+            if fallback_provider and _is_retryable_gemini_quota_error(exc):
+                print(
+                    f'Gemini unavailable ({exc}); falling back to '
+                    f'{fallback_provider.capitalize()} for JSON generation.'
+                )
+                text = _generate_with_provider(prompt, fallback_provider, json_mode=True)
             else:
                 raise
     else:
         raise ValueError(f'Unsupported AI provider: {active_provider}')
     return json.loads(_strip_code_fence(text))
+
+
+def generate_field_result(
+    field_name: str,
+    context: Dict[str, Any],
+    *,
+    output_kind: Literal['text', 'json'] = 'text',
+    instructions: str = '',
+    provider: Optional[str] = None,
+) -> Any:
+    normalized_context = to_serializable(context) or {}
+    prompt = (
+        "Generate one field value for a proposal/capture workflow.\n\n"
+        f"Target field: {field_name}\n"
+        f"Requested output kind: {output_kind}\n\n"
+        "Context JSON:\n"
+        f"{json.dumps(normalized_context, ensure_ascii=False, indent=2)[:20000]}\n\n"
+        "Rules:\n"
+        "- Use only facts supported by the provided context.\n"
+        "- If the context is incomplete, keep the result conservative and explicitly note gaps.\n"
+        "- Do not include commentary about your process.\n"
+    )
+    if instructions:
+        prompt += f"- Extra instructions: {instructions.strip()}\n"
+
+    if output_kind == 'json':
+        prompt += (
+            "\nReturn a JSON object with exactly one top-level key named "
+            f"\"{field_name}\". The value must be the generated field result."
+        )
+        payload = generate_json(prompt, provider=provider)
+        return payload.get(field_name, payload)
+
+    prompt += f"\nReturn only the content for the field \"{field_name}\"."
+    return generate_text(prompt, provider=provider)
+
+
+def generate_field_text(
+    field_name: str,
+    context: Dict[str, Any],
+    *,
+    instructions: str = '',
+    provider: Optional[str] = None,
+) -> str:
+    return str(
+        generate_field_result(
+            field_name,
+            context,
+            output_kind='text',
+            instructions=instructions,
+            provider=provider,
+        )
+    )
+
+
+def generate_field_json(
+    field_name: str,
+    context: Dict[str, Any],
+    *,
+    instructions: str = '',
+    provider: Optional[str] = None,
+) -> Any:
+    return generate_field_result(
+        field_name,
+        context,
+        output_kind='json',
+        instructions=instructions,
+        provider=provider,
+    )

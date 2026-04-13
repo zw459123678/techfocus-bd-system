@@ -6,7 +6,7 @@ from app.integrations.ai_client import generate_json, generate_text
 
 def generate_submission_email(assets: Dict, document_list) -> str:
     opportunity = assets['normalized_opportunity']
-    company_facts = assets['capability_assets']['company_facts']
+    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
     prompt = f"""Write a federal submission email.
 
 Required format:

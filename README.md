@@ -124,8 +124,9 @@ Recommended workflow:
 - Copy `.env.example` to `.env` and fill in API keys.
 - AI generation/scoring now supports provider switching via `AI_PROVIDER`:
   - `gemini` (default) uses `GEMINI_API_KEY`
+  - `claude` uses `CLAUDE_API_KEY`
   - `openai` uses `OPENAI_API_KEY`
-- `GEMINI_MODEL` and `OPENAI_MODEL` can be overridden independently without removing the other provider.
+- `GEMINI_MODEL`, `CLAUDE_MODEL`, and `OPENAI_MODEL` can be overridden independently without removing the other provider.
 - Optional sidecar drafting mode is available via `DOC_GEN_MODE=session_writeback`.
   - Default `DOC_GEN_MODE=provider` leaves the main pipeline unchanged.
   - `session_writeback` lets you provide hand-authored / session-authored docs from `SESSION_WRITEBACK_DIR` without changing the default provider flow.

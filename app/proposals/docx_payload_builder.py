@@ -3,6 +3,9 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict
 
+from app.knowledge.knowledge_router import assemble_capability_assets, select_relevant_company_facts
+from app.knowledge.past_performance_router import select_relevant_experience
+
 
 DEFAULT_COMPANY_PROFILE = {
     "Company": "TechFocus LLC",
@@ -57,13 +60,26 @@ def _company_profile_for(opportunity: Dict[str, Any]) -> Dict[str, str]:
     return profile
 
 
-def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str, Any]:
+def _selected_company_context(opportunity: Dict[str, Any], requirements: Dict[str, Any]) -> Dict[str, Any]:
+    capability_assets = assemble_capability_assets()
+    company_facts = select_relevant_company_facts(
+        deepcopy(capability_assets.get("company_facts") or {}),
+        opportunity,
+        requirements or {},
+    )
+    relevant_experience = select_relevant_experience(opportunity, requirements or {}, top_n=3)
+    company_facts["selected_experience"] = relevant_experience
+    return company_facts
+
+
+def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str, Any]:
     classification = opportunity.get("classification") or {}
     scoring = opportunity.get("scoring") or {}
     requirements = opportunity.get("parsed_requirements") or {}
     submitted_to = _submitted_contact(opportunity)
     notice_id = _notice_id(opportunity)
     company_profile = _company_profile_for(opportunity)
+    selected_company_context = _selected_company_context(opportunity, requirements)
     title = opportunity.get("title") or "Opportunity Response"
     agency = opportunity.get("agency") or ""
     office = opportunity.get("office") or ""
@@ -96,6 +112,7 @@ def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str
             "naics_code": _first(opportunity.get("naics")),
             "url": sam_url,
             "company_profile": company_profile,
+            "selected_company_context": selected_company_context,
             "submitted_to": {
                 "name": submitted_to["name"],
                 "email": submitted_to["email"],
@@ -113,7 +130,7 @@ def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str
                             f"TechFocus is prepared to support {agency or 'the customer'} for "
                             f"{title} ({notice_id}). This draft capability statement is generated "
                             "from a live opportunity snapshot and is intended as an early capture "
-                            "artifact rather than a final priced proposal."
+                            "artifact seed rather than a final AI-tailored priced proposal."
                         ),
                     },
                     {"type": "subheading", "text": "Capture Context"},
@@ -360,3 +377,7 @@ def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str
         "appendices": [],
     }
     return payload
+
+
+def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str, Any]:
+    return build_docx_payload_seed_from_opportunity(opportunity)

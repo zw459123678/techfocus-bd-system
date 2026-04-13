@@ -87,10 +87,12 @@ def validate_runtime_configuration(paths: Dict[str, Path] | None = None) -> List
     checks: List[Dict[str, str]] = []
 
     checks.append(_result("ok", f"AI provider: {AI.provider}"))
-    if AI.provider not in {"gemini", "openai"}:
+    if AI.provider not in {"gemini", "claude", "openai"}:
         checks.append(_result("error", f"Unsupported AI_PROVIDER={AI.provider!r}"))
     elif AI.provider == "gemini" and not AI.gemini_api_key:
         checks.append(_result("error", "GEMINI_API_KEY is required when AI_PROVIDER=gemini"))
+    elif AI.provider == "claude" and not getattr(AI, "claude_api_key", ""):
+        checks.append(_result("error", "CLAUDE_API_KEY is required when AI_PROVIDER=claude"))
     elif AI.provider == "openai" and not AI.openai_api_key:
         checks.append(_result("error", "OPENAI_API_KEY is required when AI_PROVIDER=openai"))
 

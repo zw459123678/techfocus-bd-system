@@ -208,7 +208,8 @@ def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
         'classification': proposal_assets.get('classification', {}),
         'requirements': proposal_assets.get('requirements', {}),
         'relevant_experience_summary': proposal_assets.get('relevant_experience_summary', ''),
-        'company_facts': proposal_assets.get('capability_assets', {}).get('company_facts', {}),
+        'company_facts': proposal_assets.get('selected_company_facts')
+        or proposal_assets.get('capability_assets', {}).get('company_facts', {}),
         'artifacts': strategy.get('artifacts', []),
         'docs': {},
     }

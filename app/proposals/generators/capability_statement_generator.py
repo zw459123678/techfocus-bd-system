@@ -6,7 +6,7 @@ from app.integrations.ai_client import generate_text
 
 def generate_capability_statement(assets: Dict) -> str:
     opportunity = assets['normalized_opportunity']
-    company_facts = assets['capability_assets']['company_facts']
+    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
     relevant_experience = assets.get('relevant_experience_summary', '')
     requirements = assets.get('requirements', {}) or {}
 

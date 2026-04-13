@@ -7,7 +7,7 @@ from app.integrations.ai_client import generate_json, generate_text
 def generate_outreach_artifacts(assets: Dict) -> Dict[str, str]:
     opportunity = assets['normalized_opportunity']
     templates = assets['capability_assets']['submission_templates']
-    company_facts = assets['capability_assets']['company_facts']
+    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
     prompt = f"""Generate lightweight federal BD outreach artifacts.
 
 Return EXACTLY valid JSON with keys:

@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 KNOWLEDGE_ROOT = os.path.join(REPO_ROOT, 'knowledge_base')
@@ -108,6 +108,49 @@ def build_company_facts(company_profile: Dict) -> Dict:
         ],
         'positioning_guidance': (company_profile.get('positioning_guidance') or {}).get('default', ''),
     }
+
+
+def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requirements: Optional[Dict] = None) -> Dict:
+    requirements = requirements or {}
+    opportunity = opportunity or {}
+    selected = dict(company_facts or {})
+    keywords = [str(value).lower() for value in (requirements.get('capability_keywords') or []) if value]
+    haystack = ' '.join(
+        str(value or '')
+        for value in [
+            opportunity.get('title', ''),
+            opportunity.get('agency', ''),
+            opportunity.get('notice_type', ''),
+            requirements.get('contract_type', ''),
+            requirements.get('response_type', ''),
+            ' '.join(requirements.get('requirement_lines', [])[:10]),
+        ]
+    ).lower()
+
+    def _score(item: str) -> int:
+        text = str(item or '').lower()
+        score = 0
+        for keyword in keywords:
+            if keyword and keyword in text:
+                score += 2
+        if haystack and text and any(token in text for token in haystack.split()):
+            score += 1
+        return score
+
+    for key, limit in [
+        ('core_capabilities', 6),
+        ('differentiators', 4),
+        ('key_contracts', 4),
+        ('past_performance_highlights', 4),
+    ]:
+        items = list(selected.get(key, []) or [])
+        if not items:
+            continue
+        ranked = sorted(items, key=_score, reverse=True)
+        matched = [item for item in ranked if _score(item) > 0]
+        selected[key] = (matched or ranked)[:limit]
+
+    return selected
 
 
 def assemble_capability_assets() -> Dict:

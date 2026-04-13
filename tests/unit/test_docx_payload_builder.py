@@ -2,7 +2,10 @@ from pathlib import Path
 
 from docx import Document
 
-from app.proposals.docx_payload_builder import build_docx_payload_from_opportunity
+from app.proposals.docx_payload_builder import (
+    build_docx_payload_from_opportunity,
+    build_docx_payload_seed_from_opportunity,
+)
 from scripts.docx.docx_render_from_json import render
 
 
@@ -20,6 +23,19 @@ def test_build_docx_payload_from_real_opportunity_snapshot():
     assert payload["meta"]["agency"] == "VETERANS AFFAIRS, DEPARTMENT OF"
     assert payload["contacts"]["submitted_to"]["name"] == "Terricia S Lloyd"
     assert payload["sections"][0]["blocks"][3]["text"].startswith("Classification: GO_CAPTURE")
+    assert "selected_company_context" in payload["meta"]
+
+
+def test_build_docx_payload_seed_function_matches_compat_entrypoint():
+    opportunity = {
+        "title": "Example opportunity",
+        "solicitation_number": "ABC-123",
+        "agency": "Example Agency",
+        "contacts": {"primary_name": "Alex", "primary_email": "alex@example.gov"},
+        "parsed_requirements": {"capability_keywords": ["cybersecurity"]},
+    }
+
+    assert build_docx_payload_seed_from_opportunity(opportunity) == build_docx_payload_from_opportunity(opportunity)
 
 
 def test_build_docx_payload_and_render_docx_from_real_opportunity(tmp_path):

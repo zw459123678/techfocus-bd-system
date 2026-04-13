@@ -20,7 +20,12 @@ The current flow is:
 
 1. `--build-template` regenerates the tracked external `.docx` template from the tokenized template JSON.
 2. Normal render mode loads that `.docx` template and fills token placeholders from a real proposal JSON payload.
-3. `build_docx_payload_from_opportunity.py` converts a stored `opportunity.json` snapshot into a payload JSON and can immediately render the final DOCX.
+3. `build_docx_payload_from_opportunity.py` converts a stored `opportunity.json` snapshot into a seed/fallback payload JSON and can immediately render the final DOCX.
+
+That seed payload is intentionally deterministic:
+- factual fields come from the stored `opportunity.json`
+- selected company context is narrowed from the knowledge base based on requirement keywords
+- narrative prose is still conservative fallback copy, not the final AI-tailored proposal draft
 
 Examples:
 - `./venv/bin/python -m scripts.docx.docx_render_from_json --build-template knowledge_base/templates/docx/capability_statement_template.json knowledge_base/templates/docx/capability_statement_template.docx`

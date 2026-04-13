@@ -7,7 +7,7 @@ from app.integrations.ai_client import generate_json, generate_text
 def generate_executive_summary(assets: Dict) -> str:
     opportunity = assets['normalized_opportunity']
     classification = assets['classification']
-    company_facts = assets['capability_assets']['company_facts']
+    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
     experience_summary = assets['relevant_experience_summary']
     prompt = f"""Write a concise federal proposal Executive Summary in a fixed structure.
 
