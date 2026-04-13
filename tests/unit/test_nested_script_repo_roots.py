@@ -11,6 +11,7 @@ EXPECTED_PATTERNS = {
     'scripts/backfill/reclassify_go_types.py': 'os.path.dirname(os.path.dirname(os.path.dirname(__file__)))',
     'scripts/knowledge/index_resumes.py': 'os.path.dirname(os.path.dirname(os.path.dirname(__file__)))',
     'scripts/docx/docx_render_from_json.py': 'Path(__file__).resolve().parents[2]',
+    'scripts/docx/build_docx_payload_from_opportunity.py': 'Path(__file__).resolve().parents[2]',
     'scripts/email/send_custom_docx_email.py': 'Path(__file__).resolve().parents[2]',
     'scripts/email/send_two_docx_email.py': 'Path(__file__).resolve().parents[2]',
 }
