@@ -1,8 +1,7 @@
 from typing import Any, Dict
 
 from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
-from app.common.type_models.rules import ClassificationResult
-from app.common.type_models.serialization import to_serializable
+from app.common.type_models.rules import ensure_classification_result
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 
@@ -56,6 +55,7 @@ def build_proposal_score_payload(
     requirements: Dict[str, Any] = None,
 ) -> ProposalScorePayloadResult:
     score = score or {}
+    classification = ensure_classification_result(classification or {})
     return ProposalScorePayloadResult({
         "recommendation": recommendation,
         "win_probability": score.get("win_probability", ""),
@@ -63,10 +63,12 @@ def build_proposal_score_payload(
         "risks": score.get("risks", []) or [],
         "missing_capabilities": score.get("missing_capabilities", []) or [],
         "suggested_next_step": suggested_next_step,
-        "classification": (
-            to_serializable(classification)
-            if isinstance(classification, ClassificationResult)
-            else dict(classification or {})
-        ),
+        "classification": {
+            "go_type": classification.go_type,
+            "tier": classification.tier,
+            "effort_level": classification.effort_level,
+            "workflow_status": classification.workflow_status,
+            "classification_basis": classification.classification_basis,
+        },
         "requirements": requirements or {},
     })

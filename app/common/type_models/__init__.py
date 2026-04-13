@@ -1,5 +1,6 @@
 from app.common.type_models.opportunity import (
     CanonicalOpportunityResult,
+    ensure_canonical_opportunity_result,
     OpportunityClassificationStateResult,
     OpportunityContactsResult,
     OpportunityRequirementsResult,
@@ -8,6 +9,7 @@ from app.common.type_models.opportunity import (
     OpportunityWorkflowInfoResult,
 )
 from app.common.type_models.pipeline import (
+    ensure_workflow_state_result,
     ExistingOpportunityStateResult,
     ProcessingContextResult,
     ScoreContextResult,
@@ -15,6 +17,9 @@ from app.common.type_models.pipeline import (
 )
 from app.common.type_models.proposals import (
     ArtifactBundleResult,
+    ensure_proposal_opportunity_result,
+    ensure_proposal_score_payload_result,
+    ensure_submission_package_result,
     ProposalOpportunityResult,
     ProposalScorePayloadResult,
     SubmissionPackageResult,
@@ -22,6 +27,9 @@ from app.common.type_models.proposals import (
 from app.common.type_models.rules import (
     AIScoreResult,
     ClassificationResult,
+    ensure_classification_result,
+    ensure_hard_rule_evaluation_result,
+    ensure_rule_evaluation_result,
     HardRuleEvaluationResult,
     RuleEvaluationResult,
     ScoredOpportunity,
@@ -33,6 +41,14 @@ __all__ = [
     "ArtifactBundleResult",
     "CanonicalOpportunityResult",
     "ClassificationResult",
+    "ensure_canonical_opportunity_result",
+    "ensure_classification_result",
+    "ensure_hard_rule_evaluation_result",
+    "ensure_proposal_opportunity_result",
+    "ensure_proposal_score_payload_result",
+    "ensure_rule_evaluation_result",
+    "ensure_submission_package_result",
+    "ensure_workflow_state_result",
     "ExistingOpportunityStateResult",
     "HardRuleEvaluationResult",
     "OpportunityClassificationStateResult",

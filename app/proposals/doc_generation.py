@@ -7,9 +7,13 @@ from dotenv import load_dotenv
 
 from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_STRICT
 from app.common.paths import KNOWLEDGE_BASE_DIR
-from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
-from app.common.type_models.rules import ClassificationResult
-from app.common.type_models.serialization import to_serializable
+from app.common.type_models.proposals import (
+    ProposalOpportunityResult,
+    ProposalScorePayloadResult,
+    ensure_proposal_opportunity_result,
+    ensure_proposal_score_payload_result,
+)
+from app.common.type_models.rules import ClassificationResult, ensure_classification_result
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
@@ -109,27 +113,25 @@ def _doc_text(value) -> str:
 
 
 def _proposal_opportunity_payload(opportunity) -> Dict:
-    if isinstance(opportunity, ProposalOpportunityResult):
-        return opportunity.payload
-    return to_serializable(opportunity) or {}
+    return ensure_proposal_opportunity_result(opportunity).payload
 
 
 def _proposal_score_payload(ai_score) -> Dict:
-    if isinstance(ai_score, ProposalScorePayloadResult):
-        return ai_score.payload
-    return to_serializable(ai_score) or {}
+    return ensure_proposal_score_payload_result(ai_score).payload
 
 
 def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
-    opportunity_payload = _proposal_opportunity_payload(opportunity)
-    ai_score_payload = _proposal_score_payload(ai_score)
+    opportunity_result = ensure_proposal_opportunity_result(opportunity)
+    ai_score_result = ensure_proposal_score_payload_result(ai_score)
+    opportunity_payload = opportunity_result.payload
+    ai_score_payload = ai_score_result.payload
     requirements = dict(ai_score_payload.get('requirements', {}) or {})
     return build_proposal_assets(
         ProposalOpportunityResult({
             **opportunity_payload,
             'notice_type': (ai_score_payload.get('classification') or {}).get('notice_type', opportunity_payload.get('notice_type', '')),
         }),
-        ClassificationResult.from_dict(ai_score_payload.get('classification', {}) or {}),
+        ensure_classification_result(ai_score_payload.get('classification', {}) or {}),
         requirements,
         ai_score_payload,
     )

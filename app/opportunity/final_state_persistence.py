@@ -1,6 +1,7 @@
 import json
 import os
 
+from app.common.type_models.opportunity import ensure_canonical_opportunity_result
 from app.common.type_models.pipeline import WorkflowStateResult
 from app.common.type_models.serialization import to_serializable
 from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
@@ -28,6 +29,7 @@ def persist_final_opportunity_state(cur, notice_id, opportunity, classification,
             workflow_status=workflow_status,
         ),
     )
+    opportunity = ensure_canonical_opportunity_result(opportunity)
     opportunity_payload = to_serializable(opportunity) or {}
     cur.execute(
         '''

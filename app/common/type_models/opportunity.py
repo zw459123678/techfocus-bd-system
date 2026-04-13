@@ -171,3 +171,9 @@ class CanonicalOpportunityResult:
                 submission_mode=workflow.get('submission_mode'),
             ),
         )
+
+
+def ensure_canonical_opportunity_result(value: Any) -> CanonicalOpportunityResult:
+    if isinstance(value, CanonicalOpportunityResult):
+        return value
+    return CanonicalOpportunityResult.from_dict(value or {})

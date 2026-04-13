@@ -39,7 +39,7 @@ def _extract_detail_set_aside(detail_record):
 
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
 from app.common.type_models.pipeline import ProcessingContextResult
-from app.common.type_models.rules import RuleEvaluationResult
+from app.common.type_models.rules import ensure_rule_evaluation_result
 
 
 def build_processing_context(
@@ -83,9 +83,7 @@ def build_processing_context(
     record['_extracted_sub_agency'] = sub_agency
     record['_extracted_office'] = office
     
-    rule_eval = evaluate_record(record)
-    if not isinstance(rule_eval, RuleEvaluationResult):
-        rule_eval = RuleEvaluationResult.from_dict(rule_eval)
+    rule_eval = ensure_rule_evaluation_result(evaluate_record(record))
     raw_desc = record.get('descriptions', [{}])[0].get('content', '') if record.get('descriptions') else ''
     if not raw_desc and detail_record:
         raw_desc = detail_record.get('description', '') or ''

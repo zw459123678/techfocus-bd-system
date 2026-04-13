@@ -1,7 +1,7 @@
 from typing import Dict
 
-from app.common.type_models.proposals import ProposalOpportunityResult
-from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.proposals import ProposalOpportunityResult, ensure_proposal_opportunity_result
+from app.common.type_models.rules import ClassificationResult, ensure_classification_result
 from app.knowledge.knowledge_router import assemble_capability_assets, select_relevant_company_facts
 from app.knowledge.past_performance_router import render_experience_summary, select_relevant_experience
 from app.proposals.prompt_router import build_prompt_context
@@ -9,12 +9,8 @@ from app.proposals.proposal_strategy_router import route_proposal_strategy
 
 
 def build_proposal_assets(opportunity: Dict, classification: Dict, requirements: Dict, score: Dict) -> Dict:
-    if isinstance(opportunity, ProposalOpportunityResult):
-        opportunity = opportunity.payload
-    else:
-        opportunity = dict(opportunity or {})
-    if not isinstance(classification, ClassificationResult):
-        classification = ClassificationResult.from_dict(classification)
+    opportunity = ensure_proposal_opportunity_result(opportunity).payload
+    classification = ensure_classification_result(classification)
     strategy = route_proposal_strategy(classification, opportunity.get('notice_type', ''))
     capability_assets = assemble_capability_assets()
     selected_company_facts = select_relevant_company_facts(

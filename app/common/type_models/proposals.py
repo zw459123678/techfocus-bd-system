@@ -54,3 +54,21 @@ class ArtifactBundleResult:
     submission_package: Optional[Any]
     target_dir: str
     result: Any
+
+
+def ensure_proposal_opportunity_result(value: Any) -> ProposalOpportunityResult:
+    if isinstance(value, ProposalOpportunityResult):
+        return value
+    return ProposalOpportunityResult(normalized_payload(value))
+
+
+def ensure_proposal_score_payload_result(value: Any) -> ProposalScorePayloadResult:
+    if isinstance(value, ProposalScorePayloadResult):
+        return value
+    return ProposalScorePayloadResult(normalized_payload(value))
+
+
+def ensure_submission_package_result(value: Any) -> SubmissionPackageResult:
+    if isinstance(value, SubmissionPackageResult):
+        return value
+    return SubmissionPackageResult.from_dict(value or {})

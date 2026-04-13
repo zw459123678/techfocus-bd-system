@@ -12,7 +12,11 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
-from app.common.type_models.rules import AIScoreResult, HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.rules import (
+    AIScoreResult,
+    ensure_hard_rule_evaluation_result,
+    ensure_rule_evaluation_result,
+)
 from app.common.type_models.serialization import to_serializable
 from app.integrations.ai_client import generate_json
 
@@ -136,8 +140,8 @@ def _normalize_response(payload):
 
 def _fallback_score(title, description, pdf_text, rule_context=None):
     raw_rule_context = to_serializable(rule_context) or {}
-    rule_context = RuleEvaluationResult.from_dict(raw_rule_context)
-    hard_context = HardRuleEvaluationResult.from_dict(raw_rule_context)
+    rule_context = ensure_rule_evaluation_result(raw_rule_context)
+    hard_context = ensure_hard_rule_evaluation_result(raw_rule_context)
     title_text = (title or '').lower()
     description_text = (description or '').lower()
     pdf_text_lower = (pdf_text or '').lower()

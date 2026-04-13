@@ -112,3 +112,21 @@ class ScoredOpportunity:
     combined_reason: str
     ai_reason: str
     suggested_next_step: str
+
+
+def ensure_classification_result(value: Any) -> ClassificationResult:
+    if isinstance(value, ClassificationResult):
+        return value
+    return ClassificationResult.from_dict(value or {})
+
+
+def ensure_rule_evaluation_result(value: Any) -> RuleEvaluationResult:
+    if isinstance(value, RuleEvaluationResult):
+        return value
+    return RuleEvaluationResult.from_dict(value or {})
+
+
+def ensure_hard_rule_evaluation_result(value: Any) -> HardRuleEvaluationResult:
+    if isinstance(value, HardRuleEvaluationResult):
+        return value
+    return HardRuleEvaluationResult.from_dict(value or {})

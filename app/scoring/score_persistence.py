@@ -1,12 +1,11 @@
 import json
 from typing import Dict
 
-from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult
-from app.common.type_models.serialization import to_serializable
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult, ensure_classification_result
 
 
 def persist_score(cur, notice_id: str, rule_eval: RuleEvaluationResult, classification: ClassificationResult, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):
-    classification_payload = to_serializable(classification) or {}
+    classification = ensure_classification_result(classification)
     cur.execute(
         '''
         INSERT INTO opportunity_scores 
@@ -44,7 +43,13 @@ def persist_score(cur, notice_id: str, rule_eval: RuleEvaluationResult, classifi
             rule_eval.rule_score,
             json.dumps({
                 'recommendation': recommendation,
-                'classification': classification_payload,
+                'classification': {
+                    'go_type': classification.go_type,
+                    'tier': classification.tier,
+                    'effort_level': classification.effort_level,
+                    'workflow_status': classification.workflow_status,
+                    'classification_basis': classification.classification_basis,
+                },
                 'score_breakdown': {
                     'capability_fit': score.get('capability_fit', 0),
                     'accessibility': score.get('accessibility', 0),

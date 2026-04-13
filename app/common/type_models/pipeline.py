@@ -68,3 +68,9 @@ class ScoreContextResult:
     hard_disposition: Optional[str]
     hard_reasons: List[str]
     requirements: Dict[str, Any]
+
+
+def ensure_workflow_state_result(value: Any) -> WorkflowStateResult:
+    if isinstance(value, WorkflowStateResult):
+        return value
+    return WorkflowStateResult.from_dict(value or {})

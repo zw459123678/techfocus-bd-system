@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 from docx import Document
 
 import app.pipeline.pipeline_helpers as pipeline_helpers
-from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.proposals import ensure_submission_package_result
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
@@ -227,8 +227,7 @@ def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Di
                 requirements=sample['requirements'],
                 folder_name=f"{sample['notice_id']}_folder",
             )
-            if not isinstance(submission_package, SubmissionPackageResult):
-                submission_package = SubmissionPackageResult.from_dict(submission_package)
+            submission_package = ensure_submission_package_result(submission_package)
             record = {
                 'name': sample['name'],
                 'package_type': submission_package.package_type,
