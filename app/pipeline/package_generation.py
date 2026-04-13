@@ -4,12 +4,8 @@ import os
 import shutil
 from typing import Callable, Dict, List
 
-from app.common.type_models.proposals import (
-    ProposalOpportunityResult,
-    SubmissionPackageResult,
-    ensure_proposal_opportunity_result,
-)
-from app.common.type_models.rules import ClassificationResult, ensure_classification_result
+from app.common.type_models.proposals import ProposalOpportunityResult, SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
 from app.proposals.doc_generation import generate_go_docs as default_generate_go_docs, write_generated_docs as default_write_generated_docs
 from app.proposals.proposal_cleanup import clean_generated_docs
 from app.proposals.proposal_docx import build_proposal_docx
@@ -34,7 +30,7 @@ def generate_requirements(title: str, description: str, pdf_text: str) -> Dict:
 
 
 def _build_submission_opportunity(notice_id: str, opportunity_payload: ProposalOpportunityResult, defaults: Dict) -> Dict:
-    opportunity_payload = ensure_proposal_opportunity_result(opportunity_payload).payload
+    opportunity_payload = opportunity_payload.payload
     return {
         'notice_id': notice_id,
         'title': opportunity_payload.get('title', defaults.get('title', '')),
@@ -96,7 +92,7 @@ def generate_docs_and_package(
     deadline: str,
     url: str,
     description: str,
-    classification: Dict,
+    classification: ClassificationResult,
     recommendation: str,
     score: Dict,
     ai_reason: str,
@@ -106,7 +102,6 @@ def generate_docs_and_package(
     generate_go_docs_fn: Callable = default_generate_go_docs,
     write_generated_docs_fn: Callable = default_write_generated_docs,
 ):
-    classification = ensure_classification_result(classification)
     notice_type = (classification.classification_basis or {}).get('notice_type', '')
     opportunity_payload = build_proposal_opportunity(
         {
@@ -125,7 +120,7 @@ def generate_docs_and_package(
         requirements,
         notice_type=notice_type,
     )
-    opportunity_payload_dict = ensure_proposal_opportunity_result(opportunity_payload).payload
+    opportunity_payload_dict = opportunity_payload.payload
     docs = clean_generated_docs(
         generate_go_docs_fn(
             opportunity_payload,

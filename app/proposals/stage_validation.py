@@ -7,6 +7,7 @@ from docx import Document
 
 import app.pipeline.pipeline_helpers as pipeline_helpers
 from app.common.type_models.proposals import ensure_submission_package_result
+from app.common.type_models.rules import ClassificationResult
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
@@ -219,7 +220,7 @@ def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Di
                 deadline='2026-04-15',
                 url=f"https://sam.gov/opp/{sample['notice_id']}/view",
                 description='Validation sample opportunity for docx stage checking.',
-                classification=sample['classification'],
+                classification=ClassificationResult.from_dict(sample['classification']),
                 recommendation=sample['recommendation'],
                 score={'win_probability': 'Medium', 'risks': [], 'missing_capabilities': []},
                 ai_reason='Validation run',

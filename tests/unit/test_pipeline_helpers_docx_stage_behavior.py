@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from app.common.type_models.rules import ClassificationResult
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
@@ -38,7 +39,13 @@ def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: P
         deadline='2026-04-01',
         url='https://sam.gov/opp/watch-1/view',
         description='Sources sought for AI engineering support.',
-        classification={'go_type': 'WATCH', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'sources_sought'}},
+        classification=ClassificationResult(
+            go_type='WATCH',
+            tier='OPPORTUNITY',
+            effort_level='low',
+            workflow_status='QUALIFIED',
+            classification_basis={'notice_type': 'sources_sought'},
+        ),
         recommendation='WATCH',
         score=_DummyScore(win_probability='Medium', risks=[], missing_capabilities=[]),
         ai_reason='Promising but early.',
@@ -69,7 +76,13 @@ def test_generate_docs_and_package_builds_docx_for_go_intel(tmp_path: Path, monk
         deadline='',
         url='https://sam.gov/opp/intel-1/view',
         description='Past due market research notice retained for internal capture analysis.',
-        classification={'go_type': 'GO_INTEL', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'market_research'}},
+        classification=ClassificationResult(
+            go_type='GO_INTEL',
+            tier='OPPORTUNITY',
+            effort_level='low',
+            workflow_status='QUALIFIED',
+            classification_basis={'notice_type': 'market_research'},
+        ),
         recommendation='NO-GO',
         score=_DummyScore(win_probability='Low', risks=[], missing_capabilities=[]),
         ai_reason='Internal tracking only.',
