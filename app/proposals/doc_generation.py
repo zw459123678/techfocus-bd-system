@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
 from app.common.config import DOC_GEN_MODE
+from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
 from app.proposals.generators.compliance_bullets_generator import generate_compliance_bullets
@@ -210,9 +211,7 @@ def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
     return {
-        'notice_id': proposal_assets.get('normalized_opportunity', {}).get('notice_id')
-        or proposal_assets.get('normalized_opportunity', {}).get('solicitation_number')
-        or 'unknown_notice',
+        'notice_id': canonical_notice_id(proposal_assets.get('normalized_opportunity', {}) or {}),
         'package_type': package_type,
         'prompt_context': proposal_assets.get('prompt_context', {}),
         'opportunity': proposal_assets.get('normalized_opportunity', {}),
@@ -231,7 +230,7 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
     opportunity_payload = to_serializable(opportunity) or {}
-    notice_id = opportunity_payload.get('notice_id') or opportunity_payload.get('solicitation_number') or 'unknown_notice'
+    notice_id = canonical_notice_id(opportunity_payload)
 
     if DOC_GEN_MODE == 'session_writeback':
         docs = resolve_docs_source(notice_id, package_type, {})

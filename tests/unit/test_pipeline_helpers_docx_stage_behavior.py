@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 
@@ -14,6 +15,11 @@ WATCH_DOCS = {
 INTEL_DOCS = {
     'internal_capture_summary': 'Internal only summary',
 }
+
+
+@pytest.fixture(autouse=True)
+def _disable_ai_template_calls(monkeypatch):
+    monkeypatch.setattr('app.proposals.template_payload_builder.generate_field_json', lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError('disabled in unit test')))
 
 
 def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: Path, monkeypatch):
@@ -47,7 +53,7 @@ def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: P
 
 
 
-def test_generate_docs_and_package_skips_docx_for_go_intel(tmp_path: Path, monkeypatch):
+def test_generate_docs_and_package_builds_docx_for_go_intel(tmp_path: Path, monkeypatch):
     monkeypatch.setattr('app.pipeline.pipeline_helpers.generate_go_docs', lambda opportunity, ai_score: dict(INTEL_DOCS))
     monkeypatch.setattr('app.pipeline.pipeline_helpers.write_generated_docs', lambda base_dir, docs: [])
     docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
@@ -73,5 +79,6 @@ def test_generate_docs_and_package_skips_docx_for_go_intel(tmp_path: Path, monke
     )
 
     assert submission_package.package_type == 'intel_only'
-    assert proposal_docx_path is None
-    assert all(not path.endswith('.docx') for path in submission_package.written_files)
+    assert proposal_docx_path is not None
+    assert proposal_docx_path.endswith('_intel_only.docx')
+    assert any(path.endswith('.docx') for path in submission_package.written_files)

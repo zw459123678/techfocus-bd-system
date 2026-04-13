@@ -5,6 +5,7 @@ from typing import Any, Dict
 
 from app.knowledge.knowledge_router import assemble_capability_assets, select_relevant_company_facts
 from app.knowledge.past_performance_router import select_relevant_experience
+from app.proposals.notice_id import canonical_notice_id
 
 
 DEFAULT_COMPANY_PROFILE = {
@@ -37,12 +38,7 @@ def _text_list(value: Any, limit: int) -> list:
 
 
 def _notice_id(opportunity: Dict[str, Any]) -> str:
-    return (
-        opportunity.get("solicitation_number")
-        or opportunity.get("source_record_id")
-        or opportunity.get("opportunity_id")
-        or "unknown_notice"
-    )
+    return canonical_notice_id(opportunity)
 
 
 def _notice_type(opportunity: Dict[str, Any]) -> str:

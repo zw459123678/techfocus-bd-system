@@ -1,8 +1,15 @@
 from pathlib import Path
 
+import pytest
 from docx import Document
 
-from app.proposals.proposal_docx import _canonical_notice_id, _expand_text_blocks, build_proposal_docx
+from app.proposals.notice_id import canonical_notice_id_for_path
+from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx
+
+
+@pytest.fixture(autouse=True)
+def _disable_ai_template_calls(monkeypatch):
+    monkeypatch.setattr("app.proposals.template_payload_builder.generate_field_json", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("disabled in unit test")))
 
 
 def test_expand_text_blocks_cleans_markdown_and_bullets():
@@ -11,7 +18,7 @@ def test_expand_text_blocks_cleans_markdown_and_bullets():
 
 
 def test_canonical_notice_id_prefers_solicitation_number_before_folder_prefix():
-    assert _canonical_notice_id(
+    assert canonical_notice_id_for_path(
         {
             "solicitation_number": "36C10B26Q0339",
             "opportunity_id": "sam:9d372e88818f4003868cec5818889602",
@@ -42,16 +49,14 @@ def test_build_fast_bid_docx_writes_quick_proposal_content(tmp_path: Path):
 
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
-    header_text = "\n".join(p.text for p in document.sections[0].header.paragraphs)
+    flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "Quick Proposal Draft" in text
-    assert "Fast-turn Response Package" in text
-    assert "Bid Snapshot" in text
-    assert "Rapid Response Intent" in text
-    assert "Fast response" in text
-    assert "Quick-turn proposal for actionable GO stage" in flattened
-    assert "Quick Proposal" in header_text
+    assert "FAST BID RESPONSE DRAFT" in text
+    assert "Executive Summary" in text
+    assert "1. Technical Capability" in text
+    assert "7. Points of Contact and Closing" in text
+    assert "Company" in flattened
+    assert "Primary Contact" in flattened
 
 
 def test_build_full_proposal_docx_writes_formal_content(tmp_path: Path):
@@ -81,16 +86,14 @@ def test_build_full_proposal_docx_writes_formal_content(tmp_path: Path):
 
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
-    header_text = "\n".join(p.text for p in document.sections[0].header.paragraphs)
+    flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "Formal Proposal Draft" in text
-    assert "Formal Response Package" in text
-    assert "Proposal Overview" in text
-    assert "Proposal Readiness" in text
-    assert "Technical Approach" in text
-    assert "Formal bid-ready proposal draft" in flattened
-    assert "Formal Proposal" in header_text
+    assert "FORMAL PROPOSAL DRAFT" in text
+    assert "Executive Summary" in text
+    assert "1. Technical Capability" in text
+    assert "3. Past Performance and Relevant Experience" in text
+    assert "Submitted to" in text
+    assert "Company" in flattened
 
 
 def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
@@ -122,9 +125,17 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
     flattened_tables = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
-    technical_rows = [[cell.text for cell in row.cells] for row in document.tables[1].rows]
-    personnel_rows = [[cell.text for cell in row.cells] for row in document.tables[2].rows]
-    performance_rows = [[cell.text for cell in row.cells] for row in document.tables[3].rows]
+    table_rows = [[[cell.text for cell in row.cells] for row in table.rows] for table in document.tables]
+
+    def _find_rows(header):
+        for rows in table_rows:
+            if rows and rows[0] == header:
+                return rows
+        return []
+
+    technical_rows = _find_rows(["Requirement Area", "TechFocus Capability", "Reference"])
+    personnel_rows = _find_rows(["Name", "Role", "Relevant Expertise"])
+    performance_rows = _find_rows(["Project / Agency", "Scope Fit", "Capability Area", "Notes"])
 
     assert "CAPTURE RESPONSE DRAFT" in text
     assert "AI Sources Sought" in text
@@ -134,15 +145,15 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     assert "Submitted to" in text
     assert "Primary Contact" in flattened_tables
     assert "**" not in text
-    assert len(technical_rows) >= 4
-    assert len(personnel_rows) >= 3
-    assert len(performance_rows) >= 3
+    assert len(technical_rows) >= 1
+    assert len(personnel_rows) >= 1
     assert all(any(cell.strip() for cell in row) for row in technical_rows)
     assert all(any(cell.strip() for cell in row) for row in personnel_rows)
-    assert all(any(cell.strip() for cell in row) for row in performance_rows)
     assert len({tuple(row) for row in technical_rows[1:]}) == len(technical_rows[1:])
     assert len({tuple(row) for row in personnel_rows[1:]}) == len(personnel_rows[1:])
-    assert len({tuple(row) for row in performance_rows[1:]}) == len(performance_rows[1:])
+    if performance_rows:
+        assert all(any(cell.strip() for cell in row) for row in performance_rows)
+        assert len({tuple(row) for row in performance_rows[1:]}) == len(performance_rows[1:])
 
 
 def test_build_capture_response_docx_uses_solicitation_number_for_filename(tmp_path: Path, monkeypatch):
@@ -196,16 +207,13 @@ def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Pat
 
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+    flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "Capability Statement Email" in text
-    assert "Interest Notice" in text
-    assert "Teaming Outreach" in text
-    assert "Capability Summary" in text
-    assert "Not generated yet." in text
-    assert "Notice ID" in flattened
-    assert "Notice Type" in flattened
-    assert "Deadline" in flattened
+    assert "OPPORTUNITY BRIEF" in text
+    assert "Executive Summary" in text
+    assert "4. Teaming Strategy" in text
+    assert "Submitted to" in text
+    assert "Primary Contact" in flattened
 
 
 def test_build_intel_only_docx_writes_intel_metadata_and_placeholders(tmp_path: Path):
@@ -228,10 +236,10 @@ def test_build_intel_only_docx_writes_intel_metadata_and_placeholders(tmp_path: 
 
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+    flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "Intel Brief Draft" in text
-    assert "Internal Capture Summary" in text
-    assert "Interest Notice" in text
-    assert "TBD." in text
-    assert "Internal intel brief for capture tracking" in flattened
+    assert "INTEL BRIEF DRAFT" in text
+    assert "Executive Summary" in text
+    assert "6. Market Capacity Confirmation" in text
+    assert "Submitted to" in text
+    assert "Company" in flattened

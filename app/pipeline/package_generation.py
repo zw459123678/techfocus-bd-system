@@ -164,29 +164,28 @@ def generate_docs_and_package(
     )
     proposal_docx_path = None
     final_package_type = submission_package.package_type or 'full_proposal'
-    if final_package_type != 'intel_only':
-        proposal_docx_path = build_proposal_docx(
-            repo_root,
-            {
-                'notice_id': notice_id,
-                'title': opportunity_payload_dict.get('title', title),
-                'agency': opportunity_payload_dict.get('agency', agency),
-                'set_aside': opportunity_payload_dict.get('set_aside', set_aside),
-                'naics_code': opportunity_payload_dict.get('naics_code', naics_code),
-                'url': opportunity_payload_dict.get('url', url),
-                'office': opportunity_payload_dict.get('office', office),
-                'deadline': opportunity_payload_dict.get('deadline', deadline),
-                'notice_type': opportunity_payload_dict.get('notice_type', notice_type),
-                'clearance_required': opportunity_payload_dict.get('clearance_required', requirements.get('clearance_required', '')),
-                'response_type': opportunity_payload_dict.get('response_type', requirements.get('response_type', '')),
-                'contract_type': opportunity_payload_dict.get('contract_type', requirements.get('contract_type', '')),
-                'contract_vehicle': opportunity_payload_dict.get('contract_vehicle', requirements.get('contract_vehicle', '')),
-            },
-            docs,
-            folder_name,
-            final_package_type,
-        )
-        submission_package = _attach_proposal_docx(submission_package, proposal_docx_path)
+    proposal_docx_path = build_proposal_docx(
+        repo_root,
+        {
+            'notice_id': notice_id,
+            'title': opportunity_payload_dict.get('title', title),
+            'agency': opportunity_payload_dict.get('agency', agency),
+            'set_aside': opportunity_payload_dict.get('set_aside', set_aside),
+            'naics_code': opportunity_payload_dict.get('naics_code', naics_code),
+            'url': opportunity_payload_dict.get('url', url),
+            'office': opportunity_payload_dict.get('office', office),
+            'deadline': opportunity_payload_dict.get('deadline', deadline),
+            'notice_type': opportunity_payload_dict.get('notice_type', notice_type),
+            'clearance_required': opportunity_payload_dict.get('clearance_required', requirements.get('clearance_required', '')),
+            'response_type': opportunity_payload_dict.get('response_type', requirements.get('response_type', '')),
+            'contract_type': opportunity_payload_dict.get('contract_type', requirements.get('contract_type', '')),
+            'contract_vehicle': opportunity_payload_dict.get('contract_vehicle', requirements.get('contract_vehicle', '')),
+        },
+        docs,
+        folder_name,
+        final_package_type,
+    )
+    submission_package = _attach_proposal_docx(submission_package, proposal_docx_path)
     return docs, written_docs, submission_package, proposal_docx_path
 
 

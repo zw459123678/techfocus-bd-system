@@ -4,6 +4,7 @@ from typing import Dict, Tuple
 
 from app.common.types import ClassificationResult, SubmissionPackageResult
 from app.proposals.doc_generation import build_session_writeback_seed
+from app.proposals.notice_id import canonical_notice_id
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 from app.proposals.proposal_input import build_proposal_opportunity_from_exported_json, build_proposal_score_payload
 from app.proposals.session_writeback import load_session_writeback_docs, write_session_writeback_template
@@ -56,7 +57,7 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
     classification = ClassificationResult.from_dict(opportunity.get('classification', {}) or {})
     requirements = opportunity.get('parsed_requirements', {}) or {}
     scoring = opportunity.get('scoring', {}) or {}
-    notice_id = opportunity.get('solicitation_number') or opportunity.get('source_record_id') or 'unknown_notice'
+    notice_id = canonical_notice_id(opportunity)
     folder_name = Path(opportunity_path).resolve().parent.name
     final_target_dir = target_dir or str(Path(opportunity_path).resolve().parent)
 

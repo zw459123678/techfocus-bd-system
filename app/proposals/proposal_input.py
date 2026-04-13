@@ -1,6 +1,7 @@
 from typing import Any, Dict
 
 from app.common.types import ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
+from app.proposals.notice_id import canonical_notice_id
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 
 
@@ -28,7 +29,7 @@ def build_proposal_opportunity_from_exported_json(opportunity: Dict[str, Any]) -
     return build_proposal_opportunity(
         {
             "title": opportunity.get("title", ""),
-            "notice_id": opportunity.get("solicitation_number") or opportunity.get("source_record_id") or "unknown_notice",
+            "notice_id": canonical_notice_id(opportunity),
             "agency": opportunity.get("agency") or "",
             "subagency": opportunity.get("sub_agency") or "",
             "office": opportunity.get("office") or "",

@@ -10,6 +10,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
+from app.proposals.notice_id import canonical_notice_id
 from scripts.docx.docx_render_from_json import render
 
 
@@ -18,13 +19,7 @@ def _slug(value: str) -> str:
 
 
 def _default_base_name(opportunity: dict) -> str:
-    notice_id = (
-        opportunity.get("solicitation_number")
-        or opportunity.get("source_record_id")
-        or opportunity.get("opportunity_id")
-        or "unknown_notice"
-    )
-    return _slug(str(notice_id))
+    return _slug(canonical_notice_id(opportunity))
 
 
 def main() -> int:
