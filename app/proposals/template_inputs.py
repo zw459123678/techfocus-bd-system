@@ -1,3 +1,4 @@
+import json
 from dataclasses import asdict, dataclass
 from typing import Dict, Tuple
 
@@ -71,9 +72,30 @@ FIELD_PRIORITIES: Dict[str, Dict[str, Tuple[str, ...]]] = {
 }
 
 
+def _coerce_structured_payload(value):
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                return json.loads(stripped)
+            except json.JSONDecodeError:
+                return value
+    return value
+
+
 def _normalize_text(value) -> str:
+    value = _coerce_structured_payload(value)
     if value is None:
         return ""
+    if isinstance(value, dict):
+        for key in ("body", "content", "text", "title", "subject"):
+            nested = _normalize_text(value.get(key))
+            if nested:
+                return nested
+        return ""
+    if isinstance(value, (list, tuple)):
+        parts = [_normalize_text(item) for item in value]
+        return "\n\n".join(part for part in parts if part)
     return str(value).strip()
 
 

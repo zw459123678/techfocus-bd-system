@@ -32,3 +32,18 @@ def test_build_template_doc_inputs_preserves_explicit_values():
 
     assert inputs.capture_response_package == "explicit package"
     assert inputs.technical_response == "technical response"
+
+
+def test_build_template_doc_inputs_extracts_text_from_structured_docs():
+    inputs = build_template_doc_inputs(
+        "capture_response",
+        {
+            "submission_email": {"subject": "Subject line", "body": "Submission body text."},
+            "teaming_outreach": {"title": "Teaming title", "content": "Teaming body text."},
+            "capability_statement_email": '{"subject":"Ignore subject","body":"Capability email body."}',
+        },
+    )
+
+    assert inputs.submission_email == "Submission body text."
+    assert inputs.teaming_outreach == "Teaming body text."
+    assert inputs.capability_statement_email == "Capability email body."
