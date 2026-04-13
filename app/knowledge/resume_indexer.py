@@ -3,6 +3,7 @@ import os
 from collections import Counter
 from typing import Dict
 
+from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.knowledge.resume_profile_parser import (
     build_profile,
     classify_primary_role,
@@ -20,11 +21,10 @@ from app.knowledge.resume_profile_parser import (
 )
 from app.knowledge.resume_workbook import build_financial_summary, parse_xlsx_summary, parse_xlsx_text_cells
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-RAW_RESUME_DIR = os.path.join(REPO_ROOT, 'knowledge_base', 'resume_raw')
-PROFILE_DIR = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_profiles')
-INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
-FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'paragon_financial_summary.json')
+RAW_RESUME_DIR = str(KNOWLEDGE_BASE_DIR / 'resume_raw')
+PROFILE_DIR = str(KNOWLEDGE_BASE_DIR / 'staff_profiles')
+INDEX_PATH = str(KNOWLEDGE_BASE_DIR / 'staff_capability_index.json')
+FINANCIAL_SUMMARY_PATH = str(KNOWLEDGE_BASE_DIR / 'paragon_financial_summary.json')
 
 def _increment_counters(profile: Dict, category_counter: Counter, cert_counter: Counter, agency_counter: Counter) -> None:
     for category in profile['skill_categories']:

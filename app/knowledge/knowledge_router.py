@@ -3,10 +3,12 @@ import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-KNOWLEDGE_ROOT = REPO_ROOT / 'knowledge_base'
+from app.common.paths import KNOWLEDGE_BASE_DIR, KNOWLEDGE_TEMPLATES_DIR
+
+
+KNOWLEDGE_ROOT = KNOWLEDGE_BASE_DIR
 BOILERPLATE_ROOT = KNOWLEDGE_ROOT / 'boilerplate'
-TEMPLATE_ROOT = KNOWLEDGE_ROOT / 'templates'
+TEMPLATE_ROOT = KNOWLEDGE_TEMPLATES_DIR
 COMPANY_KNOWLEDGE_BASE_PATH = KNOWLEDGE_ROOT / 'company_knowledge_base.json'
 COMPANY_PROFILE_PATH = KNOWLEDGE_ROOT / 'combined_company_profile.json'
 STAFF_INDEX_PATH = KNOWLEDGE_ROOT / 'staff_capability_index.json'

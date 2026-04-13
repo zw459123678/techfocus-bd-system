@@ -2,9 +2,11 @@ import json
 from pathlib import Path
 from typing import Dict, List
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-COMPANY_PROFILE_PATH = REPO_ROOT / 'knowledge_base' / 'combined_company_profile.json'
-STAFF_INDEX_PATH = REPO_ROOT / 'knowledge_base' / 'staff_capability_index.json'
+from app.common.paths import KNOWLEDGE_BASE_DIR
+
+
+COMPANY_PROFILE_PATH = KNOWLEDGE_BASE_DIR / 'combined_company_profile.json'
+STAFF_INDEX_PATH = KNOWLEDGE_BASE_DIR / 'staff_capability_index.json'
 
 
 def _load_json(path: str, default):

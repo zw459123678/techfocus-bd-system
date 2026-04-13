@@ -1,8 +1,8 @@
-import os
 import concurrent.futures
 from functools import partial
 import warnings
 
+from app.common.paths import REPO_ROOT
 from app.db.connection import get_db_conn
 from app.common.run_stats import attach_run_stats_lock
 from app.integrations.emailing import send_summary_email
@@ -33,11 +33,8 @@ except Exception:
     pass
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-
-
 def _build_daily_runtime_state():
-    runtime_paths = build_runtime_paths(REPO_ROOT)
+    runtime_paths = build_runtime_paths(None)
     return runtime_paths, attach_run_stats_lock(build_run_stats())
 
 def process_daily():

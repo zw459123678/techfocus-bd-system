@@ -1,13 +1,13 @@
 import json
 import os
 from datetime import datetime
-from pathlib import Path
 from typing import Dict, List, Tuple
 
 from dotenv import load_dotenv
 
 from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
 from app.common.config import DOC_GEN_MODE
+from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
@@ -25,10 +25,9 @@ from app.proposals.generators.technical_approach_generator import generate_techn
 from app.proposals.proposal_assets import build_proposal_assets
 from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-STAFF_INDEX_PATH = REPO_ROOT / 'knowledge_base' / 'staff_capability_index.json'
-COMPANY_PROFILE_PATH = REPO_ROOT / 'knowledge_base' / 'combined_company_profile.json'
-FINANCIAL_SUMMARY_PATH = REPO_ROOT / 'knowledge_base' / 'paragon_financial_summary.json'
+STAFF_INDEX_PATH = KNOWLEDGE_BASE_DIR / 'staff_capability_index.json'
+COMPANY_PROFILE_PATH = KNOWLEDGE_BASE_DIR / 'combined_company_profile.json'
+FINANCIAL_SUMMARY_PATH = KNOWLEDGE_BASE_DIR / 'paragon_financial_summary.json'
 
 load_dotenv()
 

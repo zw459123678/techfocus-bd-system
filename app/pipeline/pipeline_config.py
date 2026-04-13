@@ -31,7 +31,7 @@ SET_ASIDE_VARIANTS = [
 RESULTS_PER_QUERY = 100
 
 
-def build_runtime_paths(repo_root: str):
+def build_runtime_paths(repo_root: str = None):
     run_id = datetime.now().strftime('%Y-%m-%d_%H%M%S')
     downloads_dir = PIPELINE.downloads_dir
     reports_dir = PIPELINE.reports_dir

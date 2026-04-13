@@ -1,7 +1,7 @@
 import os
-from pathlib import Path
 from typing import Dict, List
 
+from app.common.paths import DOCX_TEMPLATES_DIR
 from app.proposals.docx_layout import expand_text_blocks
 from app.proposals.external_template_renderer import render_payload_using_template
 from app.proposals.notice_id import canonical_notice_id_for_path
@@ -9,7 +9,7 @@ from app.proposals.template_payload_builder import build_template_payload_from_d
 
 
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
-DEFAULT_TEMPLATE_DOCX = Path(__file__).resolve().parents[2] / 'knowledge_base' / 'templates' / 'docx' / 'capability_statement_template.docx'
+DEFAULT_TEMPLATE_DOCX = DOCX_TEMPLATES_DIR / 'capability_statement_template.docx'
 
 
 def _expand_text_blocks(text: str) -> List[str]:

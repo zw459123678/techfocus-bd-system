@@ -3,6 +3,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.common.types import ClassificationResult, RuleEvaluationResult
 from app.rules.rule_evaluation_helpers import (
     CAPTURE_LIKE_NOTICE_TYPES,
@@ -24,8 +25,7 @@ from app.rules.rule_parsing import (
 )
 from app.rules.rule_scoring import apply_base_signals, apply_exclusion_and_timing
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-RULES_CONFIG_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'rules_config.json')
+RULES_CONFIG_PATH = KNOWLEDGE_BASE_DIR / 'rules_config.json'
 
 HIGH_FIT_CAPTURE_TERMS = [
     'technology transformation',
@@ -120,7 +120,7 @@ _DEFAULT_RULES = {
 
 
 def load_rules() -> Dict[str, Any]:
-    if not os.path.exists(RULES_CONFIG_PATH):
+    if not RULES_CONFIG_PATH.exists():
         return _DEFAULT_RULES
     with open(RULES_CONFIG_PATH, 'r', encoding='utf-8') as f:
         data = json.load(f)
