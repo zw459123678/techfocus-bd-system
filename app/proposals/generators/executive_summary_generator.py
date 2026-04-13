@@ -1,38 +1,21 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_executive_summary(assets: Dict) -> str:
-    opportunity = assets['normalized_opportunity']
-    classification = assets['classification']
-    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
-    experience_summary = assets['relevant_experience_summary']
-    prompt = f"""Write a concise federal proposal Executive Summary in a fixed structure.
-
-Required sections in this exact order:
-1. Mission Alignment
-2. Why TechFocus
-3. Certifications and Contracting Profile
-4. Relevant Experience Snapshot
-5. Proposed Value to the Customer
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:5000]}
-
-Classification:
-{json.dumps(classification, ensure_ascii=False)}
-
-Company facts:
-{json.dumps(company_facts, ensure_ascii=False)}
-
-Relevant experience:
-{experience_summary}
-
-Constraints:
-- Do not invent facts.
-- Keep it concise and proposal-ready.
-- Use markdown headings for the 5 required sections.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'executive_summary',
+        generation_context(assets),
+        instructions=(
+            "Write a concise federal proposal Executive Summary in a fixed structure.\n"
+            "Required sections in this exact order:\n"
+            "1. Mission Alignment\n"
+            "2. Why TechFocus\n"
+            "3. Certifications and Contracting Profile\n"
+            "4. Relevant Experience Snapshot\n"
+            "5. Proposed Value to the Customer\n"
+            "Do not invent facts. Keep it concise and proposal-ready. Use markdown headings for the 5 required sections."
+        ),
+    )

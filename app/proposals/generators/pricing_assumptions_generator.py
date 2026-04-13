@@ -1,28 +1,20 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_pricing_assumptions(assets: Dict) -> str:
-    opportunity = assets['normalized_opportunity']
-    classification = assets['classification']
-    prompt = f"""Write a concise Pricing Assumptions section.
-
-Required sections:
-1. Pricing Basis Assumptions
-2. Scope Clarifications
-3. Key Unknowns Affecting Price
-4. Recommended Next Pricing Step
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:4000]}
-
-Classification:
-{json.dumps(classification, ensure_ascii=False)}
-
-Constraints:
-- Do not fabricate actual prices.
-- Focus on assumptions, labor mix sensitivity, optionality, and clarifications.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'pricing_assumptions',
+        generation_context(assets),
+        instructions=(
+            "Write a concise Pricing Assumptions section.\n"
+            "Required sections:\n"
+            "1. Pricing Basis Assumptions\n"
+            "2. Scope Clarifications\n"
+            "3. Key Unknowns Affecting Price\n"
+            "4. Recommended Next Pricing Step\n"
+            "Do not fabricate actual prices. Focus on assumptions, labor mix sensitivity, optionality, and clarifications."
+        ),
+    )

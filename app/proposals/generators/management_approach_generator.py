@@ -1,29 +1,20 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_management_approach(assets: Dict) -> str:
-    opportunity = assets['normalized_opportunity']
-    boilerplate = assets['capability_assets']['boilerplate']
-    prompt = f"""Write a Management Approach section in fixed format.
-
-Required sections:
-1. Program Governance
-2. Communication and Reporting
-3. Risk and Issue Management
-4. Quality Assurance
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:4000]}
-
-Boilerplate:
-{json.dumps(boilerplate, ensure_ascii=False)[:3000]}
-
-Constraints:
-- Use concise proposal style.
-- Do not invent named tools or personnel.
-- Use markdown headings.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'management_approach',
+        generation_context(assets),
+        instructions=(
+            "Write a Management Approach section in fixed format.\n"
+            "Required sections:\n"
+            "1. Program Governance\n"
+            "2. Communication and Reporting\n"
+            "3. Risk and Issue Management\n"
+            "4. Quality Assurance\n"
+            "Use concise proposal style. Do not invent named tools or personnel. Use markdown headings."
+        ),
+    )

@@ -1,40 +1,26 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_technical_approach(assets: Dict, concise: bool = False) -> str:
-    opportunity = assets['normalized_opportunity']
-    requirements = assets['requirements']
-    boilerplate = assets['capability_assets']['boilerplate']
     mode = 'concise technical response' if concise else 'full technical approach'
-    prompt = f"""Write a {mode} for a federal opportunity.
-
-Required structure:
-1. Technical Understanding
-2. Approach by Requirement Map
-3. Delivery Method
-4. Differentiators
-5. Risks and Mitigations
-
-For the requirement map section, use repeated bullets in this format:
-- Requirement:
-- Approach:
-- Differentiator:
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:5000]}
-
-Requirements:
-{json.dumps(requirements, ensure_ascii=False)[:5000]}
-
-Useful boilerplate:
-{json.dumps(boilerplate, ensure_ascii=False)[:3000]}
-
-Constraints:
-- Do not invent unavailable tools, staff, or certifications.
-- Keep requirement mapping concrete.
-- Use markdown headings.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'technical_response' if concise else 'technical_approach',
+        generation_context(assets, response_mode=mode),
+        instructions=(
+            f"Write a {mode} for a federal opportunity.\n"
+            "Required structure:\n"
+            "1. Technical Understanding\n"
+            "2. Approach by Requirement Map\n"
+            "3. Delivery Method\n"
+            "4. Differentiators\n"
+            "5. Risks and Mitigations\n"
+            "For the requirement map section, use repeated bullets in this format:\n"
+            "- Requirement:\n"
+            "- Approach:\n"
+            "- Differentiator:\n"
+            "Do not invent unavailable tools, staff, or certifications. Keep requirement mapping concrete. Use markdown headings."
+        ),
+    )

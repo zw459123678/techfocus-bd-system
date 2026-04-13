@@ -1,28 +1,20 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_interest_notice(assets: Dict) -> str:
-    opportunity = assets['normalized_opportunity']
-    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
-    prompt = f"""Generate a concise interest notice in fixed format.
-
-Required sections:
-1. Statement of Interest
-2. Relevant Capability Fit
-3. Socio-Economic / Company Profile
-4. Requested Next Step
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:4000]}
-
-Company facts:
-{json.dumps(company_facts, ensure_ascii=False)}
-
-Constraints:
-- Keep it short and outreach-ready.
-- Do not fabricate unavailable contact details or contract vehicles.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'interest_notice',
+        generation_context(assets),
+        instructions=(
+            "Generate a concise interest notice in fixed format.\n"
+            "Required sections:\n"
+            "1. Statement of Interest\n"
+            "2. Relevant Capability Fit\n"
+            "3. Socio-Economic / Company Profile\n"
+            "4. Requested Next Step\n"
+            "Keep it short and outreach-ready. Do not fabricate unavailable contact details or contract vehicles."
+        ),
+    )

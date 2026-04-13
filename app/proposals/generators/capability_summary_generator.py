@@ -1,28 +1,20 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_capability_summary(assets: Dict) -> str:
-    opportunity = assets['normalized_opportunity']
-    company_facts = assets.get('selected_company_facts') or assets['capability_assets']['company_facts']
-    prompt = f"""Write a concise capability summary.
-
-Required sections:
-1. TechFocus Snapshot
-2. Relevant Capabilities
-3. Socio-Economic / Contracting Profile
-4. Why Relevant Here
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:4000]}
-
-Company facts:
-{json.dumps(company_facts, ensure_ascii=False)}
-
-Constraints:
-- Keep it concise.
-- Make it usable in a capability response or short proposal package.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'capability_summary',
+        generation_context(assets),
+        instructions=(
+            "Write a concise capability summary.\n"
+            "Required sections:\n"
+            "1. TechFocus Snapshot\n"
+            "2. Relevant Capabilities\n"
+            "3. Socio-Economic / Contracting Profile\n"
+            "4. Why Relevant Here\n"
+            "Keep it concise. Make it usable in a capability response or short proposal package."
+        ),
+    )

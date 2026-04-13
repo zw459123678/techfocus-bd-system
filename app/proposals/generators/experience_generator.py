@@ -1,33 +1,24 @@
-import json
 from typing import Dict
 
-from app.integrations.ai_client import generate_json, generate_text
+from app.integrations.ai_client import generate_field_text
+from app.proposals.generators.shared import generation_context
 
 
 def generate_relevant_experience(assets: Dict) -> str:
-    experience_summary = assets['relevant_experience_summary']
-    opportunity = assets['normalized_opportunity']
-    prompt = f"""Generate a Relevant Experience section for a federal response.
-
-Required structure:
-1. Experience Selection Rationale
-2. Relevant Experience Items (2-5 items)
-3. Relevance to Current Opportunity
-
-Each experience item should use this format:
-### <Experience Name>
-- Role:
-- Domains:
-- Why it matters:
-
-Opportunity:
-{json.dumps(opportunity, ensure_ascii=False)[:4000]}
-
-Experience candidates:
-{experience_summary}
-
-Constraints:
-- Use only provided experience candidates.
-- Do not fabricate contract values or roles.
-"""
-    return generate_text(prompt)
+    return generate_field_text(
+        'relevant_experience',
+        generation_context(assets),
+        instructions=(
+            "Generate a Relevant Experience section for a federal response.\n"
+            "Required structure:\n"
+            "1. Experience Selection Rationale\n"
+            "2. Relevant Experience Items (2-5 items)\n"
+            "3. Relevance to Current Opportunity\n"
+            "Each experience item should use this format:\n"
+            "### <Experience Name>\n"
+            "- Role:\n"
+            "- Domains:\n"
+            "- Why it matters:\n"
+            "Use only provided experience candidates. Do not fabricate contract values or roles."
+        ),
+    )
