@@ -1,14 +1,14 @@
 import json
-import os
+from pathlib import Path
 from typing import Dict, List
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'combined_company_profile.json')
-STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
+REPO_ROOT = Path(__file__).resolve().parents[2]
+COMPANY_PROFILE_PATH = REPO_ROOT / 'knowledge_base' / 'combined_company_profile.json'
+STAFF_INDEX_PATH = REPO_ROOT / 'knowledge_base' / 'staff_capability_index.json'
 
 
 def _load_json(path: str, default):
-    if not os.path.exists(path):
+    if not Path(path).exists():
         return default
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)

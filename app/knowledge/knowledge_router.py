@@ -1,14 +1,15 @@
 import json
 import os
+from pathlib import Path
 from typing import Dict, List, Optional
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-KNOWLEDGE_ROOT = os.path.join(REPO_ROOT, 'knowledge_base')
-BOILERPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'boilerplate')
-TEMPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'templates')
-COMPANY_KNOWLEDGE_BASE_PATH = os.path.join(KNOWLEDGE_ROOT, 'company_knowledge_base.json')
-COMPANY_PROFILE_PATH = os.path.join(KNOWLEDGE_ROOT, 'combined_company_profile.json')
-STAFF_INDEX_PATH = os.path.join(KNOWLEDGE_ROOT, 'staff_capability_index.json')
+REPO_ROOT = Path(__file__).resolve().parents[2]
+KNOWLEDGE_ROOT = REPO_ROOT / 'knowledge_base'
+BOILERPLATE_ROOT = KNOWLEDGE_ROOT / 'boilerplate'
+TEMPLATE_ROOT = KNOWLEDGE_ROOT / 'templates'
+COMPANY_KNOWLEDGE_BASE_PATH = KNOWLEDGE_ROOT / 'company_knowledge_base.json'
+COMPANY_PROFILE_PATH = KNOWLEDGE_ROOT / 'combined_company_profile.json'
+STAFF_INDEX_PATH = KNOWLEDGE_ROOT / 'staff_capability_index.json'
 
 DEFAULT_BOILERPLATE = {
     'management_narrative': 'TechFocus uses a delivery model centered on clear ownership, disciplined program management, and transparent customer communication.',
@@ -31,14 +32,14 @@ DEFAULT_TEMPLATES = {
 
 
 def _load_json(path: str, default):
-    if not os.path.exists(path):
+    if not Path(path).exists():
         return default
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
 
 def _load_text(path: str, default: str = '') -> str:
-    if not os.path.exists(path):
+    if not Path(path).exists():
         return default
     with open(path, 'r', encoding='utf-8') as f:
         return f.read().strip()
@@ -59,14 +60,14 @@ def load_staff_index() -> Dict:
 def load_boilerplate_library() -> Dict[str, str]:
     payload = {}
     for key, default in DEFAULT_BOILERPLATE.items():
-        payload[key] = _load_text(os.path.join(BOILERPLATE_ROOT, f'{key}.md'), default)
+        payload[key] = _load_text(BOILERPLATE_ROOT / f'{key}.md', default)
     return payload
 
 
 def load_submission_templates() -> Dict[str, str]:
     payload = {}
     for key, default in DEFAULT_TEMPLATES.items():
-        payload[key] = _load_text(os.path.join(TEMPLATE_ROOT, f'{key}.md'), default)
+        payload[key] = _load_text(TEMPLATE_ROOT / f'{key}.md', default)
     return payload
 
 

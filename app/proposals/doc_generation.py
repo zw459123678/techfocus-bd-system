@@ -1,6 +1,7 @@
 import json
 import os
 from datetime import datetime
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 from dotenv import load_dotenv
@@ -24,10 +25,10 @@ from app.proposals.generators.technical_approach_generator import generate_techn
 from app.proposals.proposal_assets import build_proposal_assets
 from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
-REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
-STAFF_INDEX_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'staff_capability_index.json')
-COMPANY_PROFILE_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'combined_company_profile.json')
-FINANCIAL_SUMMARY_PATH = os.path.join(REPO_ROOT, 'knowledge_base', 'paragon_financial_summary.json')
+REPO_ROOT = Path(__file__).resolve().parents[2]
+STAFF_INDEX_PATH = REPO_ROOT / 'knowledge_base' / 'staff_capability_index.json'
+COMPANY_PROFILE_PATH = REPO_ROOT / 'knowledge_base' / 'combined_company_profile.json'
+FINANCIAL_SUMMARY_PATH = REPO_ROOT / 'knowledge_base' / 'paragon_financial_summary.json'
 
 load_dotenv()
 

@@ -134,7 +134,6 @@ def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
             continue
 
         ordered_template_indexes = sorted(template_row_indexes.keys())
-        first_physical_row_index = template_row_indexes[ordered_template_indexes[0]]
         last_template_index = ordered_template_indexes[-1]
         base_row = table.rows[template_row_indexes[last_template_index]]
 
@@ -145,13 +144,14 @@ def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
             template_row_indexes[new_template_index] = len(table.rows) - 1
             ordered_template_indexes.append(new_template_index)
 
+        ordered_physical_indexes = [template_row_indexes[idx] for idx in ordered_template_indexes]
         for data_idx, values in enumerate(actual_rows):
-            row = table.rows[first_physical_row_index + data_idx]
+            row = table.rows[ordered_physical_indexes[data_idx]]
             for cell_idx, cell in enumerate(row.cells):
                 _set_cell_text(cell, _stringify(values[cell_idx] if cell_idx < len(values) else ""))
 
-        for clear_idx in range(len(ordered_template_indexes) - 1, len(actual_rows) - 1, -1):
-            row = table.rows[first_physical_row_index + clear_idx]
+        for physical_row_index in sorted(ordered_physical_indexes[len(actual_rows):], reverse=True):
+            row = table.rows[physical_row_index]
             table._tbl.remove(row._tr)
 
 
