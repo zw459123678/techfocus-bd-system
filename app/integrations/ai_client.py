@@ -63,6 +63,29 @@ def _strip_code_fence(text: str) -> str:
     return raw
 
 
+def _flatten_prompt_text(prompt: Any) -> str:
+    if isinstance(prompt, str):
+        return prompt
+    if isinstance(prompt, dict):
+        parts: List[str] = []
+        system_text = str(prompt.get('system') or '').strip()
+        user_text = str(prompt.get('user') or '').strip()
+        if system_text:
+            parts.append(system_text)
+        if user_text:
+            parts.append(user_text)
+        return '\n\n'.join(parts)
+    if isinstance(prompt, list):
+        parts = []
+        for item in prompt:
+            if isinstance(item, dict) and item.get('type') == 'text':
+                text = str(item.get('text') or '').strip()
+                if text:
+                    parts.append(text)
+        return '\n\n'.join(parts)
+    return str(prompt or '')
+
+
 def _json_only_prompt(prompt: str) -> str:
     return (
         f"{prompt.rstrip()}\n\n"
@@ -125,14 +148,14 @@ def summarize_token_usage(records: List[TokenUsageRecord]) -> Dict[str, Any]:
     return summary
 
 
-def _gemini_generate(prompt: str) -> str:
+def _gemini_generate(prompt: Any) -> str:
     import google.generativeai as genai
 
     if not GEMINI_API_KEY:
         raise RuntimeError('GEMINI_API_KEY is not configured.')
     genai.configure(api_key=GEMINI_API_KEY)
     model = genai.GenerativeModel(GEMINI_MODEL)
-    response = model.generate_content(prompt)
+    response = model.generate_content(_flatten_prompt_text(prompt))
     usage_metadata = getattr(response, 'usage_metadata', None)
     if usage_metadata is not None:
         _record_token_usage(
@@ -146,7 +169,7 @@ def _gemini_generate(prompt: str) -> str:
     return getattr(response, 'text', '').strip()
 
 
-def _openai_generate(prompt: str, json_mode: bool = False) -> str:
+def _openai_generate(prompt: Any, json_mode: bool = False) -> str:
     if not OPENAI_API_KEY:
         raise RuntimeError('OPENAI_API_KEY is not configured.')
 
@@ -155,7 +178,7 @@ def _openai_generate(prompt: str, json_mode: bool = False) -> str:
         'messages': [
             {
                 'role': 'user',
-                'content': prompt,
+                'content': _flatten_prompt_text(prompt),
             }
         ],
     }
@@ -185,27 +208,49 @@ def _openai_generate(prompt: str, json_mode: bool = False) -> str:
     return ((data.get('choices') or [{}])[0].get('message') or {}).get('content', '').strip()
 
 
-def _claude_generate(prompt: str, json_mode: bool = False) -> str:
+def _claude_generate(prompt: Any, json_mode: bool = False) -> str:
     if not CLAUDE_API_KEY:
         raise RuntimeError('CLAUDE_API_KEY is not configured.')
+
+    payload: Dict[str, Any] = {
+        'model': CLAUDE_MODEL,
+        'max_tokens': 4096,
+        'messages': [],
+    }
+    if isinstance(prompt, dict) and ('system' in prompt or 'user' in prompt):
+        system_text = str(prompt.get('system') or '').strip()
+        user_text = str(prompt.get('user') or '').strip()
+        if json_mode:
+            user_text = _json_only_prompt(user_text)
+        if system_text:
+            system_block: Dict[str, Any] = {'type': 'text', 'text': system_text}
+            if prompt.get('cache_control'):
+                system_block['cache_control'] = prompt['cache_control']
+            payload['system'] = [system_block]
+        payload['messages'] = [
+            {
+                'role': 'user',
+                'content': user_text,
+            }
+        ]
+    else:
+        user_text = _flatten_prompt_text(prompt)
+        payload['messages'] = [
+            {
+                'role': 'user',
+                'content': _json_only_prompt(user_text) if json_mode else user_text,
+            }
+        ]
 
     response = requests.post(
         f"{CLAUDE_BASE_URL.rstrip('/')}/messages",
         headers={
             'x-api-key': CLAUDE_API_KEY,
             'anthropic-version': '2023-06-01',
+            'anthropic-beta': 'prompt-caching-2024-07-31',
             'content-type': 'application/json',
         },
-        json={
-            'model': CLAUDE_MODEL,
-            'max_tokens': 4096,
-            'messages': [
-                {
-                    'role': 'user',
-                    'content': _json_only_prompt(prompt) if json_mode else prompt,
-                }
-            ],
-        },
+        json=payload,
         timeout=120,
     )
     response.raise_for_status()
@@ -282,7 +327,7 @@ def _provider_fallback_chain(provider: str) -> List[str]:
     return candidates
 
 
-def _generate_with_fallback(prompt: str, provider: str, *, json_mode: bool = False) -> str:
+def _generate_with_fallback(prompt: Any, provider: str, *, json_mode: bool = False) -> str:
     try:
         return _generate_with_provider(prompt, provider, json_mode=json_mode)
     except Exception as exc:
@@ -311,7 +356,7 @@ def _generate_with_fallback(prompt: str, provider: str, *, json_mode: bool = Fal
         raise
 
 
-def _generate_with_provider(prompt: str, provider: str, *, json_mode: bool = False) -> str:
+def _generate_with_provider(prompt: Any, provider: str, *, json_mode: bool = False) -> str:
     if provider == 'openai':
         return _openai_generate(prompt, json_mode=json_mode)
     if provider == 'claude':
@@ -321,14 +366,14 @@ def _generate_with_provider(prompt: str, provider: str, *, json_mode: bool = Fal
     raise ValueError(f'Unsupported AI provider: {provider}')
 
 
-def generate_text(prompt: str, provider: Optional[str] = None) -> str:
+def generate_text(prompt: Any, provider: Optional[str] = None) -> str:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
     if active_provider in {'openai', 'claude', 'gemini'}:
         return _generate_with_fallback(prompt, active_provider, json_mode=False)
     raise ValueError(f'Unsupported AI provider: {active_provider}')
 
 
-def generate_json(prompt: str, provider: Optional[str] = None) -> Dict[str, Any]:
+def generate_json(prompt: Any, provider: Optional[str] = None) -> Dict[str, Any]:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
     if active_provider not in {'openai', 'claude', 'gemini'}:
         raise ValueError(f'Unsupported AI provider: {active_provider}')
@@ -345,12 +390,24 @@ def generate_field_result(
     provider: Optional[str] = None,
 ) -> Any:
     normalized_context = to_serializable(context) or {}
+    shared_context = normalized_context.pop('_shared_context', None)
+    shared_prompt = None
+    if shared_context is not None:
+        shared_prompt = (
+            "Shared context for a single proposal/capture opportunity.\n\n"
+            "Use this as the stable factual base for all field generation requests in this opportunity.\n\n"
+            "Shared Context JSON:\n"
+            f"{json.dumps(to_serializable(shared_context) or {}, ensure_ascii=False, indent=2)[:20000]}\n\n"
+            "Shared Rules:\n"
+            "- Reuse this shared context consistently across requests.\n"
+            "- Do not invent facts not supported by the shared context.\n"
+        )
     prompt = (
         "Generate one field value for a proposal/capture workflow.\n\n"
         f"Target field: {field_name}\n"
         f"Requested output kind: {output_kind}\n\n"
-        "Context JSON:\n"
-        f"{json.dumps(normalized_context, ensure_ascii=False, indent=2)[:20000]}\n\n"
+        "Request Context JSON:\n"
+        f"{json.dumps(normalized_context, ensure_ascii=False, indent=2)[:12000]}\n\n"
         "Rules:\n"
         "- Use only facts supported by the provided context.\n"
         "- If the context is incomplete, keep the result conservative and explicitly note gaps.\n"
@@ -364,11 +421,25 @@ def generate_field_result(
             "\nReturn a JSON object with exactly one top-level key named "
             f"\"{field_name}\". The value must be the generated field result."
         )
-        payload = generate_json(prompt, provider=provider)
+        request_prompt: Any = prompt
+        if shared_prompt:
+            request_prompt = {
+                'system': shared_prompt,
+                'user': prompt,
+                'cache_control': {'type': 'ephemeral'},
+            }
+        payload = generate_json(request_prompt, provider=provider)
         return payload.get(field_name, payload)
 
     prompt += f"\nReturn only the content for the field \"{field_name}\"."
-    return generate_text(prompt, provider=provider)
+    request_prompt = prompt
+    if shared_prompt:
+        request_prompt = {
+            'system': shared_prompt,
+            'user': prompt,
+            'cache_control': {'type': 'ephemeral'},
+        }
+    return generate_text(request_prompt, provider=provider)
 
 
 def generate_field_text(

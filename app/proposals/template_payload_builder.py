@@ -2,7 +2,7 @@ from typing import Dict, Optional
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
 from app.proposals.proposal_quality import assert_template_payload_quality
-from app.proposals.template_ai_sections import generate_template_section_fields
+from app.proposals.template_ai_sections import build_template_section_fields_from_docs
 from app.proposals.template_inputs import build_template_doc_inputs
 from app.proposals.template_payload_merger import merge_template_sections
 from app.proposals.template_schema import assert_template_payload_contract
@@ -53,7 +53,7 @@ def build_template_payload(
 
     if docs:
         doc_inputs = build_template_doc_inputs(package_type, docs)
-        structured = generate_template_section_fields(opportunity, doc_inputs, payload)
+        structured = build_template_section_fields_from_docs(opportunity, doc_inputs, payload)
         payload = merge_template_sections(payload, structured)
 
     assert_template_payload_contract(payload)

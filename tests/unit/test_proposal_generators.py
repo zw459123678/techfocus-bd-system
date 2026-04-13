@@ -65,7 +65,8 @@ def test_text_generators_use_field_text_helper(monkeypatch):
 
     recorded_fields = [field_name for field_name, _, _, _ in calls]
     assert recorded_fields == [item[2] for item in modules_and_calls]
-    assert all('selected_company_facts' in context for _, context, _, _ in calls)
+    assert all('_shared_context' in context for _, context, _, _ in calls)
+    assert all('selected_company_facts' in context['_shared_context'] for _, context, _, _ in calls)
 
 
 def test_outreach_generator_uses_field_json_helper(monkeypatch):
@@ -83,5 +84,5 @@ def test_outreach_generator_uses_field_json_helper(monkeypatch):
     result = outreach_generator.generate_outreach_artifacts(assets)
 
     assert captured['field_name'] == 'outreach_artifacts'
-    assert 'selected_company_facts' in captured['context']
+    assert 'selected_company_facts' in captured['context']['_shared_context']
     assert result['teaming_outreach'] == 'c'

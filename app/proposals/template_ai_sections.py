@@ -227,6 +227,13 @@ def _generate_section(section_key: str, context: Dict[str, Any]) -> Dict[str, An
     return normalize_template_section(section_key, _json_object(payload).get(section_key, payload))
 
 
+def build_template_section_fields_from_docs(opportunity: Dict, docs: TemplateDocInputs, seed_payload: Dict) -> Dict[str, Any]:
+    return {
+        section_key: _fallback_template_section(section_key, opportunity, docs, seed_payload)
+        for section_key in REQUIRED_TEMPLATE_SECTION_KEYS
+    }
+
+
 def generate_template_section_fields(opportunity: Dict, docs: TemplateDocInputs, seed_payload: Dict) -> Dict[str, Any]:
     structured: Dict[str, Any] = {}
     for section_key in REQUIRED_TEMPLATE_SECTION_KEYS:

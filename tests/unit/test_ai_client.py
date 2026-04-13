@@ -117,6 +117,33 @@ def test_generate_field_result_json_unwraps_named_field(monkeypatch):
     assert result == {'rows': [['A', 'B', 'C']]}
 
 
+def test_generate_field_result_uses_cached_shared_context_prompt(monkeypatch):
+    captured = {}
+
+    def _fake_generate_text(prompt, provider=None):
+        captured['prompt'] = prompt
+        captured['provider'] = provider
+        return 'field-output'
+
+    monkeypatch.setattr(ai_client, 'generate_text', _fake_generate_text)
+
+    result = ai_client.generate_field_result(
+        'capability_summary',
+        {
+            '_shared_context': {'title': 'Example opportunity', 'agency': 'DOE'},
+            'response_mode': 'concise',
+        },
+        provider='claude',
+    )
+
+    assert result == 'field-output'
+    assert captured['provider'] == 'claude'
+    assert isinstance(captured['prompt'], dict)
+    assert captured['prompt']['cache_control'] == {'type': 'ephemeral'}
+    assert 'Example opportunity' in captured['prompt']['system']
+    assert 'response_mode' in captured['prompt']['user']
+
+
 def test_capture_token_usage_collects_and_summarizes_records():
     with ai_client.capture_token_usage() as records:
         ai_client._record_token_usage(

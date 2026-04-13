@@ -67,6 +67,40 @@ def test_build_docx_payload_entrypoint_matches_canonical_template_builder():
     )
 
 
+def test_build_template_payload_with_docs_does_not_require_template_ai_second_pass(monkeypatch):
+    opportunity = {
+        "title": "Example opportunity",
+        "solicitation_number": "ABC-123",
+        "agency": "Example Agency",
+        "notice_type": "sources_sought",
+        "contacts": {"primary_name": "Alex", "primary_email": "alex@example.gov"},
+        "parsed_requirements": {"capability_keywords": ["cybersecurity"]},
+        "classification": {"go_type": "GO_CAPTURE", "classification_basis": {"notice_type": "sources_sought"}},
+        "scoring": {},
+        "links": {"sam": "https://sam.gov/opp/example/view"},
+    }
+
+    monkeypatch.setattr(
+        "app.proposals.template_ai_sections.generate_template_section_fields",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("template AI second pass should not run")),
+    )
+
+    payload = build_template_payload(
+        opportunity,
+        package_type="capture_response",
+        docs={
+            "capability_summary": "Capability summary for the opportunity.",
+            "technical_response": "Technical response aligned to the requirement.",
+            "submission_email": "Submission email draft.",
+            "relevant_experience": "Relevant experience summary.",
+        },
+    )
+
+    sections = {section["key"]: section for section in payload["sections"]}
+    assert sections["executive_summary"]["blocks"][0]["text"]
+    assert sections["technical_capability_matrix"]["table"]["rows"]
+
+
 def test_build_docx_payload_and_render_docx_from_real_opportunity(tmp_path):
     opportunity_path = Path(
         "downloads/runs/2026-04-12_145116/GO_Opportunities/"
