@@ -93,6 +93,17 @@ def _safe_json(text: str) -> Dict:
     return json.loads(text)
 
 
+def _doc_text(value) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, dict):
+        for key in ('body', 'content', 'text'):
+            if value.get(key):
+                return str(value.get(key)).strip()
+        return json.dumps(value, ensure_ascii=False, indent=2).strip()
+    return str(value).strip()
+
+
 def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
     opportunity_payload = to_serializable(opportunity) or {}
     ai_score_payload = to_serializable(ai_score) or {}
@@ -122,22 +133,22 @@ def _build_capture_response_package(proposal_assets: Dict, docs: Dict[str, str])
         f"- Set-aside: {opportunity.get('set_aside', 'N/A')}",
         '',
         '2. Capability Positioning Summary',
-        docs.get('capability_summary', ''),
+        _doc_text(docs.get('capability_summary', '')),
         '',
         '3. Draft Response Narrative',
-        docs.get('sources_sought_draft', docs.get('capability_statement_email', '')),
+        _doc_text(docs.get('sources_sought_draft', docs.get('capability_statement_email', ''))),
         '',
         '4. Requirement / Fit Notes',
-        docs.get('compliance_bullets', ''),
+        _doc_text(docs.get('compliance_bullets', '')),
         '',
         '5. Relevant Experience',
-        docs.get('relevant_experience', docs.get('past_performance', '')),
+        _doc_text(docs.get('relevant_experience', docs.get('past_performance', ''))),
         '',
         '6. Teaming / Outreach Draft',
-        docs.get('teaming_outreach', ''),
+        _doc_text(docs.get('teaming_outreach', '')),
         '',
         '7. Submission Email Draft',
-        docs.get('submission_email', ''),
+        _doc_text(docs.get('submission_email', '')),
     ]
 
     requested_items = []

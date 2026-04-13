@@ -87,3 +87,34 @@ def test_generate_field_result_json_unwraps_named_field(monkeypatch):
     )
 
     assert result == {'rows': [['A', 'B', 'C']]}
+
+
+def test_capture_token_usage_collects_and_summarizes_records():
+    with ai_client.capture_token_usage() as records:
+        ai_client._record_token_usage(
+            ai_client.TokenUsageRecord(
+                provider='claude',
+                model='claude-sonnet-4',
+                input_tokens=120,
+                output_tokens=45,
+            )
+        )
+        ai_client._record_token_usage(
+            ai_client.TokenUsageRecord(
+                provider='claude',
+                model='claude-sonnet-4',
+                input_tokens=80,
+                output_tokens=30,
+                cache_read_input_tokens=10,
+            )
+        )
+
+    summary = ai_client.summarize_token_usage(records)
+
+    assert summary['request_count'] == 2
+    assert summary['input_tokens'] == 200
+    assert summary['output_tokens'] == 75
+    assert summary['cache_read_input_tokens'] == 10
+    assert summary['total_tokens'] == 285
+    assert summary['by_provider']['claude']['request_count'] == 2
+    assert summary['by_model']['claude:claude-sonnet-4']['total_tokens'] == 285

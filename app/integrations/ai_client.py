@@ -1,6 +1,9 @@
 import json
 import warnings
-from typing import Any, Dict, Literal, Optional
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import Any, Dict, Iterator, List, Literal, Optional
 
 import requests
 
@@ -29,6 +32,28 @@ warnings.filterwarnings(
 )
 
 
+@dataclass(frozen=True)
+class TokenUsageRecord:
+    provider: str
+    model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_creation_input_tokens: int = 0
+    cache_read_input_tokens: int = 0
+
+    @property
+    def total_tokens(self) -> int:
+        return (
+            self.input_tokens
+            + self.output_tokens
+            + self.cache_creation_input_tokens
+            + self.cache_read_input_tokens
+        )
+
+
+_TOKEN_USAGE_SINK: ContextVar[Optional[List[TokenUsageRecord]]] = ContextVar('_TOKEN_USAGE_SINK', default=None)
+
+
 def _strip_code_fence(text: str) -> str:
     raw = (text or '').strip()
     if raw.startswith('```json'):
@@ -45,6 +70,61 @@ def _json_only_prompt(prompt: str) -> str:
     )
 
 
+def _record_token_usage(record: TokenUsageRecord) -> None:
+    sink = _TOKEN_USAGE_SINK.get()
+    if sink is not None:
+        sink.append(record)
+
+
+@contextmanager
+def capture_token_usage() -> Iterator[List[TokenUsageRecord]]:
+    records: List[TokenUsageRecord] = []
+    token = _TOKEN_USAGE_SINK.set(records)
+    try:
+        yield records
+    finally:
+        _TOKEN_USAGE_SINK.reset(token)
+
+
+def summarize_token_usage(records: List[TokenUsageRecord]) -> Dict[str, Any]:
+    summary: Dict[str, Any] = {
+        'request_count': len(records),
+        'input_tokens': 0,
+        'output_tokens': 0,
+        'cache_creation_input_tokens': 0,
+        'cache_read_input_tokens': 0,
+        'total_tokens': 0,
+        'by_provider': {},
+        'by_model': {},
+    }
+    for record in records:
+        summary['input_tokens'] += record.input_tokens
+        summary['output_tokens'] += record.output_tokens
+        summary['cache_creation_input_tokens'] += record.cache_creation_input_tokens
+        summary['cache_read_input_tokens'] += record.cache_read_input_tokens
+        summary['total_tokens'] += record.total_tokens
+
+        provider_bucket = summary['by_provider'].setdefault(
+            record.provider,
+            {'request_count': 0, 'input_tokens': 0, 'output_tokens': 0, 'total_tokens': 0},
+        )
+        provider_bucket['request_count'] += 1
+        provider_bucket['input_tokens'] += record.input_tokens
+        provider_bucket['output_tokens'] += record.output_tokens
+        provider_bucket['total_tokens'] += record.total_tokens
+
+        model_key = f'{record.provider}:{record.model}'
+        model_bucket = summary['by_model'].setdefault(
+            model_key,
+            {'request_count': 0, 'input_tokens': 0, 'output_tokens': 0, 'total_tokens': 0},
+        )
+        model_bucket['request_count'] += 1
+        model_bucket['input_tokens'] += record.input_tokens
+        model_bucket['output_tokens'] += record.output_tokens
+        model_bucket['total_tokens'] += record.total_tokens
+    return summary
+
+
 def _gemini_generate(prompt: str) -> str:
     import google.generativeai as genai
 
@@ -53,6 +133,16 @@ def _gemini_generate(prompt: str) -> str:
     genai.configure(api_key=GEMINI_API_KEY)
     model = genai.GenerativeModel(GEMINI_MODEL)
     response = model.generate_content(prompt)
+    usage_metadata = getattr(response, 'usage_metadata', None)
+    if usage_metadata is not None:
+        _record_token_usage(
+            TokenUsageRecord(
+                provider='gemini',
+                model=GEMINI_MODEL,
+                input_tokens=int(getattr(usage_metadata, 'prompt_token_count', 0) or 0),
+                output_tokens=int(getattr(usage_metadata, 'candidates_token_count', 0) or 0),
+            )
+        )
     return getattr(response, 'text', '').strip()
 
 
@@ -83,6 +173,15 @@ def _openai_generate(prompt: str, json_mode: bool = False) -> str:
     )
     response.raise_for_status()
     data = response.json()
+    usage = data.get('usage') or {}
+    _record_token_usage(
+        TokenUsageRecord(
+            provider='openai',
+            model=str(data.get('model') or OPENAI_MODEL),
+            input_tokens=int(usage.get('prompt_tokens', 0) or 0),
+            output_tokens=int(usage.get('completion_tokens', 0) or 0),
+        )
+    )
     return ((data.get('choices') or [{}])[0].get('message') or {}).get('content', '').strip()
 
 
@@ -111,6 +210,17 @@ def _claude_generate(prompt: str, json_mode: bool = False) -> str:
     )
     response.raise_for_status()
     payload = response.json()
+    usage = payload.get('usage') or {}
+    _record_token_usage(
+        TokenUsageRecord(
+            provider='claude',
+            model=str(payload.get('model') or CLAUDE_MODEL),
+            input_tokens=int(usage.get('input_tokens', 0) or 0),
+            output_tokens=int(usage.get('output_tokens', 0) or 0),
+            cache_creation_input_tokens=int(usage.get('cache_creation_input_tokens', 0) or 0),
+            cache_read_input_tokens=int(usage.get('cache_read_input_tokens', 0) or 0),
+        )
+    )
     content = payload.get('content') or []
     text_parts = [item.get('text', '') for item in content if isinstance(item, dict) and item.get('type') == 'text']
     return '\n'.join(part for part in text_parts if part).strip()
