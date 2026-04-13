@@ -39,15 +39,11 @@ def bootstrap_runtime_dirs(paths: Dict[str, Path] | None = None) -> List[Path]:
         "validation_runs_dir",
         "logs_dir",
         "tmp_dir",
+        "session_writeback_dir",
     ]:
         path = paths[key]
         path.mkdir(parents=True, exist_ok=True)
         created.append(path)
-
-    if AI.doc_gen_mode == "session_writeback":
-        writeback_dir = paths["session_writeback_dir"]
-        writeback_dir.mkdir(parents=True, exist_ok=True)
-        created.append(writeback_dir)
 
     return created
 
@@ -96,13 +92,7 @@ def validate_runtime_configuration(paths: Dict[str, Path] | None = None) -> List
     elif AI.provider == "openai" and not AI.openai_api_key:
         checks.append(_result("error", "OPENAI_API_KEY is required when AI_PROVIDER=openai"))
 
-    if AI.doc_gen_mode not in {"provider", "session_writeback"}:
-        checks.append(_result("error", f"Unsupported DOC_GEN_MODE={AI.doc_gen_mode!r}"))
-    else:
-        checks.append(_result("ok", f"Doc generation mode: {AI.doc_gen_mode}"))
-
-    if AI.doc_gen_mode == "session_writeback":
-        checks.append(_result("ok", f"Session writeback dir: {paths['session_writeback_dir']}"))
+    checks.append(_result("ok", f"Session writeback dir: {paths['session_writeback_dir']}"))
 
     if EMAIL.auto_email_go and not EMAIL.resend_api_key:
         checks.append(_result("warning", "AUTO_EMAIL_GO is enabled but RESEND_API_KEY is missing"))

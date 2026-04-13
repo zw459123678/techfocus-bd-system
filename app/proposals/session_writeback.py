@@ -49,28 +49,6 @@ def load_session_writeback_docs(notice_id: str, package_type: str) -> Optional[D
     return None
 
 
-def resolve_docs_source(
-    notice_id: str,
-    package_type: str,
-    generated_docs: Dict[str, str],
-    *,
-    enabled: bool = False,
-    strict: bool = False,
-) -> Dict[str, str]:
-    if not enabled:
-        return generated_docs
-    session_docs = load_session_writeback_docs(notice_id, package_type)
-    if session_docs:
-        merged = dict(generated_docs)
-        merged.update(session_docs)
-        return merged
-    if strict:
-        raise FileNotFoundError(
-            f'Session writeback docs not found for notice_id={notice_id}, package_type={package_type} in {SESSION_WRITEBACK_DIR}'
-        )
-    return generated_docs
-
-
 def write_session_writeback_template(notice_id: str, package_type: str, payload: Dict) -> str:
     os.makedirs(SESSION_WRITEBACK_DIR, exist_ok=True)
     path = Path(SESSION_WRITEBACK_DIR) / f'{notice_id}_{package_type}.json'

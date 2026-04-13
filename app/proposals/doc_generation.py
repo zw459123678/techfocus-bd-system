@@ -1,11 +1,11 @@
 import json
 import os
+from dataclasses import replace
 from datetime import datetime
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
 
-from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_STRICT
 from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.common.type_models.proposals import (
     ProposalOpportunityResult,
@@ -29,7 +29,6 @@ from app.proposals.generators.submission_email_generator import generate_submiss
 from app.proposals.generators.technical_approach_generator import generate_technical_approach
 from app.proposals.proposal_assets import build_proposal_assets
 from app.proposals.template_inputs import TemplateDocInputs
-from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
 STAFF_INDEX_PATH = KNOWLEDGE_BASE_DIR / 'staff_capability_index.json'
 COMPANY_PROFILE_PATH = KNOWLEDGE_BASE_DIR / 'combined_company_profile.json'
@@ -91,6 +90,26 @@ def summarize_staff_fit(staff_index: Dict, opportunity: Dict) -> str:
     return '\n'.join(lines)
 
 
+def _opportunity_payload_dict(opportunity: ProposalOpportunityResult) -> Dict[str, str]:
+    return {
+        'title': opportunity.title,
+        'notice_id': opportunity.notice_id,
+        'agency': opportunity.agency,
+        'subagency': opportunity.subagency,
+        'office': opportunity.office,
+        'naics_code': opportunity.naics_code,
+        'set_aside': opportunity.set_aside,
+        'deadline': opportunity.deadline,
+        'url': opportunity.url,
+        'description': opportunity.description,
+        'notice_type': opportunity.notice_type,
+        'clearance_required': opportunity.clearance_required,
+        'response_type': opportunity.response_type,
+        'contract_type': opportunity.contract_type,
+        'contract_vehicle': opportunity.contract_vehicle,
+    }
+
+
 def _safe_json(text: str) -> Dict:
     text = text.strip()
     if text.startswith("```json"):
@@ -115,14 +134,14 @@ def _build_proposal_assets(
     opportunity: ProposalOpportunityResult,
     ai_score: ProposalScorePayloadResult,
 ) -> Dict:
-    opportunity_payload = opportunity.payload
+    opportunity_payload = _opportunity_payload_dict(opportunity)
     requirements = dict(ai_score.requirements or {})
     classification = ai_score.classification
     return build_proposal_assets(
-        ProposalOpportunityResult({
-            **opportunity_payload,
-            'notice_type': classification.classification_basis.get('notice_type', opportunity_payload.get('notice_type', '')),
-        }),
+        replace(
+            opportunity,
+            notice_type=classification.classification_basis.get('notice_type', opportunity.notice_type),
+        ),
         classification,
         requirements,
         to_serializable(ai_score),
@@ -234,12 +253,17 @@ def build_session_writeback_seed(opportunity: ProposalOpportunityResult, ai_scor
     }
 
 
-def generate_go_docs(opportunity: ProposalOpportunityResult, ai_score: ProposalScorePayloadResult) -> Dict[str, str]:
+def generate_go_docs(
+    opportunity: ProposalOpportunityResult,
+    ai_score: ProposalScorePayloadResult,
+    docs_override: Optional[Dict[str, str]] = None,
+    *,
+    strict_override: bool = False,
+) -> Dict[str, str]:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
-    notice_id = canonical_notice_id(opportunity.payload)
-    session_writeback_enabled = DOC_GEN_MODE == 'session_writeback'
+    notice_id = canonical_notice_id(_opportunity_payload_dict(opportunity))
 
     docs = _generate_common_docs(proposal_assets, to_serializable(ai_score))
 
@@ -248,13 +272,14 @@ def generate_go_docs(opportunity: ProposalOpportunityResult, ai_score: ProposalS
         if package_type == 'capture_response':
             docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
 
-    docs = resolve_docs_source(
-        notice_id,
-        package_type,
-        docs,
-        enabled=session_writeback_enabled,
-        strict=session_writeback_enabled and SESSION_WRITEBACK_STRICT,
-    )
+    if docs_override:
+        merged = dict(docs)
+        merged.update(docs_override)
+        docs = merged
+    elif strict_override:
+        raise FileNotFoundError(
+            f'Session writeback docs not found for notice_id={notice_id}, package_type={package_type}'
+        )
     if package_type == 'capture_response' and 'capture_response_package' not in docs:
         docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
     return docs

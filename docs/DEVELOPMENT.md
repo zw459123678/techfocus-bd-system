@@ -29,22 +29,15 @@ OPENAI_MODEL=gpt-5.4
 
 Gemini support remains available; switching providers does not require removing Gemini config.
 
-## Optional session writeback mode
+## Optional session writeback workflow
 
-A sidecar drafting mode is available when you want an interactive session to author docs and let the pipeline write them back later.
+A sidecar drafting workflow is available when you want an interactive session to author docs and then explicitly finalize them later.
 
-Example `.env` settings:
+Example `.env` setting:
 
 ```bash
-DOC_GEN_MODE=session_writeback
 SESSION_WRITEBACK_DIR=/absolute/path/to/writeback/jsons
-SESSION_WRITEBACK_STRICT=false
 ```
-
-Behavior:
-- `provider` (default): normal API-backed generation path
-- `session_writeback`: pipeline merges docs from a matching JSON file in `SESSION_WRITEBACK_DIR`
-- strict mode raises if the expected writeback file is missing
 
 Helper scripts:
 
@@ -58,7 +51,7 @@ Recommended workflow:
 1. `create_session_writeback_template.py` to prepare the context JSON
 2. fill the `docs` object via an interactive session
 3. `validate_session_writeback.py` to catch missing/empty payloads
-4. `finalize_session_writeback.py` to generate package/docx/checklist/manifest
+4. `finalize_session_writeback.py` to generate package/docx/checklist/manifest using the writeback docs as an explicit override
 
 ## Database
 

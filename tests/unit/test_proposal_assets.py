@@ -28,7 +28,7 @@ def test_build_proposal_assets_selects_company_facts_by_requirement_keywords(mon
     monkeypatch.setattr(proposal_assets, 'build_prompt_context', lambda prompt_route, package_type: {'prompt_route': prompt_route})
 
     assets = proposal_assets.build_proposal_assets(
-        ProposalOpportunityResult({'title': 'Cybersecurity support', 'notice_type': 'sources_sought'}),
+        ProposalOpportunityResult(title='Cybersecurity support', notice_type='sources_sought'),
         ClassificationResult(
             go_type='GO_CAPTURE',
             tier='T1',

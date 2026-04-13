@@ -48,9 +48,7 @@ class AISettings:
     openai_api_key: str = os.getenv('OPENAI_API_KEY', '').strip('"')
     openai_model: str = os.getenv('OPENAI_MODEL', 'gpt-5.4').strip('"')
     openai_base_url: str = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1').strip('"')
-    doc_gen_mode: str = os.getenv('DOC_GEN_MODE', 'provider').strip('"').lower()
     session_writeback_dir: str = os.getenv('SESSION_WRITEBACK_DIR', str(REPO_ROOT / 'tmp_session_writeback')).strip('"')
-    session_writeback_strict: bool = _get_bool('SESSION_WRITEBACK_STRICT', False)
 
 
 @dataclass(frozen=True)
@@ -88,9 +86,7 @@ CLAUDE_BASE_URL = AI.claude_base_url
 OPENAI_API_KEY = AI.openai_api_key
 OPENAI_MODEL = AI.openai_model
 OPENAI_BASE_URL = AI.openai_base_url
-DOC_GEN_MODE = AI.doc_gen_mode
 SESSION_WRITEBACK_DIR = AI.session_writeback_dir
-SESSION_WRITEBACK_STRICT = AI.session_writeback_strict
 RESEND_API_KEY = EMAIL.resend_api_key
 AUTO_EMAIL_GO = EMAIL.auto_email_go
 PIPELINE_MAX_WORKERS = PIPELINE.max_workers

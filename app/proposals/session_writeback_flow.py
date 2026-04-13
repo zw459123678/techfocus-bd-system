@@ -106,6 +106,8 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
         suggested_next_step='Session writeback finalize completed.',
         requirements=requirements,
         folder_name=folder_name,
+        docs_override=session_docs,
+        strict_docs_override=True,
     )
     submission_package = ensure_submission_package_result(submission_package)
     return {

@@ -25,7 +25,6 @@ def test_bootstrap_runtime_dirs_creates_expected_directories(tmp_path, monkeypat
         runtime_admin,
         "AI",
         SimpleNamespace(
-            doc_gen_mode="session_writeback",
             provider="gemini",
             gemini_api_key="key",
             claude_api_key="",
@@ -45,7 +44,6 @@ def test_cleanup_runtime_dirs_removes_runtime_contents_and_recreates_roots(tmp_p
         runtime_admin,
         "AI",
         SimpleNamespace(
-            doc_gen_mode="provider",
             provider="gemini",
             gemini_api_key="key",
             claude_api_key="",
@@ -87,7 +85,6 @@ def test_validate_runtime_configuration_flags_provider_and_google_sheets_issues(
             openai_api_key="",
             gemini_api_key="",
             claude_api_key="",
-            doc_gen_mode="provider",
             session_writeback_dir=str(tmp_path / "session_writeback"),
         ),
     )

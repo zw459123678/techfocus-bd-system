@@ -24,7 +24,7 @@ def _disable_ai_template_calls(monkeypatch):
 
 
 def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: Path, monkeypatch):
-    monkeypatch.setattr('app.pipeline.pipeline_helpers.generate_go_docs', lambda opportunity, ai_score: dict(WATCH_DOCS))
+    monkeypatch.setattr('app.pipeline.pipeline_helpers.generate_go_docs', lambda opportunity, ai_score, **kwargs: dict(WATCH_DOCS))
     monkeypatch.setattr('app.pipeline.pipeline_helpers.write_generated_docs', lambda base_dir, docs: [])
     docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
         repo_root=str(tmp_path),
@@ -61,7 +61,7 @@ def test_generate_docs_and_package_builds_docx_for_watch_opportunity(tmp_path: P
 
 
 def test_generate_docs_and_package_builds_docx_for_go_intel(tmp_path: Path, monkeypatch):
-    monkeypatch.setattr('app.pipeline.pipeline_helpers.generate_go_docs', lambda opportunity, ai_score: dict(INTEL_DOCS))
+    monkeypatch.setattr('app.pipeline.pipeline_helpers.generate_go_docs', lambda opportunity, ai_score, **kwargs: dict(INTEL_DOCS))
     monkeypatch.setattr('app.pipeline.pipeline_helpers.write_generated_docs', lambda base_dir, docs: [])
     docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
         repo_root=str(tmp_path),

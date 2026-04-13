@@ -204,7 +204,7 @@ def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Di
 
     try:
         for sample in STAGE_VALIDATION_SAMPLES:
-            pipeline_helpers.generate_go_docs = lambda opportunity, ai_score, docs=sample['docs']: dict(docs)
+            pipeline_helpers.generate_go_docs = lambda opportunity, ai_score, docs=sample['docs'], **kwargs: dict(docs)
             target_dir = validation_root / sample['name']
             target_dir.mkdir(parents=True, exist_ok=True)
             _, _, submission_package, proposal_docx_path = generate_docs_and_package(

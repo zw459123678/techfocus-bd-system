@@ -30,17 +30,16 @@ def generate_requirements(title: str, description: str, pdf_text: str) -> Dict:
 
 
 def _build_submission_opportunity(notice_id: str, opportunity_payload: ProposalOpportunityResult, defaults: Dict) -> Dict:
-    opportunity_payload = opportunity_payload.payload
     return {
         'notice_id': notice_id,
-        'title': opportunity_payload.get('title', defaults.get('title', '')),
-        'agency': opportunity_payload.get('agency', defaults.get('agency', '')),
-        'subagency': opportunity_payload.get('subagency', defaults.get('subagency', '')),
-        'office': opportunity_payload.get('office', defaults.get('office', '')),
-        'set_aside': opportunity_payload.get('set_aside', defaults.get('set_aside', '')),
-        'naics_code': opportunity_payload.get('naics_code', defaults.get('naics_code', '')),
-        'deadline': opportunity_payload.get('deadline', defaults.get('deadline', '')),
-        'url': opportunity_payload.get('url', defaults.get('url', '')),
+        'title': opportunity_payload.title or defaults.get('title', ''),
+        'agency': opportunity_payload.agency or defaults.get('agency', ''),
+        'subagency': opportunity_payload.subagency or defaults.get('subagency', ''),
+        'office': opportunity_payload.office or defaults.get('office', ''),
+        'set_aside': opportunity_payload.set_aside or defaults.get('set_aside', ''),
+        'naics_code': opportunity_payload.naics_code or defaults.get('naics_code', ''),
+        'deadline': opportunity_payload.deadline or defaults.get('deadline', ''),
+        'url': opportunity_payload.url or defaults.get('url', ''),
     }
 
 
@@ -101,6 +100,8 @@ def generate_docs_and_package(
     folder_name: str,
     generate_go_docs_fn: Callable = default_generate_go_docs,
     write_generated_docs_fn: Callable = default_write_generated_docs,
+    docs_override: Dict[str, str] = None,
+    strict_docs_override: bool = False,
 ):
     notice_type = (classification.classification_basis or {}).get('notice_type', '')
     opportunity_payload = build_proposal_opportunity(
@@ -120,7 +121,6 @@ def generate_docs_and_package(
         requirements,
         notice_type=notice_type,
     )
-    opportunity_payload_dict = opportunity_payload.payload
     docs = clean_generated_docs(
         generate_go_docs_fn(
             opportunity_payload,
@@ -132,6 +132,8 @@ def generate_docs_and_package(
                 classification=classification,
                 requirements=requirements,
             ),
+            docs_override=docs_override,
+            strict_override=strict_docs_override,
         ),
         opportunity_payload,
     )
@@ -162,18 +164,18 @@ def generate_docs_and_package(
         repo_root,
         {
             'notice_id': notice_id,
-            'title': opportunity_payload_dict.get('title', title),
-            'agency': opportunity_payload_dict.get('agency', agency),
-            'set_aside': opportunity_payload_dict.get('set_aside', set_aside),
-            'naics_code': opportunity_payload_dict.get('naics_code', naics_code),
-            'url': opportunity_payload_dict.get('url', url),
-            'office': opportunity_payload_dict.get('office', office),
-            'deadline': opportunity_payload_dict.get('deadline', deadline),
-            'notice_type': opportunity_payload_dict.get('notice_type', notice_type),
-            'clearance_required': opportunity_payload_dict.get('clearance_required', requirements.get('clearance_required', '')),
-            'response_type': opportunity_payload_dict.get('response_type', requirements.get('response_type', '')),
-            'contract_type': opportunity_payload_dict.get('contract_type', requirements.get('contract_type', '')),
-            'contract_vehicle': opportunity_payload_dict.get('contract_vehicle', requirements.get('contract_vehicle', '')),
+            'title': opportunity_payload.title or title,
+            'agency': opportunity_payload.agency or agency,
+            'set_aside': opportunity_payload.set_aside or set_aside,
+            'naics_code': opportunity_payload.naics_code or naics_code,
+            'url': opportunity_payload.url or url,
+            'office': opportunity_payload.office or office,
+            'deadline': opportunity_payload.deadline or deadline,
+            'notice_type': opportunity_payload.notice_type or notice_type,
+            'clearance_required': opportunity_payload.clearance_required or requirements.get('clearance_required', ''),
+            'response_type': opportunity_payload.response_type or requirements.get('response_type', ''),
+            'contract_type': opportunity_payload.contract_type or requirements.get('contract_type', ''),
+            'contract_vehicle': opportunity_payload.contract_vehicle or requirements.get('contract_vehicle', ''),
         },
         docs,
         folder_name,

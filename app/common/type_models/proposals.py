@@ -7,7 +7,42 @@ from app.common.type_models.serialization import normalized_payload
 
 @dataclass(frozen=True)
 class ProposalOpportunityResult:
-    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+    title: str = ""
+    notice_id: str = ""
+    agency: str = ""
+    subagency: str = ""
+    office: str = ""
+    naics_code: str = ""
+    set_aside: str = ""
+    deadline: str = ""
+    url: str = ""
+    description: str = ""
+    notice_type: str = ""
+    clearance_required: str = ""
+    response_type: str = ""
+    contract_type: str = ""
+    contract_vehicle: str = ""
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "ProposalOpportunityResult":
+        payload = normalized_payload(payload)
+        return cls(
+            title=str(payload.get("title", "") or ""),
+            notice_id=str(payload.get("notice_id", "") or ""),
+            agency=str(payload.get("agency", "") or ""),
+            subagency=str(payload.get("subagency", "") or ""),
+            office=str(payload.get("office", "") or ""),
+            naics_code=str(payload.get("naics_code", "") or ""),
+            set_aside=str(payload.get("set_aside", "") or ""),
+            deadline=str(payload.get("deadline", "") or ""),
+            url=str(payload.get("url", "") or ""),
+            description=str(payload.get("description", "") or ""),
+            notice_type=str(payload.get("notice_type", "") or ""),
+            clearance_required=str(payload.get("clearance_required", "") or ""),
+            response_type=str(payload.get("response_type", "") or ""),
+            contract_type=str(payload.get("contract_type", "") or ""),
+            contract_vehicle=str(payload.get("contract_vehicle", "") or ""),
+        )
 
 
 @dataclass(frozen=True)
@@ -89,7 +124,7 @@ class ArtifactBundleResult:
 def ensure_proposal_opportunity_result(value: Any) -> ProposalOpportunityResult:
     if isinstance(value, ProposalOpportunityResult):
         return value
-    return ProposalOpportunityResult(normalized_payload(value))
+    return ProposalOpportunityResult.from_dict(value or {})
 
 
 def ensure_proposal_score_payload_result(value: Any) -> ProposalScorePayloadResult:

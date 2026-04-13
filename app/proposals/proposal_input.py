@@ -22,7 +22,7 @@ def build_proposal_opportunity(base_fields: Dict[str, Any], requirements: Dict[s
         "contract_type": requirements.get("contract_type", ""),
         "contract_vehicle": requirements.get("contract_vehicle", ""),
     }
-    return ProposalOpportunityResult(enrich_opportunity_header_fields(payload, requirements))
+    return ProposalOpportunityResult.from_dict(enrich_opportunity_header_fields(payload, requirements))
 
 
 def build_proposal_opportunity_from_exported_json(opportunity: Dict[str, Any]) -> ProposalOpportunityResult:
