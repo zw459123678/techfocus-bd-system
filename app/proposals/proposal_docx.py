@@ -5,7 +5,7 @@ from app.common.paths import DOCX_TEMPLATES_DIR
 from app.proposals.docx_layout import expand_text_blocks
 from app.proposals.external_template_renderer import render_payload_using_template
 from app.proposals.notice_id import canonical_notice_id_for_path
-from app.proposals.template_payload_builder import build_template_payload_from_docs
+from app.proposals.template_payload_builder import build_template_payload
 
 
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
@@ -24,5 +24,5 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
 
-    payload = build_template_payload_from_docs(opportunity, docs, package_type)
+    payload = build_template_payload(opportunity, package_type=package_type, docs=docs)
     return render_payload_using_template(payload, docx_path, str(DEFAULT_TEMPLATE_DOCX))

@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, Optional
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
 from app.proposals.proposal_quality import assert_template_payload_quality
@@ -34,11 +34,12 @@ PACKAGE_TEMPLATE_META = {
         "banner_prefix": "Intel Brief",
     },
 }
-
-
-def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type: str) -> Dict:
+def build_template_payload(
+    opportunity: Dict,
+    package_type: str = "capability_statement",
+    docs: Optional[Dict] = None,
+) -> Dict:
     payload = build_docx_payload_seed_from_opportunity(opportunity)
-    doc_inputs = build_template_doc_inputs(package_type, docs)
 
     payload['document_type'] = package_type
     meta = payload.get('meta', {})
@@ -50,9 +51,15 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     meta['banner'] = f"{meta_config['banner_prefix']} | {notice_id} | Response Due: {deadline}"
     meta['opportunity_name'] = opportunity.get('title') or meta.get('opportunity_name')
 
-    structured = generate_template_section_fields(opportunity, doc_inputs, payload)
-    payload = merge_template_sections(payload, structured)
+    if docs:
+        doc_inputs = build_template_doc_inputs(package_type, docs)
+        structured = generate_template_section_fields(opportunity, doc_inputs, payload)
+        payload = merge_template_sections(payload, structured)
 
     assert_template_payload_contract(payload)
     assert_template_payload_quality(payload)
     return payload
+
+
+def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type: str) -> Dict:
+    return build_template_payload(opportunity, package_type=package_type, docs=docs)

@@ -247,6 +247,70 @@ def _gemini_quota_fallback_provider() -> Optional[str]:
     return None
 
 
+def _is_retryable_provider_quota_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return any(token in message for token in [
+        '429',
+        'quota exceeded',
+        'storagequotaexceeded',
+        'resourceexhausted',
+        'rate limit',
+        'rate-limits',
+        'too many requests',
+        'overloaded_error',
+        'retry in',
+    ])
+
+
+def _provider_fallback_chain(provider: str) -> List[str]:
+    candidates: List[str] = []
+    if provider == 'claude':
+        if GEMINI_API_KEY:
+            candidates.append('gemini')
+        if OPENAI_API_KEY:
+            candidates.append('openai')
+    elif provider == 'openai':
+        if CLAUDE_API_KEY:
+            candidates.append('claude')
+        if GEMINI_API_KEY:
+            candidates.append('gemini')
+    elif provider == 'gemini':
+        if CLAUDE_API_KEY:
+            candidates.append('claude')
+        if OPENAI_API_KEY:
+            candidates.append('openai')
+    return candidates
+
+
+def _generate_with_fallback(prompt: str, provider: str, *, json_mode: bool = False) -> str:
+    try:
+        return _generate_with_provider(prompt, provider, json_mode=json_mode)
+    except Exception as exc:
+        if provider == 'gemini' and _is_retryable_gemini_quota_error(exc):
+            fallback_provider = _gemini_quota_fallback_provider()
+            if fallback_provider:
+                print(
+                    f'Gemini unavailable ({exc}); falling back to '
+                    f'{fallback_provider.capitalize()} for '
+                    f'{"JSON" if json_mode else "text"} generation.'
+                )
+                return _generate_with_provider(prompt, fallback_provider, json_mode=json_mode)
+        if _is_retryable_provider_quota_error(exc):
+            for fallback_provider in _provider_fallback_chain(provider):
+                try:
+                    print(
+                        f'{provider.capitalize()} unavailable ({exc}); falling back to '
+                        f'{fallback_provider.capitalize()} for '
+                        f'{"JSON" if json_mode else "text"} generation.'
+                    )
+                    return _generate_with_provider(prompt, fallback_provider, json_mode=json_mode)
+                except Exception as fallback_exc:
+                    if not _is_retryable_provider_quota_error(fallback_exc):
+                        raise
+            raise
+        raise
+
+
 def _generate_with_provider(prompt: str, provider: str, *, json_mode: bool = False) -> str:
     if provider == 'openai':
         return _openai_generate(prompt, json_mode=json_mode)
@@ -259,42 +323,16 @@ def _generate_with_provider(prompt: str, provider: str, *, json_mode: bool = Fal
 
 def generate_text(prompt: str, provider: Optional[str] = None) -> str:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
-    if active_provider in {'openai', 'claude'}:
-        return _generate_with_provider(prompt, active_provider, json_mode=False)
-    if active_provider == 'gemini':
-        try:
-            return _gemini_generate(prompt)
-        except Exception as exc:
-            fallback_provider = _gemini_quota_fallback_provider()
-            if fallback_provider and _is_retryable_gemini_quota_error(exc):
-                print(
-                    f'Gemini unavailable ({exc}); falling back to '
-                    f'{fallback_provider.capitalize()} for text generation.'
-                )
-                return _generate_with_provider(prompt, fallback_provider, json_mode=False)
-            raise
+    if active_provider in {'openai', 'claude', 'gemini'}:
+        return _generate_with_fallback(prompt, active_provider, json_mode=False)
     raise ValueError(f'Unsupported AI provider: {active_provider}')
 
 
 def generate_json(prompt: str, provider: Optional[str] = None) -> Dict[str, Any]:
     active_provider = (provider or AI_PROVIDER or 'gemini').strip().lower()
-    if active_provider in {'openai', 'claude'}:
-        text = _generate_with_provider(prompt, active_provider, json_mode=True)
-    elif active_provider == 'gemini':
-        try:
-            text = _gemini_generate(_json_only_prompt(prompt))
-        except Exception as exc:
-            fallback_provider = _gemini_quota_fallback_provider()
-            if fallback_provider and _is_retryable_gemini_quota_error(exc):
-                print(
-                    f'Gemini unavailable ({exc}); falling back to '
-                    f'{fallback_provider.capitalize()} for JSON generation.'
-                )
-                text = _generate_with_provider(prompt, fallback_provider, json_mode=True)
-            else:
-                raise
-    else:
+    if active_provider not in {'openai', 'claude', 'gemini'}:
         raise ValueError(f'Unsupported AI provider: {active_provider}')
+    text = _generate_with_fallback(prompt, active_provider, json_mode=True)
     return json.loads(_strip_code_fence(text))
 
 

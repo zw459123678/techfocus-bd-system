@@ -1,5 +1,7 @@
+import ast
 import json
 import os
+import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -30,6 +32,12 @@ DEFAULT_TEMPLATES = {
     'quote_transmittal': 'Transmit the attached response package and request confirmation of receipt.',
     'teaming_outreach': 'Introduce TechFocus, explain fit, and propose a short teaming discussion.',
     'proposal_cover_letter': 'Transmit the formal proposal package and summarize enclosed documents.',
+}
+
+_TERM_STOPWORDS = {
+    'the', 'and', 'for', 'with', 'from', 'into', 'this', 'that', 'your', 'their',
+    'development', 'sustainment', 'support', 'system', 'tool', 'set', 'contracting',
+    'division', 'department', 'federal', 'sources', 'sought',
 }
 
 
@@ -129,6 +137,48 @@ def _normalize_terms(values: Sequence[str]) -> List[str]:
     return terms
 
 
+def _normalize_requirement_value(value) -> str:
+    if isinstance(value, dict):
+        return str(value.get('value') or value.get('code') or '').strip()
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    if text.startswith('{') and text.endswith('}'):
+        try:
+            parsed = ast.literal_eval(text)
+        except (SyntaxError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict):
+            return str(parsed.get('value') or parsed.get('code') or text).strip()
+    return text
+
+
+def _title_theme_terms(title: str, agency: str = '') -> List[str]:
+    text = f'{title or ""} {agency or ""}'.lower()
+    tokens = re.findall(r'[a-z0-9]{4,}', text)
+    terms: List[str] = [token for token in tokens if token not in _TERM_STOPWORDS]
+
+    def _add(*items: str) -> None:
+        for item in items:
+            if item and item not in terms:
+                terms.append(item)
+
+    if 'monitor' in text:
+        _add('monitoring', 'continuous monitoring', 'operational visibility', 'security monitoring')
+    if 'analytic' in text or 'analysis' in text:
+        _add('analytics', 'data analytics', 'reporting', 'decision support')
+    if 'develop' in text:
+        _add('software development', 'application engineering', 'platform engineering')
+    if 'sustain' in text:
+        _add('operations and maintenance', 'system sustainment', 'platform sustainment')
+    if 'tool' in text or 'system' in text or 'platform' in text:
+        _add('enterprise system', 'application platform', 'mission software')
+    if 'defense' in text or 'dod' in text:
+        _add('dod', 'defense', 'mission', 'mission systems')
+
+    return terms[:20]
+
+
 def _context_terms(opportunity: Dict, requirements: Dict) -> List[str]:
     requirement_lines = requirements.get('requirement_lines', []) or []
     named_products = requirements.get('named_products', []) or []
@@ -137,13 +187,14 @@ def _context_terms(opportunity: Dict, requirements: Dict) -> List[str]:
         opportunity.get('agency', ''),
         opportunity.get('office', ''),
         opportunity.get('notice_type', ''),
-        requirements.get('contract_type', ''),
-        requirements.get('response_type', ''),
-        requirements.get('clearance_required', ''),
+        _normalize_requirement_value(requirements.get('contract_type', '')),
+        _normalize_requirement_value(requirements.get('response_type', '')),
+        _normalize_requirement_value(requirements.get('clearance_required', '')),
     ]
     values.extend(requirements.get('capability_keywords', []) or [])
     values.extend(named_products[:6])
     values.extend(requirement_lines[:8])
+    values.extend(_title_theme_terms(opportunity.get('title', ''), opportunity.get('agency', '')))
     return _normalize_terms(values)
 
 

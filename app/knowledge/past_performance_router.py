@@ -1,4 +1,6 @@
+import ast
 import json
+import re
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -31,6 +33,45 @@ def _selection_reasons(text: str, keywords: Sequence[str]) -> List[str]:
     return reasons[:4]
 
 
+def _normalize_requirement_value(value) -> str:
+    if isinstance(value, dict):
+        return str(value.get('value') or value.get('code') or '').strip()
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    if text.startswith('{') and text.endswith('}'):
+        try:
+            parsed = ast.literal_eval(text)
+        except (SyntaxError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict):
+            return str(parsed.get('value') or parsed.get('code') or text).strip()
+    return text
+
+
+def _title_theme_terms(title: str, agency: str = '') -> List[str]:
+    text = f'{title or ""} {agency or ""}'.lower()
+    base_terms = re.findall(r'[a-z0-9]{4,}', text)
+    terms: List[str] = [term for term in base_terms if term not in {'with', 'from', 'sources', 'sought'}]
+
+    def _add(*items: str) -> None:
+        for item in items:
+            if item and item not in terms:
+                terms.append(item)
+
+    if 'monitor' in text:
+        _add('monitoring', 'continuous monitoring', 'security monitoring')
+    if 'analytic' in text:
+        _add('analytics', 'data analytics', 'reporting')
+    if 'develop' in text:
+        _add('software development', 'application engineering')
+    if 'sustain' in text:
+        _add('operations and maintenance', 'system sustainment')
+    if 'defense' in text or 'dod' in text:
+        _add('dod', 'defense', 'mission systems')
+    return terms[:20]
+
+
 def _context_keywords(opportunity: Dict, requirements: Dict) -> List[str]:
     values: List[str] = []
     values.extend(requirements.get('capability_keywords', []) or [])
@@ -40,9 +81,10 @@ def _context_keywords(opportunity: Dict, requirements: Dict) -> List[str]:
         opportunity.get('title', ''),
         opportunity.get('agency', ''),
         opportunity.get('notice_type', ''),
-        requirements.get('contract_type', ''),
-        requirements.get('response_type', ''),
+        _normalize_requirement_value(requirements.get('contract_type', '')),
+        _normalize_requirement_value(requirements.get('response_type', '')),
     ])
+    values.extend(_title_theme_terms(opportunity.get('title', ''), opportunity.get('agency', '')))
     keywords: List[str] = []
     for value in values:
         text = str(value or '').strip()

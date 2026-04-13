@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from copy import deepcopy
 from typing import Any, Dict
 
@@ -35,6 +36,37 @@ def _list(value: Any) -> list:
 
 def _text_list(value: Any, limit: int) -> list:
     return [str(item).strip() for item in _list(value) if str(item).strip()][:limit]
+
+
+def _normalize_requirement_value(value: Any, default: str = "") -> str:
+    if isinstance(value, dict):
+        return str(value.get("value") or value.get("code") or default).strip()
+    text = str(value or default).strip()
+    if not text:
+        return default
+    if text.startswith("{") and text.endswith("}"):
+        try:
+            parsed = ast.literal_eval(text)
+        except (SyntaxError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict):
+            return str(parsed.get("value") or parsed.get("code") or default).strip()
+    return text
+
+
+def _opportunity_themes(opportunity: Dict[str, Any]) -> Dict[str, bool]:
+    text = (
+        f"{opportunity.get('title', '')} "
+        f"{opportunity.get('agency', '')} "
+        f"{opportunity.get('office', '')}"
+    ).lower()
+    return {
+        "monitoring": "monitor" in text,
+        "analytics": "analytic" in text or "analysis" in text,
+        "development": "develop" in text,
+        "sustainment": "sustain" in text or "maintenance" in text,
+        "defense": "defense" in text or "dod" in text,
+    }
 
 
 def _notice_id(opportunity: Dict[str, Any]) -> str:
@@ -76,6 +108,53 @@ def _selected_company_context(opportunity: Dict[str, Any], requirements: Dict[st
     company_facts["company_knowledge_base"] = company_knowledge_base
     company_facts["selected_experience"] = relevant_experience
     return company_facts
+
+
+def _narrative_summary(title: str, agency: str, themes: Dict[str, bool]) -> tuple[str, str, str]:
+    focus_phrase = "enterprise software delivery"
+    if themes.get("monitoring") and themes.get("analytics"):
+        focus_phrase = "continuous monitoring, analytics, and mission software sustainment"
+    elif themes.get("development") and themes.get("sustainment"):
+        focus_phrase = "application development, sustainment, and operational continuity"
+
+    paragraph_1 = (
+        f"TechFocus LLC is positioned to support {agency or 'the customer'} on {title} "
+        f"through {focus_phrase}, secure cloud and cyber practices, and disciplined federal delivery."
+    )
+    paragraph_2 = (
+        "As an SBA-certified 8(a) WOSB with an active GSA MAS contract, TechFocus brings "
+        "prime-contractor agility together with PhD-level technical leadership across AI, "
+        "data engineering, cybersecurity, and enterprise application modernization."
+    )
+    paragraph_3 = (
+        "Our capture posture emphasizes application engineering, monitoring and reporting workflows, "
+        "security/compliance support, and program controls so the government can evaluate both "
+        "near-term responsiveness and long-term sustainment credibility."
+    )
+    return paragraph_1, paragraph_2, paragraph_3
+
+
+def _teaming_rows(themes: Dict[str, bool]) -> list[list[str]]:
+    scale_gap = "Short-duration scale-up for development, integration, and sustainment tasks"
+    if themes.get("monitoring") or themes.get("analytics"):
+        scale_gap = "Short-duration scale-up for monitoring, analytics, and platform sustainment tasks"
+    return [
+        [
+            "Platform engineering surge support",
+            scale_gap,
+            "Supplemental application engineering capacity",
+        ],
+        [
+            "Cyber / RMF support",
+            "Security documentation, vulnerability handling, and compliance artifacts",
+            "Focused ISSO / compliance support",
+        ],
+        [
+            "Functional subject-matter advisor",
+            "Mission-specific workflow nuance or customer operating-context insight",
+            "Advisory support as scope matures",
+        ],
+    ]
 
 
 def _positioning_summary(context: Dict[str, Any], limit: int) -> list:
@@ -137,6 +216,20 @@ def _technical_rows(context: Dict[str, Any], notice_id: str) -> list:
 
 def _key_personnel_rows(context: Dict[str, Any]) -> list:
     personnel = _list(context.get("selected_personnel"))[:6]
+    if len(personnel) < 3:
+        fallback_personnel = _list((context.get("company_knowledge_base") or {}).get("key_personnel"))[:5]
+        merged = list(personnel)
+        seen_names = {str(item.get("name") or "") for item in personnel if isinstance(item, dict)}
+        for person in fallback_personnel:
+            if not isinstance(person, dict):
+                continue
+            name = str(person.get("name") or "")
+            if name and name not in seen_names:
+                merged.append(person)
+                seen_names.add(name)
+            if len(merged) >= 5:
+                break
+        personnel = merged
     rows = []
     for person in personnel:
         if not isinstance(person, dict):
@@ -175,6 +268,7 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
     notice_id = _notice_id(opportunity)
     company_profile = _company_profile_for(opportunity)
     selected_company_context = _selected_company_context(opportunity, requirements)
+    themes = _opportunity_themes(opportunity)
     title = opportunity.get("title") or "Opportunity Response"
     agency = opportunity.get("agency") or ""
     office = opportunity.get("office") or ""
@@ -186,11 +280,12 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
     win_probability = scoring.get("win_probability", "")
     total_score = scoring.get("total_score", "")
     capability_keywords = ", ".join(requirements.get("capability_keywords") or ["none captured"])
-    positioning_summary = _positioning_summary(selected_company_context, 3)
+    contract_type = _normalize_requirement_value(requirements.get("contract_type"), "unknown")
     differentiators = _positioning_differentiators(selected_company_context, 6)
     technical_rows = _technical_rows(selected_company_context, notice_id)
     key_personnel_rows = _key_personnel_rows(selected_company_context)
     past_performance_rows = _past_performance_rows(selected_company_context)
+    executive_paragraphs = _narrative_summary(title, agency, themes)
 
     payload = {
         "document_type": "capability_statement",
@@ -226,25 +321,15 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                 "blocks": [
                     {
                         "type": "paragraph",
-                        "text": positioning_summary[0] if len(positioning_summary) > 0 else (
-                            f"TechFocus LLC is prepared to support {agency or 'the customer'} for "
-                            f"{title} ({notice_id}) with AI integration, secure software delivery, "
-                            "and federal modernization capabilities."
-                        ),
+                        "text": executive_paragraphs[0],
                     },
                     {
                         "type": "paragraph",
-                        "text": positioning_summary[1] if len(positioning_summary) > 1 else (
-                            "Our team combines federal delivery experience, AI/ML capabilities, cloud modernization, "
-                            "cybersecurity, and data engineering relevant to mission systems."
-                        ),
+                        "text": executive_paragraphs[1],
                     },
                     {
                         "type": "paragraph",
-                        "text": positioning_summary[2] if len(positioning_summary) > 2 else (
-                            "TechFocus can perform as prime contractor while selectively adding domain or surge support "
-                            "where the final scope benefits from specialized expertise."
-                        ),
+                        "text": executive_paragraphs[2],
                     },
                     {"type": "subheading", "text": "Capture Context"},
                     {
@@ -279,7 +364,7 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                 "type": "table_section",
                 "intro": (
                     "TechFocus capability areas align to the opportunity's enterprise software, "
-                    "security, analytics, content, and program-management signals. The matrix "
+                    "monitoring, analytics, security, sustainment, and program-management signals. The matrix "
                     "below shows the primary fit areas and supporting references."
                 ),
                 "table": {
@@ -291,20 +376,19 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                     {
                         "type": "paragraph",
                         "text": (
-                            "TechFocus would position around secure enterprise software delivery, "
-                            "system enhancement, operational continuity, and modernization "
-                            "planning for a mission platform serving program stakeholders across "
-                            "the customer organization."
+                            f"For {title}, TechFocus would position around secure application development, "
+                            "platform sustainment, operational visibility, and controlled enhancement of a mission "
+                            "software environment serving government stakeholders."
                         ),
                     },
                     {"type": "subheading", "text": "1.2 Security, Compliance, and Data Handling"},
                     {
                         "type": "paragraph",
                         "text": (
-                            f"The extracted requirement signals include capability keywords: "
-                            f"{capability_keywords}. That makes compliance posture, data handling "
-                            "discipline, and controlled deployment workflows part of the likely "
-                            "capture narrative even though the published summary is brief."
+                            f"The current opportunity snapshot points to a {contract_type} focused on "
+                            f"{'monitoring and analytics' if themes.get('monitoring') or themes.get('analytics') else 'enterprise system support'}. "
+                            "That makes data handling discipline, security controls, and controlled deployment "
+                            "workflows central to the likely delivery narrative."
                         ),
                     },
                     {"type": "subheading", "text": "1.3 Delivery Governance and Program Controls"},
@@ -321,8 +405,8 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                         "type": "paragraph",
                         "text": (
                             "Where the requirement permits, TechFocus can layer analytics, AI, and "
-                            "workflow automation onto enterprise systems to improve visibility, "
-                            "decision support, and reporting throughput."
+                            "workflow automation onto enterprise monitoring and reporting processes "
+                            "to improve visibility, decision support, and sustainment efficiency."
                         ),
                     },
                 ],
@@ -356,9 +440,9 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                     {
                         "type": "paragraph",
                         "text": (
-                            "Additional delivery, data, and quality roles would be tailored once "
-                            "the government releases fuller technical scope, interfaces, operating "
-                            "constraints, and expected support model."
+                            "Additional engineering, data, RMF, and program-control roles would be aligned once "
+                            "the government releases fuller scope, interface requirements, sustainment expectations, "
+                            "and operating constraints."
                         ),
                     }
                 ],
@@ -378,11 +462,11 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                 "blocks": [
                     {"type": "subheading", "text": "Performance Highlights"},
                     {"type": "highlight", "text": selected_company_context.get("past_performance_highlights", ["Validated federal references should be tailored before external submission."])[0]},
-                    {"type": "paragraph", "text": "Representative rows above should be refined with customer-approved outcomes, relevance statements, and points of contact as the opportunity matures."},
+                    {"type": "paragraph", "text": "Representative experience includes federal mission delivery environments where technical execution, reporting discipline, and sustainment credibility mattered to customer success."},
                     {"type": "highlight", "text": selected_company_context.get("past_performance_highlights", ["Secure delivery and operational continuity should be emphasized."])[1] if len(selected_company_context.get("past_performance_highlights", [])) > 1 else "Secure delivery and operational continuity should be emphasized."},
-                    {"type": "paragraph", "text": "Emphasize the combination of secure delivery, enterprise stakeholder support, and mission continuity."},
+                    {"type": "paragraph", "text": "These examples support a capture narrative centered on secure delivery, enterprise stakeholder support, and continuity of mission operations."},
                     {"type": "highlight", "text": selected_company_context.get("past_performance_highlights", ["Recent contract momentum demonstrates scalable federal delivery capacity."])[2] if len(selected_company_context.get("past_performance_highlights", [])) > 2 else "Recent contract momentum demonstrates scalable federal delivery capacity."},
-                    {"type": "paragraph", "text": "Additional validated references can be inserted once the final solicitation clarifies performance priorities."},
+                    {"type": "paragraph", "text": "As the opportunity matures, these references can be tightened around the final CMATS technical scope, sustainment model, and customer outcomes."},
                 ],
             },
             {
@@ -396,11 +480,7 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                 ),
                 "table": {
                     "headers": ["Partner / Resource", "Capability Gap Addressed", "Role on Team"],
-                    "rows": [
-                        ["Specialized domain SME (if needed)", "Mission or functional nuance not fully covered by current snapshot", "Subject-matter advisory support"],
-                        ["Content / communications support", "User-facing documentation and dissemination workload", "Editorial and outreach support"],
-                        ["Cyber / compliance surge support", "Accelerated security documentation or assessment activity", "Focused compliance and security support"],
-                    ],
+                    "rows": _teaming_rows(themes),
                 },
                 "blocks": [
                     {"type": "subheading", "text": "4.1 Prime/Sub Accountability"},
@@ -501,7 +581,7 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                     {
                         "type": "paragraph",
                         "text": (
-                            f"Current extracted signals: contract_type={requirements.get('contract_type') or 'unknown'}, "
+                            f"Current extracted signals: contract_type={contract_type}, "
                             f"incumbent_risk={requirements.get('incumbent_risk') or 'unknown'}, "
                             f"timing_actionability={scoring.get('timing_actionability', 'N/A')}."
                         ),
@@ -519,14 +599,14 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                         "type": "paragraph",
                         "text": (
                             "Our technical infrastructure and staffing model can support application "
-                            "delivery, cloud operations, cybersecurity, analytics, and stakeholder-facing content workflows."
+                            "delivery, cloud operations, cybersecurity, analytics, and operational reporting workflows."
                         ),
                     },
                     {"type": "subheading", "text": "6.1 Technical Infrastructure Readiness"},
                     {"type": "bullet", "text": "Cloud and hybrid modernization capability with security-first delivery controls"},
                     {"type": "bullet", "text": "Data and analytics engineering support for reporting and operational insight"},
                     {"type": "bullet", "text": "Compliance artifacts and RMF-aligned documentation workflows"},
-                    {"type": "bullet", "text": "Editorial and communications support where dissemination is in scope"},
+                    {"type": "bullet", "text": "Program controls and stakeholder reporting suitable for sustainment-oriented federal work"},
                 ],
             },
             {
@@ -539,8 +619,8 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
                         "text": (
                             f"Primary government contact captured from the opportunity record: "
                             f"{submitted_to['name']} ({submitted_to['email'] or 'email not captured'}). "
-                            "This draft should be refined with validated customer questions, "
-                            "named references, and a sharper technical narrative before external use."
+                            "TechFocus is prepared to provide additional technical detail, staffing alignment, "
+                            "and relevant references in support of the government's market research."
                         ),
                     },
                     {
@@ -575,4 +655,6 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
 
 
 def build_docx_payload_from_opportunity(opportunity: Dict[str, Any]) -> Dict[str, Any]:
-    return build_docx_payload_seed_from_opportunity(opportunity)
+    from app.proposals.template_payload_builder import build_template_payload
+
+    return build_template_payload(opportunity, package_type="capability_statement", docs=None)

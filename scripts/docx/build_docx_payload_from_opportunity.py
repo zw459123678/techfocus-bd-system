@@ -9,8 +9,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
 from app.proposals.notice_id import canonical_notice_id
+from app.proposals.template_payload_builder import build_template_payload
 from scripts.docx.docx_render_from_json import render
 
 
@@ -25,7 +25,7 @@ def _default_base_name(opportunity: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Build a seed/fallback DOCX payload JSON from a stored opportunity.json and optionally "
+            "Build the canonical DOCX payload JSON from a stored opportunity.json and optionally "
             "render the final DOCX."
         )
     )
@@ -48,7 +48,7 @@ def main() -> int:
         return 2
 
     opportunity = json.loads(opportunity_path.read_text(encoding="utf-8"))
-    payload = build_docx_payload_seed_from_opportunity(opportunity)
+    payload = build_template_payload(opportunity, package_type="capability_statement", docs=None)
     base_name = _default_base_name(opportunity)
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

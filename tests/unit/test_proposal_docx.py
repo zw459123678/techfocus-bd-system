@@ -158,8 +158,8 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
 
 def test_build_capture_response_docx_uses_solicitation_number_for_filename(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(
-        "app.proposals.proposal_docx.build_template_payload_from_docs",
-        lambda opportunity, docs, package_type: {"meta": {"notice_id": "36C10B26Q0339"}},
+        "app.proposals.proposal_docx.build_template_payload",
+        lambda opportunity, package_type="capability_statement", docs=None: {"meta": {"notice_id": "36C10B26Q0339"}},
     )
     monkeypatch.setattr(
         "app.proposals.proposal_docx.render_payload_using_template",

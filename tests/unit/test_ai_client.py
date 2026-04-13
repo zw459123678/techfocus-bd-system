@@ -48,6 +48,34 @@ def test_generate_text_falls_back_from_gemini_to_claude(monkeypatch):
     assert ai_client.generate_text('hello') == 'claude-fallback'
 
 
+def test_generate_text_falls_back_from_claude_to_gemini(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'claude')
+    monkeypatch.setattr(ai_client, 'GEMINI_API_KEY', 'gemini-key')
+    monkeypatch.setattr(ai_client, 'OPENAI_API_KEY', '')
+    monkeypatch.setattr(
+        ai_client,
+        '_claude_generate',
+        lambda prompt, json_mode=False: (_ for _ in ()).throw(RuntimeError('429 too many requests')),
+    )
+    monkeypatch.setattr(ai_client, '_gemini_generate', lambda prompt: 'gemini-fallback')
+
+    assert ai_client.generate_text('hello') == 'gemini-fallback'
+
+
+def test_generate_json_falls_back_from_claude_to_gemini(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'claude')
+    monkeypatch.setattr(ai_client, 'GEMINI_API_KEY', 'gemini-key')
+    monkeypatch.setattr(ai_client, 'OPENAI_API_KEY', '')
+    monkeypatch.setattr(
+        ai_client,
+        '_claude_generate',
+        lambda prompt, json_mode=False: (_ for _ in ()).throw(RuntimeError('429 too many requests')),
+    )
+    monkeypatch.setattr(ai_client, '_gemini_generate', lambda prompt: '{"ok": true}')
+
+    assert ai_client.generate_json('hello') == {'ok': True}
+
+
 def test_generate_field_result_text_builds_targeted_prompt(monkeypatch):
     captured = {}
 
