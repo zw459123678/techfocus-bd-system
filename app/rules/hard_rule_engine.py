@@ -40,6 +40,10 @@ IWMS_TERMS = [
 ]
 
 NON_IT_FIELD_TERMS = {
+    'state_local_government': [
+        'state government', 'local government', 'city of ', 'county of ', 'state of ',
+        'commonwealth of ', 'municipal', 'municipality',
+    ],
     'environmental_remediation': [
         'environmental remediation', 'site remediation', 'radiological', 'radioactive', 'radiation',
         'decontamination', 'cercla', 'fusrap', 'health and safety plan', 'industrial hygienist',
@@ -59,11 +63,30 @@ NON_IT_FIELD_TERMS = {
         'hardware procurement', 'equipment purchase', 'appliance purchase', 'supply only',
         'spare parts', 'warehouse stock',
     ],
+    'mainframe_legacy': [
+        'cobol', 'mainframe', 'z/os', 'zos', 'cics', 'jcl', 'assembler',
+    ],
+    'rf_telecom_satcom': [
+        'rf engineering', 'radio frequency', 'satcom', 'telecom', 'telecommunications',
+        'antenna', 'waveform', 'signal propagation',
+    ],
     'physical_security_install': [
         'camera installation', 'access control installation', 'badge reader installation',
         'alarm installation', 'physical security equipment',
     ],
 }
+
+INFORMATICA_TERMS = [
+    'informatica', 'informatica powercenter', 'informatica administration', 'informatica admin',
+]
+
+INCUMBENT_SOLE_SOURCE_TERMS = [
+    'sole source', 'sole-source', 'bridge contract', 'incumbent', 'follow-on',
+]
+
+SET_ASIDE_PATH_TERMS = [
+    '8(a)', 'wosb', 'edwosb', 'small business', 'set-aside', 'set aside',
+]
 
 OCONUS_TERMS = [
     'oconus', 'outside the continental united states', 'sofa', 'status of forces agreement',
@@ -170,6 +193,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     flags: Dict[str, Any] = {
         'deadline_passed': False,
         'non_it_work_type': [],
+        'reference_hard_stops': [],
         'product_dependency': {},
         'critical_requirements': [],
         'delivery_risk': [],
@@ -195,6 +219,15 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
         watch_reasons.append('Capture-shaping milestones present; timing must be assessed carefully')
 
     it_service_override_hits = _match_terms(combined_text, IT_SERVICE_OVERRIDE_TERMS)
+    set_aside_present = any(term in combined_text for term in SET_ASIDE_PATH_TERMS)
+
+    informatica_hits = _match_terms(combined_text, INFORMATICA_TERMS)
+    if informatica_hits:
+        flags['reference_hard_stops'].append({'label': 'informatica_admin', 'terms': informatica_hits[:4]})
+
+    incumbent_hits = _match_terms(combined_text, INCUMBENT_SOLE_SOURCE_TERMS)
+    if incumbent_hits and not set_aside_present:
+        flags['reference_hard_stops'].append({'label': 'incumbent_without_set_aside_path', 'terms': incumbent_hits[:4]})
 
     for label, terms in NON_IT_FIELD_TERMS.items():
         matched = _match_terms(combined_text, terms)
@@ -246,6 +279,15 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     if flags['non_it_work_type']:
         labels = ', '.join(item['label'] for item in flags['non_it_work_type'])
         reasons.append(f'Non-core work type detected: {labels}')
+
+    if flags['reference_hard_stops']:
+        for item in flags['reference_hard_stops']:
+            label = item.get('label')
+            terms = ', '.join(item.get('terms', [])[:4])
+            if label == 'informatica_admin':
+                reasons.append(f'Reference hard stop: Informatica platform administration not supported ({terms})')
+            elif label == 'incumbent_without_set_aside_path':
+                reasons.append(f'Reference hard stop: incumbent / sole-source path without set-aside wedge ({terms})')
 
     if flags['product_dependency']:
         named = ', '.join(flags['product_dependency'].get('named_products', []))

@@ -136,3 +136,73 @@ def test_hard_rules_watch_for_formal_rpa_solicitation_without_platform_text():
 
     assert result.hard_disposition == 'WATCH'
     assert any('rpa bot opportunity' in reason.lower() or 'platform-specific experience' in reason.lower() for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_state_local_opportunity():
+    record = {
+        'title': 'City of Denver Data Platform Modernization',
+        'description': 'The city of Denver seeks local government analytics modernization support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('state_local_government' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_informatica_platform_administration():
+    record = {
+        'title': 'Informatica Platform Administration Support',
+        'description': 'Requires Informatica PowerCenter administration and Informatica admin support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('informatica' in reason.lower() for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_cobol_mainframe():
+    record = {
+        'title': 'Legacy Mainframe Modernization',
+        'description': 'Requires COBOL, CICS, and z/OS mainframe development support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('mainframe_legacy' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_rf_satcom():
+    record = {
+        'title': 'SATCOM Radio Frequency Engineering Support',
+        'description': 'Requires SATCOM antenna integration and RF engineering support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('rf_telecom_satcom' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_incumbent_without_set_aside_lane():
+    record = {
+        'title': 'Follow-On Enterprise O&M Support',
+        'description': 'Sole source bridge contract for incumbent follow-on enterprise operations and maintenance support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('incumbent' in reason.lower() or 'sole-source' in reason.lower() or 'set-aside wedge' in reason.lower() for reason in result.hard_reasons)

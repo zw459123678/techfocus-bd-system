@@ -3,7 +3,7 @@
     "TechFocus",
     "Paragon Cyber Solutions"
   ],
-  "relationship": "Paragon Cyber Solutions has been acquired and its capabilities should be treated as part of the combined delivery capability available to TechFocus.",
+  "relationship": "Paragon Cyber Solutions should be treated as a subcontractor / teaming partner pre-closing, and its capabilities may be considered available for fit assessment and carefully worded proposal drafting without implying acquisition.",
   "capabilities": {
     "core": [
       "custom software development",
@@ -55,10 +55,10 @@
     ]
   },
   "positioning_guidance": {
-    "default": "Use combined TechFocus + Paragon capability framing for internal scoring and proposal drafting.",
+    "default": "Use combined TechFocus + Paragon capability framing for internal scoring and fit assessment, while preserving correct legal-entity wording in proposals.",
     "proposal_caution": "Be careful to present entity-specific past performance, certifications, and contract history accurately depending on solicitation rules and the bidding legal entity.",
-    "go_no_go_use": "Treat Paragon capabilities as available to the combined organization when deciding fit.",
-    "drafting_use": "Use Paragon cyber/compliance/IT/workforce development strengths to strengthen relevant draft language."
+    "go_no_go_use": "Treat Paragon capabilities as available teaming capacity when deciding fit.",
+    "drafting_use": "Use Paragon cyber/compliance/IT/workforce development strengths only with subcontractor / teaming-partner wording until closing is confirmed."
   },
   "source": {
     "website": "https://paragoncybersolutions.com/",

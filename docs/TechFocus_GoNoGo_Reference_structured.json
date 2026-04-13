@@ -1,0 +1,226 @@
+{
+  "metadata": {
+    "title": "TechFocus LLC + Paragon Cyber Solutions — Go/No-Go Capability & Opportunity Reference",
+    "document_date": "2026-04",
+    "classification": "INTERNAL USE ONLY",
+    "source_file": "/Users/zengle/Downloads/百度下载/TechFocus_GoNoGo_Reference.pdf"
+  },
+  "company_identity": {
+    "entity": "TechFocus LLC",
+    "ceo_president": "Lijuan Wang, Ph.D.",
+    "headquarters": "1601 29th St., Suite 1292, Boulder, CO 80301",
+    "uei": "VK6PGKQ6CFN9",
+    "cage": "8YU06",
+    "gsa_mas_contract": "47QSWA22D0091",
+    "sin": "54151S",
+    "certifications": [
+      "SBA 8(a)",
+      "WOSB",
+      "EDWOSB"
+    ]
+  },
+  "partner_policy": {
+    "partner_name": "Paragon Cyber Solutions",
+    "relationship": "subcontractor / teaming partner (pre-acquisition)",
+    "proposal_language_rule": "Do NOT describe Paragon as acquired in any proposal until closing.",
+    "capabilities": [
+      "C3PAO certified",
+      "Facility Clearance (FCL)",
+      "12 Top Secret-cleared personnel",
+      "Active DoD contracts with SOCOM, Space Force, Army, Navy"
+    ]
+  },
+  "capability_areas": [
+    "data engineering / ETL / cloud modernization",
+    "business intelligence / dashboards",
+    "data architecture / data warehouse",
+    "SharePoint / Power Platform development",
+    "AI / ML model development",
+    "NLP",
+    "biomedical / health data science",
+    "recommender systems / ML platforms",
+    "DoD cybersecurity via Paragon teaming",
+    "PMO / program management",
+    "Agile / Scrum delivery"
+  ],
+  "team_roster": [
+    {
+      "name": "Lijuan Wang",
+      "role": "President & CEO",
+      "key_capabilities_text": "Ph.D. Mechanical Engineering · NREL data scientist (9 yrs) · AI/ML, data analytics, project leadership"
+    },
+    {
+      "name": "David Liu",
+      "role": "Senior Project Manager",
+      "key_capabilities_text": "PMP · PMI-ACP · CPHIMS · ITIL · $400M+ program delivery (CIBC, TD, eHealth Ontario) · Agile & waterfall"
+    },
+    {
+      "name": "Brian Zhang",
+      "role": "BI Developer / Power BI Admin",
+      "key_capabilities_text": "Power BI, SSAS Tabular, SSIS, SSRS, Python, Tableau · enterprise BI administration"
+    },
+    {
+      "name": "Amy Du",
+      "role": "Data Engineer / Sr. Data Analyst",
+      "key_capabilities_text": "SQL Server, SSIS, SSRS, Power BI, Tableau, Snowflake, ETL · MCSA SQL 2016"
+    },
+    {
+      "name": "Hongyi Liu",
+      "role": "Data Architect",
+      "key_capabilities_text": "MCSE Data Mgmt & Analytics · Google Certified Data Engineer · Azure, AWS, Snowflake, SQL Server · SSIS/SSAS/SSRS"
+    },
+    {
+      "name": "Austin Ma",
+      "role": "Azure Data Engineer",
+      "key_capabilities_text": "Azure Data Factory, Databricks, Synapse Analytics, Data Lake Gen2, PySpark, Python · Microsoft Corp experience"
+    },
+    {
+      "name": "Luyi Wang",
+      "role": "AI/ML Specialist",
+      "key_capabilities_text": "Ph.D. Computer Science · 6 US patents · Recommender systems, NLP, ML platforms · VMware Director-level; Huawei, Samsung"
+    },
+    {
+      "name": "James Yang",
+      "role": "Data Architect / Data Science",
+      "key_capabilities_text": "Ph.D. CS · 15+ yrs Fortune 100 data architecture · Hadoop/MPP, biomedical NLP (i2b2), Adjunct Prof UNT"
+    },
+    {
+      "name": "Premnath Shenoy",
+      "role": "ML / Data Scientist",
+      "key_capabilities_text": "M.S. Applied Math (UW) · B.S. CS+Data Science+Math+Stats (U-Michigan) · PyTorch, TensorFlow, AWS, RL · Meta, Amazon"
+    },
+    {
+      "name": "Patrice Cuccia",
+      "role": "Information Security Officer",
+      "key_capabilities_text": "CISSP · CISA · CRISC · CEH · 25-yr career (IBM CISO, DaVita, hear.com) · NIST, CMMC awareness, SIEM, vulnerability mgmt"
+    },
+    {
+      "name": "Chris Zhang",
+      "role": "QA Engineer",
+      "key_capabilities_text": "M.S. ECE (U-Pittsburgh) · Selenium, TestNG, REST Assured, JMeter, Jenkins, AWS · BDD/Agile"
+    },
+    {
+      "name": "Jonna Wei",
+      "role": "Data Analyst",
+      "key_capabilities_text": "M.S. Business Analytics (Purdue) · Python, R, Snowflake, Power BI, Tableau, AWS/Azure/GCP · NLP (Azure)"
+    },
+    {
+      "name": "Scarlett Wang",
+      "role": "Data Analyst",
+      "key_capabilities_text": "M.S. Information Science (Cornell 3.97 GPA) · Python, SQL, Power BI, Tableau, Salesforce, SAP · Google Cloud"
+    },
+    {
+      "name": "Zhen Qi",
+      "role": "Data Scientist",
+      "key_capabilities_text": "Ph.D. Materials Physics · Python ML (Random Forest, XGBoost, PyTorch, NLP) · Lawrence Livermore National Lab"
+    }
+  ],
+  "go_criteria": {
+    "federal_civilian_it": [
+      "GSA MAS / SIN 54151S",
+      "data engineering / ETL / cloud modernization",
+      "business intelligence / dashboards",
+      "data architecture / data warehouse",
+      "SharePoint / Power Platform development"
+    ],
+    "ai_ml_data_science": [
+      "AI/ML model development",
+      "NLP",
+      "biomedical / health data science",
+      "recommender systems / ML platforms"
+    ],
+    "dod_cyber_via_paragon": [
+      "CMMC Level 2/3 assessments",
+      "RMF / ATO support",
+      "cybersecurity support services",
+      "ISSE / ISSM roles",
+      "SOCOM / Space Force / Army / Navy paths"
+    ],
+    "set_aside_fit": [
+      "WOSB set-aside",
+      "SBA 8(a) set-aside",
+      "small business set-aside"
+    ],
+    "program_delivery": [
+      "PMO / program management office support",
+      "Agile / Scrum delivery",
+      "multi-workstream coordination"
+    ]
+  },
+  "hard_no_go_criteria": [
+    "state / local government clients",
+    "sole-source incumbent with no set-aside path",
+    "SAP ERP / BOBJ / Web Intelligence / SAP BW centric work",
+    "Informatica platform administration",
+    "COBOL / mainframe legacy system development",
+    "radio / telecom / SATCOM / RF engineering",
+    "TS/SCI-gated work beyond current validated clearance posture",
+    "on-site-only contracts in locations without local staff",
+    "pure O&M / incumbent-defense opportunities without a teaming path"
+  ],
+  "conditional_criteria": [
+    "SAP BI only if a qualified hands-on resource is confirmed",
+    "Secret classified work only after staff availability / clearance / vehicle checks",
+    "HIPAA / healthcare IT if compliance scope is carefully reviewed",
+    "very large prime contracts ($50M+) only with strong past performance and teaming",
+    "OCONUS / international work only with staffing and logistics validation"
+  ],
+  "quick_decision_matrix": {
+    "factors": [
+      {
+        "factor": "appropriate vehicle available",
+        "points_if_yes": 3
+      },
+      {
+        "factor": "WOSB or 8(a) set-aside",
+        "points_if_yes": 2
+      },
+      {
+        "factor": "core tech stack match",
+        "points_if_yes": 2
+      },
+      {
+        "factor": "team can staff without new hiring",
+        "points_if_yes": 2
+      },
+      {
+        "factor": "Paragon adds required DoD/cyber credentials",
+        "points_if_yes": 2
+      },
+      {
+        "factor": "past performance reference available",
+        "points_if_yes": 1
+      },
+      {
+        "factor": "no strong incumbent in set-aside lane",
+        "points_if_yes": 1
+      },
+      {
+        "factor": "remote or Colorado-based staffing feasible",
+        "points_if_yes": 1
+      }
+    ],
+    "score_bands": {
+      "go": "8-14",
+      "conditional_go": "5-7",
+      "no_go": "<5"
+    }
+  },
+  "standing_proposal_rules": [
+    "Never leave placeholders or [fill-in] blanks.",
+    "Default output format is PDF unless the solicitation explicitly requires another format.",
+    "Narrative must read naturally; avoid obvious AI-style writing.",
+    "Always call the partner Paragon Cyber Solutions.",
+    "Always describe Paragon as subcontractor / teaming partner.",
+    "Use the standard company address / UEI / CAGE / GSA MAS block.",
+    "Select key personnel based on opportunity fit without requiring manual assignment every time.",
+    "Submission packages must be submission-ready.",
+    "For RFIs, prefer role-based descriptions instead of named personnel unless explicitly requested."
+  ],
+  "implementation_priority_rules": [
+    "Exclude SAP / Informatica / COBOL / RF / TS-SCI / state-local / on-site-only mismatches.",
+    "Boost WOSB / 8(a) / small business set-aside opportunities.",
+    "Treat Paragon-enabled DoD/cyber opportunities as valid only under teaming-safe wording.",
+    "Proposal generation should enforce no placeholders, natural prose, correct Paragon wording, and submission-ready completeness."
+  ]
+}

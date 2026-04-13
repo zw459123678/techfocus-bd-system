@@ -214,7 +214,7 @@ def _technical_rows(context: Dict[str, Any], notice_id: str) -> list:
     return [row for row in rows if row[1]]
 
 
-def _key_personnel_rows(context: Dict[str, Any]) -> list:
+def _key_personnel_rows(context: Dict[str, Any], notice_type: str = "") -> list:
     personnel = _list(context.get("selected_personnel"))[:6]
     if len(personnel) < 3:
         fallback_personnel = _list((context.get("company_knowledge_base") or {}).get("key_personnel"))[:5]
@@ -231,15 +231,20 @@ def _key_personnel_rows(context: Dict[str, Any]) -> list:
                 break
         personnel = merged
     rows = []
+    role_based = (notice_type or "").strip().lower() in {"sources_sought", "rfi"}
     for person in personnel:
         if not isinstance(person, dict):
             continue
         expertise = str(person.get("expertise") or "")
         if person.get("selection_reasons"):
             expertise = f"{expertise} | Match: {', '.join(person.get('selection_reasons', [])[:2])}".strip(" |")
+        display_name = str(person.get("name") or "")
+        display_role = str(person.get("role") or "")
+        if role_based and display_role:
+            display_name = display_role
         rows.append([
-            str(person.get("name") or ""),
-            str(person.get("role") or ""),
+            display_name,
+            display_role,
             expertise,
         ])
     return [row for row in rows if row[0]]
@@ -283,7 +288,8 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
     contract_type = _normalize_requirement_value(requirements.get("contract_type"), "unknown")
     differentiators = _positioning_differentiators(selected_company_context, 6)
     technical_rows = _technical_rows(selected_company_context, notice_id)
-    key_personnel_rows = _key_personnel_rows(selected_company_context)
+    notice_type = _notice_type(opportunity)
+    key_personnel_rows = _key_personnel_rows(selected_company_context, notice_type)
     past_performance_rows = _past_performance_rows(selected_company_context)
     executive_paragraphs = _narrative_summary(title, agency, themes)
 
@@ -299,7 +305,7 @@ def build_docx_payload_seed_from_opportunity(opportunity: Dict[str, Any]) -> Dic
             "notice_id": notice_id,
             "agency": agency,
             "office": office,
-            "notice_type": _notice_type(opportunity),
+            "notice_type": notice_type,
             "posted_date": posted_date,
             "deadline": due_date,
             "inactive_date": inactive_date,

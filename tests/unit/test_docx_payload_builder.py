@@ -148,3 +148,22 @@ def test_build_docx_payload_polishes_real_cmats_snapshot():
     assert all("Editorial" not in " | ".join(row) for row in teaming_rows)
     assert "{'code': 'r'" not in market_text
     assert "Sources Sought" in market_text
+
+
+def test_sources_sought_payload_prefers_role_based_personnel_labels():
+    opportunity = {
+        "title": "Example Sources Sought",
+        "solicitation_number": "ABC-123",
+        "agency": "Example Agency",
+        "notice_type": "sources_sought",
+        "classification": {"go_type": "GO_CAPTURE", "classification_basis": {"notice_type": "sources_sought"}},
+        "parsed_requirements": {"capability_keywords": ["analytics"]},
+        "contacts": {"primary_name": "Alex", "primary_email": "alex@example.gov"},
+    }
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    personnel_rows = sections["key_personnel"]["table"]["rows"]
+
+    assert personnel_rows
+    assert all(row[0] == row[1] for row in personnel_rows[:3] if len(row) >= 2)

@@ -1,0 +1,295 @@
+{
+  "metadata": {
+    "source_structured_reference": "/Users/zengle/.openclaw/workspace/techfocus-bd-system/docs/TechFocus_GoNoGo_Reference_structured.json",
+    "derived_from_pdf": "/Users/zengle/Downloads/百度下载/TechFocus_GoNoGo_Reference.pdf",
+    "purpose": "Machine-readable rule objects derived from the April 2026 TechFocus + Paragon Go/No-Go reference."
+  },
+  "hard_no_go_rules": [
+    {
+      "rule_id": "no_state_local",
+      "label": "State / local government clients",
+      "match_type": "scope_exclusion",
+      "keywords_any": [
+        "state government",
+        "local government",
+        "county",
+        "city of",
+        "municipal"
+      ],
+      "reason": "TechFocus's current primary contract posture is federal-focused; state/local work should be screened out unless a separate vehicle is confirmed."
+    },
+    {
+      "rule_id": "no_sole_source_incumbent_without_set_aside_path",
+      "label": "Sole-source incumbent with no set-aside path",
+      "match_type": "competition_exclusion",
+      "keywords_any": [
+        "sole source",
+        "sole-source",
+        "bridge contract",
+        "incumbent"
+      ],
+      "requires_absence_of": [
+        "8(a)",
+        "wosb",
+        "edwosb",
+        "small business",
+        "set-aside"
+      ],
+      "reason": "Entrenched incumbent situations without a small-business lane are near-zero win probability."
+    },
+    {
+      "rule_id": "no_sap_bi_stack",
+      "label": "SAP ERP / BOBJ / Web Intelligence / SAP BW",
+      "match_type": "technical_stack_exclusion",
+      "keywords_any": [
+        "sap erp",
+        "sap bw",
+        "sap bi",
+        "bobj",
+        "web intelligence",
+        "businessobjects"
+      ],
+      "reason": "The reference says not to bid SAP-centric analytics work without confirmed direct capability."
+    },
+    {
+      "rule_id": "no_informatica_admin",
+      "label": "Informatica platform administration",
+      "match_type": "technical_stack_exclusion",
+      "keywords_any": [
+        "informatica",
+        "informatica administration",
+        "informatica admin"
+      ],
+      "reason": "No verified Informatica-certified or experienced staff are listed in the reference."
+    },
+    {
+      "rule_id": "no_cobol_mainframe",
+      "label": "COBOL / mainframe legacy system development",
+      "match_type": "technical_stack_exclusion",
+      "keywords_any": [
+        "cobol",
+        "mainframe",
+        "zos",
+        "z/os",
+        "cics",
+        "jcl"
+      ],
+      "reason": "The reference identifies mainframe and COBOL work as outside current team capability."
+    },
+    {
+      "rule_id": "no_rf_satcom_telecom",
+      "label": "Radio / telecom / SATCOM / RF engineering",
+      "match_type": "domain_exclusion",
+      "keywords_any": [
+        "rf engineering",
+        "radio frequency",
+        "satcom",
+        "telecom",
+        "telecommunications",
+        "antenna",
+        "waveform"
+      ],
+      "reason": "The reference explicitly marks RF / SATCOM / telecom as out-of-scope."
+    },
+    {
+      "rule_id": "no_ts_sci_heavy",
+      "label": "TS/SCI-gated work beyond current validated posture",
+      "match_type": "clearance_exclusion",
+      "keywords_any": [
+        "ts/sci",
+        "top secret/sci",
+        "special access program",
+        "sap eligibility"
+      ],
+      "reason": "The reference treats TS/SCI opportunities as high risk until post-closing clearance posture is fully validated."
+    },
+    {
+      "rule_id": "no_onsite_only_without_local_staff",
+      "label": "On-site-only contracts without local staffing",
+      "match_type": "delivery_exclusion",
+      "keywords_any": [
+        "100% onsite",
+        "full-time onsite",
+        "on-site support required",
+        "local presence required",
+        "must work on government site"
+      ],
+      "reason": "Mandatory on-site work in unsupported locations creates staffing exposure that should be screened out."
+    },
+    {
+      "rule_id": "no_pure_om_incumbent_defense",
+      "label": "Pure O&M incumbent-defense opportunities",
+      "match_type": "competition_exclusion",
+      "keywords_any": [
+        "operations and maintenance",
+        "o&m",
+        "incumbent support",
+        "follow-on o&m"
+      ],
+      "reason": "Pure incumbent-defense O&M work is generally no-go without a credible teaming wedge."
+    }
+  ],
+  "conditional_rules": [
+    {
+      "rule_id": "conditional_sap_bi_if_named_resource",
+      "label": "SAP BI only if qualified resource confirmed",
+      "needs_verification": [
+        "named sap hands-on resource",
+        "availability"
+      ]
+    },
+    {
+      "rule_id": "conditional_secret_classified",
+      "label": "Secret classified work",
+      "needs_verification": [
+        "staff availability",
+        "clearance status",
+        "contract vehicle applicability"
+      ]
+    },
+    {
+      "rule_id": "conditional_healthcare_hipaa",
+      "label": "Healthcare IT / HIPAA-governed systems",
+      "needs_verification": [
+        "hipaa obligations",
+        "compliance scope",
+        "data protection burden"
+      ]
+    },
+    {
+      "rule_id": "conditional_large_prime_over_50m",
+      "label": "Very large prime contracts over $50M",
+      "needs_verification": [
+        "past performance strength",
+        "teaming strategy",
+        "incumbent posture",
+        "set-aside lane"
+      ]
+    },
+    {
+      "rule_id": "conditional_oconus",
+      "label": "OCONUS / international delivery",
+      "needs_verification": [
+        "staffing plan",
+        "travel/logistics",
+        "delivery feasibility"
+      ]
+    }
+  ],
+  "go_signals": [
+    {
+      "signal_id": "vehicle_gsa_mas",
+      "category": "vehicle",
+      "signal": "GSA MAS / SIN 54151S available",
+      "weight": 3
+    },
+    {
+      "signal_id": "set_aside_wosb_8a",
+      "category": "set_aside",
+      "signal": "WOSB or 8(a) set-aside",
+      "weight": 2
+    },
+    {
+      "signal_id": "core_stack_match",
+      "category": "technical_fit",
+      "signal": "Core tech stack aligns to data / cloud / AI / cyber",
+      "weight": 2
+    },
+    {
+      "signal_id": "staff_without_new_hiring",
+      "category": "staffing",
+      "signal": "Team can staff without new hiring",
+      "weight": 2
+    },
+    {
+      "signal_id": "paragon_adds_dod_cyber",
+      "category": "teaming",
+      "signal": "Paragon adds needed DoD / cyber credentials",
+      "weight": 2
+    },
+    {
+      "signal_id": "past_performance_available",
+      "category": "evidence",
+      "signal": "Past performance reference available",
+      "weight": 1
+    },
+    {
+      "signal_id": "no_strong_incumbent",
+      "category": "competition",
+      "signal": "No strong incumbent in set-aside lane",
+      "weight": 1
+    },
+    {
+      "signal_id": "remote_or_co_staffing",
+      "category": "delivery_model",
+      "signal": "Remote or Colorado-based staffing feasible",
+      "weight": 1
+    }
+  ],
+  "proposal_policies": [
+    {
+      "policy_id": "no_placeholders",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "Never leave placeholders or [fill-in] blanks."
+    },
+    {
+      "policy_id": "default_pdf_output",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "All proposals should be delivered as PDF unless the solicitation explicitly requires Word or another format."
+    },
+    {
+      "policy_id": "natural_language_only",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "Narrative sections must read naturally and avoid obvious AI-style wording."
+    },
+    {
+      "policy_id": "paragon_name",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "Always use the full name Paragon Cyber Solutions."
+    },
+    {
+      "policy_id": "paragon_relationship_guardrail",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "Always describe Paragon as subcontractor / teaming partner and never imply acquisition until closing is confirmed."
+    },
+    {
+      "policy_id": "standard_company_identity_block",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "Use the standard address / UEI / CAGE / GSA MAS identity block."
+    },
+    {
+      "policy_id": "auto_select_key_personnel",
+      "applies_to": [
+        "proposal_generation"
+      ],
+      "description": "Select key personnel by opportunity fit without requiring manual assignment."
+    },
+    {
+      "policy_id": "submission_ready_only",
+      "applies_to": [
+        "all_proposals"
+      ],
+      "description": "All deliverables must be submission-ready and require only signature or final approval."
+    },
+    {
+      "policy_id": "rfi_role_based_personnel",
+      "applies_to": [
+        "rfi",
+        "sources_sought"
+      ],
+      "description": "Prefer role-based descriptions instead of named personnel unless named resumes are explicitly requested."
+    }
+  ]
+}
