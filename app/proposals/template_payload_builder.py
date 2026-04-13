@@ -4,6 +4,7 @@ from typing import Any, Dict, List
 from app.integrations.ai_client import generate_field_json
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
+from app.proposals.template_schema import normalize_template_fields, template_fields_prompt_fragment
 from app.proposals.template_inputs import TemplateDocInputs, build_template_doc_inputs
 
 
@@ -237,21 +238,13 @@ def _generate_structured_section_content(opportunity: Dict, docs: TemplateDocInp
             instructions=(
                 instructions
                 + " Return a JSON object with key 'template_fields' whose value has this shape: "
-                  "{"
-                  "\"executive_summary\":{\"paragraphs\":[\"\",\"\",\"\"],\"core_advantages_label\":\"\",\"bullets\":[\"\",\"\",\"\",\"\",\"\",\"\"]},"
-                  "\"technical_capability_matrix\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"section_pairs\":[{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"}]},"
-                  "\"key_personnel\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"designation_heading\":\"\",\"designation_paragraphs\":[\"\",\"\",\"\"]},"
-                  "\"past_performance\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\",\"\"]],\"highlight_pairs\":[{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"}]},"
-                  "\"teaming_strategy\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"accountability_heading\":\"\",\"accountability_paragraphs\":[\"\",\"\"],\"transition_heading\":\"\",\"transition_paragraph\":\"\",\"transition_bullets\":[\"\",\"\",\"\"]},"
-                  "\"key_differentiators\":{\"intro\":\"\",\"items\":[{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"}]},"
-                  "\"market_capacity_confirmation\":{\"opening\":\"\",\"criteria\":[{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"}],\"readiness_label\":\"\",\"readiness_bullets\":[\"\",\"\",\"\",\"\"]},"
-                  "\"points_of_contact_and_closing\":{\"paragraphs\":[\"\",\"\"]}"
-                  "}."
+                + template_fields_prompt_fragment()
+                + "."
             ),
         )
-        return _json_object(payload)
+        return normalize_template_fields(_json_object(payload))
     except Exception:
-        return _fallback_structured_section_content(opportunity, docs, seed_payload)
+        return normalize_template_fields(_fallback_structured_section_content(opportunity, docs, seed_payload))
 
 
 def _section_map(payload: Dict) -> Dict[str, Dict]:
@@ -296,24 +289,23 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     structured = _generate_structured_section_content(opportunity, docs, payload)
 
     executive_summary = sections.get('executive_summary', {})
-    exec_struct = _json_object(structured.get('executive_summary'))
-    paragraphs = exec_struct.get('paragraphs') if isinstance(exec_struct.get('paragraphs'), list) else []
+    exec_struct = structured['executive_summary']
+    paragraphs = exec_struct['paragraphs']
     _set_block_text(executive_summary, 0, paragraphs[0] if len(paragraphs) > 0 else _first_sentence(docs.capability_summary))
     _set_block_text(executive_summary, 1, paragraphs[1] if len(paragraphs) > 1 else _block_text(executive_summary, 1, ''))
     _set_block_text(executive_summary, 2, paragraphs[2] if len(paragraphs) > 2 else _block_text(executive_summary, 2, ''))
     _set_block_text(executive_summary, 3, exec_struct.get('core_advantages_label') or _block_text(executive_summary, 3, 'Core Advantages'))
-    bullet_values = exec_struct.get('bullets') if isinstance(exec_struct.get('bullets'), list) else []
+    bullet_values = exec_struct['bullets']
     for idx in range(6):
         fallback = _block_text(executive_summary, 4 + idx, '')
         _set_block_text(executive_summary, 4 + idx, bullet_values[idx] if len(bullet_values) > idx else fallback)
 
     technical = sections.get('technical_capability_matrix', {})
     if technical:
-        tech_struct = _json_object(structured.get('technical_capability_matrix'))
+        tech_struct = structured['technical_capability_matrix']
         technical['intro'] = tech_struct.get('intro') or _first_sentence(docs.technical_response, technical.get('intro', ''))
-        if _table_rows(tech_struct, 'rows'):
-            technical['table']['rows'] = _table_rows(tech_struct, 'rows')
-        section_pairs = tech_struct.get('section_pairs') if isinstance(tech_struct.get('section_pairs'), list) else []
+        technical['table']['rows'] = tech_struct['rows']
+        section_pairs = tech_struct['section_pairs']
         for idx in range(4):
             pair = section_pairs[idx] if len(section_pairs) > idx and isinstance(section_pairs[idx], dict) else {}
             _set_block_text(technical, idx * 2, pair.get('heading') or _block_text(technical, idx * 2, ''))
@@ -321,23 +313,21 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
 
     key_personnel = sections.get('key_personnel', {})
     if key_personnel:
-        personnel_struct = _json_object(structured.get('key_personnel'))
-        if _table_rows(personnel_struct, 'rows'):
-            key_personnel['table']['rows'] = _table_rows(personnel_struct, 'rows')
+        personnel_struct = structured['key_personnel']
+        key_personnel['table']['rows'] = personnel_struct['rows']
         key_personnel['intro'] = personnel_struct.get('intro') or key_personnel.get('intro', '')
         _set_block_text(key_personnel, 0, personnel_struct.get('designation_heading') or _block_text(key_personnel, 0, ''))
-        designation_paragraphs = personnel_struct.get('designation_paragraphs') if isinstance(personnel_struct.get('designation_paragraphs'), list) else []
+        designation_paragraphs = personnel_struct['designation_paragraphs']
         for idx in range(3):
             fallback = _block_text(key_personnel, idx + 1, '')
             _set_block_text(key_personnel, idx + 1, designation_paragraphs[idx] if len(designation_paragraphs) > idx else fallback)
 
     past_performance = sections.get('past_performance', {})
     if past_performance:
-        past_struct = _json_object(structured.get('past_performance'))
+        past_struct = structured['past_performance']
         past_performance['intro'] = past_struct.get('intro') or _first_sentence(docs.relevant_experience, past_performance.get('intro', ''))
-        if _table_rows(past_struct, 'rows'):
-            past_performance['table']['rows'] = _table_rows(past_struct, 'rows')
-        highlight_pairs = past_struct.get('highlight_pairs') if isinstance(past_struct.get('highlight_pairs'), list) else []
+        past_performance['table']['rows'] = past_struct['rows']
+        highlight_pairs = past_struct['highlight_pairs']
         _set_block_text(past_performance, 0, _block_text(past_performance, 0, 'Performance Highlights'))
         for idx in range(3):
             pair = highlight_pairs[idx] if len(highlight_pairs) > idx and isinstance(highlight_pairs[idx], dict) else {}
@@ -346,24 +336,23 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
 
     teaming_strategy = sections.get('teaming_strategy', {})
     if teaming_strategy:
-        teaming_struct = _json_object(structured.get('teaming_strategy'))
+        teaming_struct = structured['teaming_strategy']
         teaming_strategy['intro'] = teaming_struct.get('intro') or teaming_strategy.get('intro', '')
-        if _table_rows(teaming_struct, 'rows'):
-            teaming_strategy['table']['rows'] = _table_rows(teaming_struct, 'rows')
+        teaming_strategy['table']['rows'] = teaming_struct['rows']
         _set_block_text(teaming_strategy, 0, teaming_struct.get('accountability_heading') or _block_text(teaming_strategy, 0, ''))
-        accountability_paragraphs = teaming_struct.get('accountability_paragraphs') if isinstance(teaming_struct.get('accountability_paragraphs'), list) else []
+        accountability_paragraphs = teaming_struct['accountability_paragraphs']
         _set_block_text(teaming_strategy, 1, accountability_paragraphs[0] if len(accountability_paragraphs) > 0 else _block_text(teaming_strategy, 1, ''))
         _set_block_text(teaming_strategy, 2, accountability_paragraphs[1] if len(accountability_paragraphs) > 1 else _block_text(teaming_strategy, 2, ''))
         _set_block_text(teaming_strategy, 3, teaming_struct.get('transition_heading') or _block_text(teaming_strategy, 3, ''))
         _set_block_text(teaming_strategy, 4, teaming_struct.get('transition_paragraph') or _block_text(teaming_strategy, 4, ''))
-        transition_bullets = teaming_struct.get('transition_bullets') if isinstance(teaming_struct.get('transition_bullets'), list) else []
+        transition_bullets = teaming_struct['transition_bullets']
         for idx in range(3):
             _set_block_text(teaming_strategy, 5 + idx, transition_bullets[idx] if len(transition_bullets) > idx else _block_text(teaming_strategy, 5 + idx, ''))
 
     key_differentiators = sections.get('key_differentiators', {})
-    diff_struct = _json_object(structured.get('key_differentiators'))
+    diff_struct = structured['key_differentiators']
     _set_block_text(key_differentiators, 0, diff_struct.get('intro') or _block_text(key_differentiators, 0, ''))
-    diff_items = diff_struct.get('items') if isinstance(diff_struct.get('items'), list) else []
+    diff_items = diff_struct['items']
     for idx in range(5):
         if len(diff_items) > idx and isinstance(diff_items[idx], dict):
             blocks = key_differentiators.get('blocks') or []
@@ -373,21 +362,21 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
             _set_framed_text(key_differentiators, idx + 1, _truncate(str(diff_items[idx].get('detail') or ''), 240))
 
     market_capacity = sections.get('market_capacity_confirmation', {})
-    market_struct = _json_object(structured.get('market_capacity_confirmation'))
+    market_struct = structured['market_capacity_confirmation']
     _set_block_text(market_capacity, 0, market_struct.get('opening') or _first_sentence(docs.capture_response_package))
-    criteria = market_struct.get('criteria') if isinstance(market_struct.get('criteria'), list) else []
+    criteria = market_struct['criteria']
     for idx in range(4):
         criterion = criteria[idx] if len(criteria) > idx and isinstance(criteria[idx], dict) else {}
         _set_block_text(market_capacity, idx * 2 + 1, criterion.get('label') or _block_text(market_capacity, idx * 2 + 1, f'Criterion {idx + 1}'))
         _set_block_text(market_capacity, idx * 2 + 2, criterion.get('text') or _block_text(market_capacity, idx * 2 + 2, ''))
     _set_block_text(market_capacity, 9, market_struct.get('readiness_label') or _block_text(market_capacity, 9, '6.1 Technical Infrastructure Readiness'))
-    readiness_bullets = market_struct.get('readiness_bullets') if isinstance(market_struct.get('readiness_bullets'), list) else []
+    readiness_bullets = market_struct['readiness_bullets']
     for idx in range(4):
         _set_block_text(market_capacity, 10 + idx, readiness_bullets[idx] if len(readiness_bullets) > idx else _block_text(market_capacity, 10 + idx, ''))
 
     closing = sections.get('points_of_contact_and_closing', {})
-    closing_struct = _json_object(structured.get('points_of_contact_and_closing'))
-    closing_paragraphs = closing_struct.get('paragraphs') if isinstance(closing_struct.get('paragraphs'), list) else []
+    closing_struct = structured['points_of_contact_and_closing']
+    closing_paragraphs = closing_struct['paragraphs']
     _set_block_text(closing, 0, closing_paragraphs[0] if len(closing_paragraphs) > 0 else _first_sentence(docs.submission_email))
     _set_block_text(closing, 1, closing_paragraphs[1] if len(closing_paragraphs) > 1 else _block_text(closing, 1, ''))
 

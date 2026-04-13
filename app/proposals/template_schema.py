@@ -1,0 +1,166 @@
+import json
+from copy import deepcopy
+from typing import Any, Dict, List
+
+
+TEMPLATE_FIELDS_SCHEMA: Dict[str, Any] = {
+    "executive_summary": {
+        "paragraphs": ["", "", ""],
+        "core_advantages_label": "",
+        "bullets": ["", "", "", "", "", ""],
+    },
+    "technical_capability_matrix": {
+        "intro": "",
+        "rows": [["", "", ""]],
+        "section_pairs": [
+            {"heading": "", "body": ""},
+            {"heading": "", "body": ""},
+            {"heading": "", "body": ""},
+            {"heading": "", "body": ""},
+        ],
+    },
+    "key_personnel": {
+        "intro": "",
+        "rows": [["", "", ""]],
+        "designation_heading": "",
+        "designation_paragraphs": ["", "", ""],
+    },
+    "past_performance": {
+        "intro": "",
+        "rows": [["", "", "", ""]],
+        "highlight_pairs": [
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+        ],
+    },
+    "teaming_strategy": {
+        "intro": "",
+        "rows": [["", "", ""]],
+        "accountability_heading": "",
+        "accountability_paragraphs": ["", ""],
+        "transition_heading": "",
+        "transition_paragraph": "",
+        "transition_bullets": ["", "", ""],
+    },
+    "key_differentiators": {
+        "intro": "",
+        "items": [
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+            {"title": "", "detail": ""},
+        ],
+    },
+    "market_capacity_confirmation": {
+        "opening": "",
+        "criteria": [
+            {"label": "", "text": ""},
+            {"label": "", "text": ""},
+            {"label": "", "text": ""},
+            {"label": "", "text": ""},
+        ],
+        "readiness_label": "",
+        "readiness_bullets": ["", "", "", ""],
+    },
+    "points_of_contact_and_closing": {
+        "paragraphs": ["", ""],
+    },
+}
+
+
+def template_fields_prompt_fragment() -> str:
+    return json.dumps(TEMPLATE_FIELDS_SCHEMA, ensure_ascii=False, separators=(",", ":"))
+
+
+def _string(value: Any) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _normalize_rows(value: Any, width: int) -> List[List[str]]:
+    rows = value if isinstance(value, list) else []
+    normalized: List[List[str]] = []
+    for row in rows:
+        if not isinstance(row, list):
+            continue
+        cells = [_string(cell) for cell in row[:width]]
+        if len(cells) < width:
+            cells.extend([""] * (width - len(cells)))
+        normalized.append(cells)
+    return normalized
+
+
+def _normalize_pairs(value: Any, count: int, keys: List[str]) -> List[Dict[str, str]]:
+    items = value if isinstance(value, list) else []
+    normalized: List[Dict[str, str]] = []
+    for idx in range(count):
+        item = items[idx] if idx < len(items) and isinstance(items[idx], dict) else {}
+        normalized.append({key: _string(item.get(key)) for key in keys})
+    return normalized
+
+
+def _normalize_strings(value: Any, count: int) -> List[str]:
+    items = value if isinstance(value, list) else []
+    normalized = [_string(items[idx]) if idx < len(items) else "" for idx in range(count)]
+    return normalized
+
+
+def normalize_template_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
+    data = payload if isinstance(payload, dict) else {}
+    normalized = deepcopy(TEMPLATE_FIELDS_SCHEMA)
+
+    section = data.get("executive_summary", {}) or {}
+    normalized["executive_summary"]["paragraphs"] = _normalize_strings(section.get("paragraphs"), 3)
+    normalized["executive_summary"]["core_advantages_label"] = _string(section.get("core_advantages_label"))
+    normalized["executive_summary"]["bullets"] = _normalize_strings(section.get("bullets"), 6)
+
+    section = data.get("technical_capability_matrix", {}) or {}
+    normalized["technical_capability_matrix"]["intro"] = _string(section.get("intro"))
+    rows = _normalize_rows(section.get("rows"), 3)
+    if rows:
+        normalized["technical_capability_matrix"]["rows"] = rows
+    normalized["technical_capability_matrix"]["section_pairs"] = _normalize_pairs(section.get("section_pairs"), 4, ["heading", "body"])
+
+    section = data.get("key_personnel", {}) or {}
+    normalized["key_personnel"]["intro"] = _string(section.get("intro"))
+    rows = _normalize_rows(section.get("rows"), 3)
+    if rows:
+        normalized["key_personnel"]["rows"] = rows
+    normalized["key_personnel"]["designation_heading"] = _string(section.get("designation_heading"))
+    normalized["key_personnel"]["designation_paragraphs"] = _normalize_strings(section.get("designation_paragraphs"), 3)
+
+    section = data.get("past_performance", {}) or {}
+    normalized["past_performance"]["intro"] = _string(section.get("intro"))
+    rows = _normalize_rows(section.get("rows"), 4)
+    if rows:
+        normalized["past_performance"]["rows"] = rows
+    normalized["past_performance"]["highlight_pairs"] = _normalize_pairs(section.get("highlight_pairs"), 3, ["title", "detail"])
+
+    section = data.get("teaming_strategy", {}) or {}
+    normalized["teaming_strategy"]["intro"] = _string(section.get("intro"))
+    rows = _normalize_rows(section.get("rows"), 3)
+    if rows:
+        normalized["teaming_strategy"]["rows"] = rows
+    normalized["teaming_strategy"]["accountability_heading"] = _string(section.get("accountability_heading"))
+    normalized["teaming_strategy"]["accountability_paragraphs"] = _normalize_strings(section.get("accountability_paragraphs"), 2)
+    normalized["teaming_strategy"]["transition_heading"] = _string(section.get("transition_heading"))
+    normalized["teaming_strategy"]["transition_paragraph"] = _string(section.get("transition_paragraph"))
+    normalized["teaming_strategy"]["transition_bullets"] = _normalize_strings(section.get("transition_bullets"), 3)
+
+    section = data.get("key_differentiators", {}) or {}
+    normalized["key_differentiators"]["intro"] = _string(section.get("intro"))
+    normalized["key_differentiators"]["items"] = _normalize_pairs(section.get("items"), 5, ["title", "detail"])
+
+    section = data.get("market_capacity_confirmation", {}) or {}
+    normalized["market_capacity_confirmation"]["opening"] = _string(section.get("opening"))
+    normalized["market_capacity_confirmation"]["criteria"] = _normalize_pairs(section.get("criteria"), 4, ["label", "text"])
+    normalized["market_capacity_confirmation"]["readiness_label"] = _string(section.get("readiness_label"))
+    normalized["market_capacity_confirmation"]["readiness_bullets"] = _normalize_strings(section.get("readiness_bullets"), 4)
+
+    section = data.get("points_of_contact_and_closing", {}) or {}
+    normalized["points_of_contact_and_closing"]["paragraphs"] = _normalize_strings(section.get("paragraphs"), 2)
+
+    return normalized

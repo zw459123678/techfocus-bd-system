@@ -92,6 +92,8 @@ Key modules:
 - `proposal_docx.py` — DOCX generation
 - `proposal_cleanup.py` — generated content cleanup/enrichment
 - `proposal_input.py` — shared proposal/doc input normalization used by pipeline + session writeback
+- `template_inputs.py` — canonical template doc inputs and package-specific fallback priorities
+- `template_schema.py` — canonical external-template field schema and normalization rules
 - `proposal_assets.py` — proposal asset selection/building
 - `proposal_strategy_router.py` — package/proposal routing strategy
 - `package_sections.py` — package section manifests and body resolution
