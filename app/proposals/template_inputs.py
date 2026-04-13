@@ -27,6 +27,9 @@ class TemplateDocInputs:
         return asdict(self)
 
 
+TEMPLATE_DOC_INPUT_FIELDS = frozenset(TemplateDocInputs.__dataclass_fields__.keys())
+
+
 FIELD_PRIORITIES: Dict[str, Dict[str, Tuple[str, ...]]] = {
     "full_proposal": {
         "capability_summary": ("capability_summary", "executive_summary", "technical_approach"),

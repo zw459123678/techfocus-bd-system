@@ -4,7 +4,11 @@ from typing import Any, Dict, List
 from app.integrations.ai_client import generate_field_json
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
-from app.proposals.template_schema import normalize_template_fields, template_fields_prompt_fragment
+from app.proposals.template_schema import (
+    assert_template_payload_contract,
+    normalize_template_fields,
+    template_fields_prompt_fragment,
+)
 from app.proposals.template_inputs import TemplateDocInputs, build_template_doc_inputs
 
 
@@ -380,4 +384,5 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     _set_block_text(closing, 0, closing_paragraphs[0] if len(closing_paragraphs) > 0 else _first_sentence(docs.submission_email))
     _set_block_text(closing, 1, closing_paragraphs[1] if len(closing_paragraphs) > 1 else _block_text(closing, 1, ''))
 
+    assert_template_payload_contract(payload)
     return payload

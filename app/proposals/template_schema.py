@@ -69,6 +69,12 @@ TEMPLATE_FIELDS_SCHEMA: Dict[str, Any] = {
     },
 }
 
+REQUIRED_TEMPLATE_SECTION_KEYS = tuple(TEMPLATE_FIELDS_SCHEMA.keys())
+
+
+class TemplatePayloadContractError(ValueError):
+    pass
+
 
 def template_fields_prompt_fragment() -> str:
     return json.dumps(TEMPLATE_FIELDS_SCHEMA, ensure_ascii=False, separators=(",", ":"))
@@ -164,3 +170,38 @@ def normalize_template_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
     normalized["points_of_contact_and_closing"]["paragraphs"] = _normalize_strings(section.get("paragraphs"), 2)
 
     return normalized
+
+
+def assert_template_payload_contract(payload: Dict[str, Any]) -> None:
+    if not isinstance(payload, dict):
+        raise TemplatePayloadContractError("Template payload must be a JSON object.")
+
+    meta = payload.get("meta")
+    if not isinstance(meta, dict):
+        raise TemplatePayloadContractError("Template payload must include a 'meta' object.")
+
+    sections = payload.get("sections")
+    if not isinstance(sections, list):
+        raise TemplatePayloadContractError("Template payload must include a 'sections' array.")
+
+    section_map = {
+        str(section.get("key")): section
+        for section in sections
+        if isinstance(section, dict) and section.get("key")
+    }
+    missing_keys = [key for key in REQUIRED_TEMPLATE_SECTION_KEYS if key not in section_map]
+    if missing_keys:
+        raise TemplatePayloadContractError(
+            "Template payload is missing required sections: " + ", ".join(missing_keys)
+        )
+
+    for section_key, schema in TEMPLATE_FIELDS_SCHEMA.items():
+        section = section_map[section_key]
+        if not isinstance(section.get("blocks", []), list):
+            raise TemplatePayloadContractError(f"Section '{section_key}' must contain a block list.")
+        if "rows" in schema and "table" not in section:
+            raise TemplatePayloadContractError(f"Section '{section_key}' must include a table payload.")
+        if "table" in section:
+            table = section.get("table") or {}
+            if not isinstance(table.get("rows", []), list):
+                raise TemplatePayloadContractError(f"Section '{section_key}' table rows must be a list.")

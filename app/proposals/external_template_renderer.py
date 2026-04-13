@@ -6,6 +6,8 @@ from typing import Dict, Iterable, List, Tuple
 from docx import Document
 from docx.text.paragraph import Paragraph
 
+from app.proposals.template_schema import assert_template_payload_contract
+
 
 TOKEN_RE = re.compile(r"{{[^{}]+}}")
 TABLE_ROW_TOKEN_RE = re.compile(r"{{sections\.([^.]+)\.table\.rows\.(\d+)\.(\d+)}}")
@@ -156,6 +158,7 @@ def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
 
 
 def render_payload_using_template(payload: Dict, output_path: str, template_path: str) -> str:
+    assert_template_payload_contract(payload)
     token_map = flatten_template_tokens(payload)
     document = Document(template_path)
     _fill_dynamic_table_rows(document, payload)

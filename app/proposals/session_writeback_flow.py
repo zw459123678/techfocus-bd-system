@@ -6,7 +6,7 @@ from app.common.type_models.proposals import ensure_submission_package_result
 from app.common.type_models.rules import ensure_classification_result
 from app.proposals.doc_generation import build_session_writeback_seed
 from app.proposals.notice_id import canonical_notice_id
-from app.pipeline.pipeline_helpers import generate_docs_and_package
+from app.pipeline.package_generation import generate_docs_and_package
 from app.proposals.proposal_input import build_proposal_opportunity_from_exported_json, build_proposal_score_payload
 from app.proposals.session_writeback import load_session_writeback_docs, write_session_writeback_template
 

@@ -5,10 +5,9 @@ from typing import Dict, List, Optional
 
 from docx import Document
 
-import app.pipeline.pipeline_helpers as pipeline_helpers
 from app.common.type_models.proposals import ensure_submission_package_result
 from app.common.type_models.rules import ClassificationResult
-from app.pipeline.pipeline_helpers import generate_docs_and_package
+from app.pipeline.package_generation import generate_docs_and_package
 
 
 STAGE_VALIDATION_SAMPLES: List[Dict] = [
@@ -198,50 +197,43 @@ def run_stage_validation(repo_root: str, output_dir: Optional[str] = None) -> Di
     validation_root.mkdir(parents=True, exist_ok=True)
 
     results: List[Dict] = []
-    original_generate_go_docs = pipeline_helpers.generate_go_docs
-    original_write_generated_docs = pipeline_helpers.write_generated_docs
-    pipeline_helpers.write_generated_docs = lambda base_dir, docs: []
-
-    try:
-        for sample in STAGE_VALIDATION_SAMPLES:
-            pipeline_helpers.generate_go_docs = lambda opportunity, ai_score, docs=sample['docs'], **kwargs: dict(docs)
-            target_dir = validation_root / sample['name']
-            target_dir.mkdir(parents=True, exist_ok=True)
-            _, _, submission_package, proposal_docx_path = generate_docs_and_package(
-                repo_root=str(validation_root),
-                target_dir=str(target_dir),
-                notice_id=sample['notice_id'],
-                title=f"Validation {sample['name']}",
-                agency='Validation Agency',
-                subagency='Validation Subagency',
-                office='Validation Office',
-                naics_code='541519',
-                set_aside='WOSB',
-                deadline='2026-04-15',
-                url=f"https://sam.gov/opp/{sample['notice_id']}/view",
-                description='Validation sample opportunity for docx stage checking.',
-                classification=ClassificationResult.from_dict(sample['classification']),
-                recommendation=sample['recommendation'],
-                score={'win_probability': 'Medium', 'risks': [], 'missing_capabilities': []},
-                ai_reason='Validation run',
-                suggested_next_step='Validate output',
-                requirements=sample['requirements'],
-                folder_name=f"{sample['notice_id']}_folder",
-            )
-            submission_package = ensure_submission_package_result(submission_package)
-            record = {
-                'name': sample['name'],
-                'package_type': submission_package.package_type,
-                'docx_generated': bool(proposal_docx_path and os.path.exists(proposal_docx_path)),
-                'docx_path': proposal_docx_path,
-                'written_files': [os.path.basename(path) for path in submission_package.written_files],
-            }
-            if record['docx_generated']:
-                record.update(_extract_docx_details(str(proposal_docx_path)))
-            results.append(record)
-    finally:
-        pipeline_helpers.generate_go_docs = original_generate_go_docs
-        pipeline_helpers.write_generated_docs = original_write_generated_docs
+    for sample in STAGE_VALIDATION_SAMPLES:
+        target_dir = validation_root / sample['name']
+        target_dir.mkdir(parents=True, exist_ok=True)
+        _, _, submission_package, proposal_docx_path = generate_docs_and_package(
+            repo_root=str(validation_root),
+            target_dir=str(target_dir),
+            notice_id=sample['notice_id'],
+            title=f"Validation {sample['name']}",
+            agency='Validation Agency',
+            subagency='Validation Subagency',
+            office='Validation Office',
+            naics_code='541519',
+            set_aside='WOSB',
+            deadline='2026-04-15',
+            url=f"https://sam.gov/opp/{sample['notice_id']}/view",
+            description='Validation sample opportunity for docx stage checking.',
+            classification=ClassificationResult.from_dict(sample['classification']),
+            recommendation=sample['recommendation'],
+            score={'win_probability': 'Medium', 'risks': [], 'missing_capabilities': []},
+            ai_reason='Validation run',
+            suggested_next_step='Validate output',
+            requirements=sample['requirements'],
+            folder_name=f"{sample['notice_id']}_folder",
+            generate_go_docs_fn=lambda opportunity, ai_score, docs=sample['docs'], **kwargs: dict(docs),
+            write_generated_docs_fn=lambda base_dir, docs: [],
+        )
+        submission_package = ensure_submission_package_result(submission_package)
+        record = {
+            'name': sample['name'],
+            'package_type': submission_package.package_type,
+            'docx_generated': bool(proposal_docx_path and os.path.exists(proposal_docx_path)),
+            'docx_path': proposal_docx_path,
+            'written_files': [os.path.basename(path) for path in submission_package.written_files],
+        }
+        if record['docx_generated']:
+            record.update(_extract_docx_details(str(proposal_docx_path)))
+        results.append(record)
 
     errors = validate_stage_outputs(results)
     report = {

@@ -1,4 +1,12 @@
-from app.proposals.template_schema import normalize_template_fields, template_fields_prompt_fragment
+import pytest
+
+from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
+from app.proposals.template_schema import (
+    TemplatePayloadContractError,
+    assert_template_payload_contract,
+    normalize_template_fields,
+    template_fields_prompt_fragment,
+)
 
 
 def test_normalize_template_fields_enforces_expected_lengths():
@@ -22,3 +30,32 @@ def test_template_fields_prompt_fragment_includes_canonical_keys():
     assert "executive_summary" in fragment
     assert "technical_capability_matrix" in fragment
     assert "points_of_contact_and_closing" in fragment
+
+
+def test_assert_template_payload_contract_accepts_seed_payload():
+    payload = build_docx_payload_seed_from_opportunity(
+        {
+            "source_record_id": "sam:test-1",
+            "solicitation_number": "TEST-1",
+            "title": "Test Opportunity",
+            "agency": "Test Agency",
+            "office": "Test Office",
+            "notice_type": "sources_sought",
+            "links": {"sam": "https://sam.gov/opp/test-1/view"},
+            "classification": {"go_type": "GO_CAPTURE", "classification_basis": {"notice_type": "sources_sought"}},
+            "parsed_requirements": {},
+            "scoring": {},
+        }
+    )
+
+    assert_template_payload_contract(payload)
+
+
+def test_assert_template_payload_contract_rejects_missing_required_section():
+    payload = {
+        "meta": {"title": "Example"},
+        "sections": [{"key": "executive_summary", "blocks": []}],
+    }
+
+    with pytest.raises(TemplatePayloadContractError):
+        assert_template_payload_contract(payload)
