@@ -22,7 +22,11 @@ def test_build_docx_payload_from_real_opportunity_snapshot():
     assert payload["meta"]["notice_id"] == "36C10B26Q0339"
     assert payload["meta"]["agency"] == "VETERANS AFFAIRS, DEPARTMENT OF"
     assert payload["contacts"]["submitted_to"]["name"] == "Terricia S Lloyd"
-    assert payload["sections"][0]["blocks"][3]["text"].startswith("Classification: GO_CAPTURE")
+    assert any(
+        str(block.get("text", "")).startswith("Classification: GO_CAPTURE")
+        for block in payload["sections"][0]["blocks"]
+        if isinstance(block, dict)
+    )
     assert "selected_company_context" in payload["meta"]
 
 

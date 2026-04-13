@@ -81,34 +81,68 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
     seed_sections = _section_map(seed_payload)
     return {
         'executive_summary': {
-            'paragraph': _first_sentence(docs.get('capability_summary', ''), seed_sections.get('executive_summary', {}).get('blocks', [{}])[0].get('text', '')),
+            'paragraphs': [
+                _first_sentence(docs.get('capability_summary', ''), seed_sections.get('executive_summary', {}).get('blocks', [{}])[0].get('text', '')),
+                seed_sections.get('executive_summary', {}).get('blocks', [{}, {'text': ''}])[1].get('text', ''),
+                seed_sections.get('executive_summary', {}).get('blocks', [{}, {}, {'text': ''}])[2].get('text', ''),
+            ],
+            'core_advantages_label': seed_sections.get('executive_summary', {}).get('blocks', [{}, {}, {}, {'text': 'Core Advantages'}])[3].get('text', 'Core Advantages'),
             'bullets': [
                 _first_sentence(docs.get('capability_statement_email', ''), 'Capability statement prepared for this opportunity.'),
                 _first_sentence(docs.get('relevant_experience', ''), 'Relevant experience identified from current company knowledge.'),
                 _first_sentence(docs.get('submission_email', ''), 'Submission communication drafted for follow-up.'),
+                _first_sentence(docs.get('technical_response', ''), 'Technical capability summary prepared for the opportunity.'),
+                _first_sentence(docs.get('technical_approach', ''), 'Delivery approach aligned to the stated requirement.'),
+                _first_sentence(docs.get('capture_response_package', ''), 'Capture package prepared from the available snapshot.'),
             ],
         },
         'technical_capability_matrix': {
             'intro': _first_sentence(docs.get('technical_response', ''), seed_sections.get('technical_capability_matrix', {}).get('intro', '')),
-            'delivery_summary': _first_sentence(docs.get('technical_approach', ''), 'Application modernization and delivery support.'),
-            'security_summary': _first_sentence(docs.get('compliance_bullets', ''), 'Compliance and security support aligned to the opportunity.'),
             'rows': seed_sections.get('technical_capability_matrix', {}).get('table', {}).get('rows', []),
+            'section_pairs': [
+                {'heading': '1.1 Enterprise Application Delivery', 'body': _first_sentence(docs.get('technical_approach', ''), 'Application modernization and delivery support.')},
+                {'heading': '1.2 Security, Compliance, and Data Handling', 'body': _first_sentence(docs.get('compliance_bullets', ''), 'Compliance and security support aligned to the opportunity.')},
+                {'heading': '1.3 Delivery Governance and Program Controls', 'body': 'Structured project management and delivery controls support dependable execution.'},
+                {'heading': '1.4 Analytics, AI, and Automation', 'body': _first_sentence(docs.get('technical_response', ''), 'Analytics and AI support align to mission system improvement goals.')},
+            ],
         },
         'key_personnel': {
             'intro': seed_sections.get('key_personnel', {}).get('intro', ''),
             'rows': seed_sections.get('key_personnel', {}).get('table', {}).get('rows', []),
-            'closing': seed_sections.get('key_personnel', {}).get('blocks', [{}])[0].get('text', ''),
+            'designation_heading': seed_sections.get('key_personnel', {}).get('blocks', [{}])[0].get('text', '2.1 Leadership Designations'),
+            'designation_paragraphs': [
+                seed_sections.get('key_personnel', {}).get('blocks', [{}, {'text': ''}])[1].get('text', ''),
+                seed_sections.get('key_personnel', {}).get('blocks', [{}, {}, {'text': ''}])[2].get('text', ''),
+                seed_sections.get('key_personnel', {}).get('blocks', [{}, {}, {}, {'text': ''}])[3].get('text', ''),
+            ],
         },
         'past_performance': {
             'intro': _first_sentence(docs.get('relevant_experience', ''), seed_sections.get('past_performance', {}).get('intro', '')),
-            'highlight_heading': seed_sections.get('past_performance', {}).get('blocks', [{}])[0].get('text', 'Performance Highlights'),
-            'highlights': [
-                _first_sentence(docs.get('past_performance', ''), 'Validated past performance should be inserted before external use.'),
-                _first_sentence(docs.get('relevant_experience', ''), 'Relevant experience should be tailored to the final scope.'),
-            ],
             'rows': seed_sections.get('past_performance', {}).get('table', {}).get('rows', []),
+            'highlight_pairs': [
+                {'title': seed_sections.get('past_performance', {}).get('blocks', [{}, {'text': 'Performance Highlight 1'}])[1].get('text', 'Performance Highlight 1'), 'detail': _first_sentence(docs.get('past_performance', ''), 'Validated past performance should be inserted before external use.')},
+                {'title': seed_sections.get('past_performance', {}).get('blocks', [{}, {}, {}, {'text': 'Performance Highlight 2'}])[3].get('text', 'Performance Highlight 2'), 'detail': _first_sentence(docs.get('relevant_experience', ''), 'Relevant experience should be tailored to the final scope.')},
+                {'title': seed_sections.get('past_performance', {}).get('blocks', [{}, {}, {}, {}, {}, {'text': 'Performance Highlight 3'}])[5].get('text', 'Performance Highlight 3'), 'detail': 'Additional validated references can be inserted as the opportunity matures.'},
+            ],
+        },
+        'teaming_strategy': {
+            'intro': seed_sections.get('teaming_strategy', {}).get('intro', ''),
+            'rows': seed_sections.get('teaming_strategy', {}).get('table', {}).get('rows', []),
+            'accountability_heading': seed_sections.get('teaming_strategy', {}).get('blocks', [{}])[0].get('text', '4.1 Prime/Sub Accountability'),
+            'accountability_paragraphs': [
+                seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {'text': ''}])[1].get('text', ''),
+                seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {'text': ''}])[2].get('text', ''),
+            ],
+            'transition_heading': seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {}, {'text': '4.2 Early Transition Readiness'}])[3].get('text', '4.2 Early Transition Readiness'),
+            'transition_paragraph': seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {}, {}, {'text': ''}])[4].get('text', ''),
+            'transition_bullets': [
+                seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {}, {}, {}, {'text': ''}])[5].get('text', ''),
+                seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {}, {}, {}, {}, {'text': ''}])[6].get('text', ''),
+                seed_sections.get('teaming_strategy', {}).get('blocks', [{}, {}, {}, {}, {}, {}, {}, {'text': ''}])[7].get('text', ''),
+            ],
         },
         'key_differentiators': {
+            'intro': seed_sections.get('key_differentiators', {}).get('blocks', [{}])[0].get('text', ''),
             'items': [
                 {
                     'title': 'Capture-Ready Positioning',
@@ -118,17 +152,32 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
                     'title': 'Enterprise Software + AI Blend',
                     'detail': _truncate(_first_sentence(docs.get('teaming_outreach', ''), 'Team combines enterprise delivery, analytics, and AI support.')),
                 },
+                {'title': 'Vehicle and Certification Fit', 'detail': 'Contract vehicles and certifications support federal procurement readiness.'},
+                {'title': 'Cybersecurity Depth', 'detail': 'Security and compliance strengths support ATO and RMF-heavy environments.'},
+                {'title': 'Delivery Discipline', 'detail': 'Project controls, quality checkpoints, and evidence-backed delivery support dependable execution.'},
             ],
         },
         'market_capacity_confirmation': {
             'opening': _first_sentence(docs.get('capture_response_package', ''), 'Capture response package prepared from the available opportunity snapshot.'),
-            'criterion_1_label': 'Criterion 1',
-            'criterion_1_text': _first_sentence(docs.get('capability_summary', ''), 'Capability positioning summarized for the opportunity.'),
-            'criterion_2_label': 'Criterion 2',
-            'criterion_2_text': _first_sentence(docs.get('technical_response', ''), 'Technical response points summarized for the opportunity.'),
+            'criteria': [
+                {'label': 'Criterion 1', 'text': _first_sentence(docs.get('capability_summary', ''), 'Capability positioning summarized for the opportunity.')},
+                {'label': 'Criterion 2', 'text': _first_sentence(docs.get('technical_response', ''), 'Technical response points summarized for the opportunity.')},
+                {'label': 'Criterion 3', 'text': 'Project management, staffing, and delivery controls can support a performance-based requirement.'},
+                {'label': 'Criterion 4', 'text': 'Technical infrastructure, analytics, and compliance support are available within the combined capability base.'},
+            ],
+            'readiness_label': '6.1 Technical Infrastructure Readiness',
+            'readiness_bullets': [
+                'Cloud and hybrid modernization support',
+                'Data and analytics engineering capability',
+                'Compliance artifact and RMF workflow support',
+                'Stakeholder-facing content and communication support',
+            ],
         },
         'points_of_contact_and_closing': {
-            'paragraph': _first_sentence(docs.get('submission_email', ''), f"Primary government contact is {seed_payload.get('meta', {}).get('submitted_to', {}).get('name', 'Government Contact')}."),
+            'paragraphs': [
+                _first_sentence(docs.get('submission_email', ''), f"Primary government contact is {seed_payload.get('meta', {}).get('submitted_to', {}).get('name', 'Government Contact')}."),
+                'TechFocus welcomes the opportunity to discuss capability fit, staffing, teaming, and delivery approach in greater detail.',
+            ],
         },
     }
 
@@ -138,13 +187,14 @@ def _generate_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
         'opportunity': opportunity,
         'seed_payload': seed_payload,
         'generated_docs': {key: _doc_text(value) for key, value in docs.items()},
+        'selected_company_context': seed_payload.get('meta', {}).get('selected_company_context', {}),
     }
     instructions = (
-        "Return concise plain-text field values for the existing DOCX template placeholders. "
+        "Return plain-text field values for the existing DOCX template placeholders. "
         "Do not return markdown, bullet markers, headings, or rich formatting. "
         "Keep each field scoped to the placeholder it will fill. "
         "For table rows, return only the rows actually needed; do not pad or repeat rows. "
-        "Use short titles and short cell values."
+        "Use concise but information-dense titles, paragraphs, and cell values."
     )
     try:
         payload = generate_field_json(
@@ -154,13 +204,14 @@ def _generate_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
                 instructions
                 + " Return a JSON object with key 'template_fields' whose value has this shape: "
                   "{"
-                  "\"executive_summary\":{\"paragraph\":\"\",\"bullets\":[\"\",\"\"]},"
-                  "\"technical_capability_matrix\":{\"intro\":\"\",\"delivery_summary\":\"\",\"security_summary\":\"\",\"rows\":[[\"\",\"\",\"\"]]},"
-                  "\"key_personnel\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"closing\":\"\"},"
-                  "\"past_performance\":{\"intro\":\"\",\"highlight_heading\":\"\",\"highlights\":[\"\",\"\"],\"rows\":[[\"\",\"\",\"\",\"\"]]},"
-                  "\"key_differentiators\":{\"items\":[{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"}]},"
-                  "\"market_capacity_confirmation\":{\"opening\":\"\",\"criterion_1_label\":\"\",\"criterion_1_text\":\"\",\"criterion_2_label\":\"\",\"criterion_2_text\":\"\"},"
-                  "\"points_of_contact_and_closing\":{\"paragraph\":\"\"}"
+                  "\"executive_summary\":{\"paragraphs\":[\"\",\"\",\"\"],\"core_advantages_label\":\"\",\"bullets\":[\"\",\"\",\"\",\"\",\"\",\"\"]},"
+                  "\"technical_capability_matrix\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"section_pairs\":[{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"},{\"heading\":\"\",\"body\":\"\"}]},"
+                  "\"key_personnel\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"designation_heading\":\"\",\"designation_paragraphs\":[\"\",\"\",\"\"]},"
+                  "\"past_performance\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\",\"\"]],\"highlight_pairs\":[{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"}]},"
+                  "\"teaming_strategy\":{\"intro\":\"\",\"rows\":[[\"\",\"\",\"\"]],\"accountability_heading\":\"\",\"accountability_paragraphs\":[\"\",\"\"],\"transition_heading\":\"\",\"transition_paragraph\":\"\",\"transition_bullets\":[\"\",\"\",\"\"]},"
+                  "\"key_differentiators\":{\"intro\":\"\",\"items\":[{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"},{\"title\":\"\",\"detail\":\"\"}]},"
+                  "\"market_capacity_confirmation\":{\"opening\":\"\",\"criteria\":[{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"},{\"label\":\"\",\"text\":\"\"}],\"readiness_label\":\"\",\"readiness_bullets\":[\"\",\"\",\"\",\"\"]},"
+                  "\"points_of_contact_and_closing\":{\"paragraphs\":[\"\",\"\"]}"
                   "}."
             ),
         )
@@ -200,11 +251,15 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
 
     executive_summary = sections.get('executive_summary', {})
     exec_struct = _json_object(structured.get('executive_summary'))
-    _set_block_text(executive_summary, 0, exec_struct.get('paragraph') or _first_sentence(docs.get('capability_summary', '')))
+    paragraphs = exec_struct.get('paragraphs') if isinstance(exec_struct.get('paragraphs'), list) else []
+    _set_block_text(executive_summary, 0, paragraphs[0] if len(paragraphs) > 0 else _first_sentence(docs.get('capability_summary', '')))
+    _set_block_text(executive_summary, 1, paragraphs[1] if len(paragraphs) > 1 else executive_summary.get('blocks', [{}, {'text': ''}])[1].get('text', ''))
+    _set_block_text(executive_summary, 2, paragraphs[2] if len(paragraphs) > 2 else executive_summary.get('blocks', [{}, {}, {'text': ''}])[2].get('text', ''))
+    _set_block_text(executive_summary, 3, exec_struct.get('core_advantages_label') or executive_summary.get('blocks', [{}, {}, {}, {'text': ''}])[3].get('text', 'Core Advantages'))
     bullet_values = exec_struct.get('bullets') if isinstance(exec_struct.get('bullets'), list) else []
-    _set_block_text(executive_summary, 2, bullet_values[0] if len(bullet_values) > 0 else _first_sentence(docs.get('capability_statement_email', '')))
-    _set_block_text(executive_summary, 3, bullet_values[1] if len(bullet_values) > 1 else _first_sentence(docs.get('relevant_experience', '')))
-    _set_block_text(executive_summary, 4, bullet_values[2] if len(bullet_values) > 2 else _first_sentence(docs.get('submission_email', '')))
+    for idx in range(6):
+        fallback = executive_summary.get('blocks', [{}] * 10)[4 + idx].get('text', '')
+        _set_block_text(executive_summary, 4 + idx, bullet_values[idx] if len(bullet_values) > idx else fallback)
 
     technical = sections.get('technical_capability_matrix', {})
     if technical:
@@ -212,8 +267,11 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
         technical['intro'] = tech_struct.get('intro') or _first_sentence(docs.get('technical_response', ''), technical.get('intro', ''))
         if _table_rows(tech_struct, 'rows'):
             technical['table']['rows'] = _table_rows(tech_struct, 'rows')
-        _set_block_text(technical, 1, tech_struct.get('delivery_summary') or _first_sentence(docs.get('technical_approach', '')))
-        _set_block_text(technical, 3, tech_struct.get('security_summary') or _first_sentence(docs.get('compliance_bullets', '')))
+        section_pairs = tech_struct.get('section_pairs') if isinstance(tech_struct.get('section_pairs'), list) else []
+        for idx in range(4):
+            pair = section_pairs[idx] if len(section_pairs) > idx and isinstance(section_pairs[idx], dict) else {}
+            _set_block_text(technical, idx * 2, pair.get('heading') or technical.get('blocks', [{}] * 8)[idx * 2].get('text', ''))
+            _set_block_text(technical, idx * 2 + 1, pair.get('body') or technical.get('blocks', [{}] * 8)[idx * 2 + 1].get('text', ''))
 
     key_personnel = sections.get('key_personnel', {})
     if key_personnel:
@@ -221,7 +279,11 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
         if _table_rows(personnel_struct, 'rows'):
             key_personnel['table']['rows'] = _table_rows(personnel_struct, 'rows')
         key_personnel['intro'] = personnel_struct.get('intro') or key_personnel.get('intro', '')
-        _set_block_text(key_personnel, 0, personnel_struct.get('closing') or key_personnel.get('blocks', [{}])[0].get('text', ''))
+        _set_block_text(key_personnel, 0, personnel_struct.get('designation_heading') or key_personnel.get('blocks', [{}])[0].get('text', ''))
+        designation_paragraphs = personnel_struct.get('designation_paragraphs') if isinstance(personnel_struct.get('designation_paragraphs'), list) else []
+        for idx in range(3):
+            fallback = key_personnel.get('blocks', [{}] * 4)[idx + 1].get('text', '')
+            _set_block_text(key_personnel, idx + 1, designation_paragraphs[idx] if len(designation_paragraphs) > idx else fallback)
 
     past_performance = sections.get('past_performance', {})
     if past_performance:
@@ -229,40 +291,58 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
         past_performance['intro'] = past_struct.get('intro') or _first_sentence(docs.get('relevant_experience', ''), past_performance.get('intro', ''))
         if _table_rows(past_struct, 'rows'):
             past_performance['table']['rows'] = _table_rows(past_struct, 'rows')
-        if past_struct.get('highlight_heading'):
-            _set_block_text(past_performance, 0, past_struct.get('highlight_heading'))
-        highlights = past_struct.get('highlights') if isinstance(past_struct.get('highlights'), list) else []
-        _set_block_text(past_performance, 1, highlights[0] if len(highlights) > 0 else _first_sentence(docs.get('past_performance', '')))
-        _set_block_text(past_performance, 2, highlights[1] if len(highlights) > 1 else _first_sentence(docs.get('relevant_experience', '')))
+        highlight_pairs = past_struct.get('highlight_pairs') if isinstance(past_struct.get('highlight_pairs'), list) else []
+        _set_block_text(past_performance, 0, past_performance.get('blocks', [{}])[0].get('text', 'Performance Highlights'))
+        for idx in range(3):
+            pair = highlight_pairs[idx] if len(highlight_pairs) > idx and isinstance(highlight_pairs[idx], dict) else {}
+            _set_block_text(past_performance, idx * 2 + 1, pair.get('title') or past_performance.get('blocks', [{}] * 7)[idx * 2 + 1].get('text', ''))
+            _set_block_text(past_performance, idx * 2 + 2, pair.get('detail') or past_performance.get('blocks', [{}] * 7)[idx * 2 + 2].get('text', ''))
+
+    teaming_strategy = sections.get('teaming_strategy', {})
+    if teaming_strategy:
+        teaming_struct = _json_object(structured.get('teaming_strategy'))
+        teaming_strategy['intro'] = teaming_struct.get('intro') or teaming_strategy.get('intro', '')
+        if _table_rows(teaming_struct, 'rows'):
+            teaming_strategy['table']['rows'] = _table_rows(teaming_struct, 'rows')
+        _set_block_text(teaming_strategy, 0, teaming_struct.get('accountability_heading') or teaming_strategy.get('blocks', [{}])[0].get('text', ''))
+        accountability_paragraphs = teaming_struct.get('accountability_paragraphs') if isinstance(teaming_struct.get('accountability_paragraphs'), list) else []
+        _set_block_text(teaming_strategy, 1, accountability_paragraphs[0] if len(accountability_paragraphs) > 0 else teaming_strategy.get('blocks', [{}] * 8)[1].get('text', ''))
+        _set_block_text(teaming_strategy, 2, accountability_paragraphs[1] if len(accountability_paragraphs) > 1 else teaming_strategy.get('blocks', [{}] * 8)[2].get('text', ''))
+        _set_block_text(teaming_strategy, 3, teaming_struct.get('transition_heading') or teaming_strategy.get('blocks', [{}] * 8)[3].get('text', ''))
+        _set_block_text(teaming_strategy, 4, teaming_struct.get('transition_paragraph') or teaming_strategy.get('blocks', [{}] * 8)[4].get('text', ''))
+        transition_bullets = teaming_struct.get('transition_bullets') if isinstance(teaming_struct.get('transition_bullets'), list) else []
+        for idx in range(3):
+            _set_block_text(teaming_strategy, 5 + idx, transition_bullets[idx] if len(transition_bullets) > idx else teaming_strategy.get('blocks', [{}] * 8)[5 + idx].get('text', ''))
 
     key_differentiators = sections.get('key_differentiators', {})
     diff_struct = _json_object(structured.get('key_differentiators'))
+    _set_block_text(key_differentiators, 0, diff_struct.get('intro') or key_differentiators.get('blocks', [{}])[0].get('text', ''))
     diff_items = diff_struct.get('items') if isinstance(diff_struct.get('items'), list) else []
-    if len(diff_items) > 0 and isinstance(diff_items[0], dict):
-        blocks = key_differentiators.get('blocks') or []
-        if blocks and isinstance(blocks[0].get('text'), list):
-            blocks[0]['text'][0] = _truncate(str(diff_items[0].get('title') or blocks[0]['text'][0]), 80)
-        _set_framed_text(key_differentiators, 0, _truncate(str(diff_items[0].get('detail') or _first_sentence(docs.get('capability_statement_email', ''))), 240))
-    else:
-        _set_framed_text(key_differentiators, 0, _first_sentence(docs.get('capability_statement_email', '')))
-    if len(diff_items) > 1 and isinstance(diff_items[1], dict):
-        blocks = key_differentiators.get('blocks') or []
-        if len(blocks) > 1 and isinstance(blocks[1].get('text'), list):
-            blocks[1]['text'][0] = _truncate(str(diff_items[1].get('title') or blocks[1]['text'][0]), 80)
-        _set_framed_text(key_differentiators, 1, _truncate(str(diff_items[1].get('detail') or _first_sentence(docs.get('teaming_outreach', ''))), 240))
-    else:
-        _set_framed_text(key_differentiators, 1, _first_sentence(docs.get('teaming_outreach', '')))
+    for idx in range(5):
+        if len(diff_items) > idx and isinstance(diff_items[idx], dict):
+            blocks = key_differentiators.get('blocks') or []
+            block = blocks[idx + 1] if len(blocks) > idx + 1 else {}
+            if isinstance(block.get('text'), list):
+                block['text'][0] = _truncate(str(diff_items[idx].get('title') or block['text'][0]), 80)
+            _set_framed_text(key_differentiators, idx + 1, _truncate(str(diff_items[idx].get('detail') or ''), 240))
 
     market_capacity = sections.get('market_capacity_confirmation', {})
     market_struct = _json_object(structured.get('market_capacity_confirmation'))
     _set_block_text(market_capacity, 0, market_struct.get('opening') or _first_sentence(docs.get('capture_response_package', '')))
-    _set_block_text(market_capacity, 1, market_struct.get('criterion_1_label') or 'Criterion 1')
-    _set_block_text(market_capacity, 2, market_struct.get('criterion_1_text') or _first_sentence(docs.get('capability_summary', '')))
-    _set_block_text(market_capacity, 3, market_struct.get('criterion_2_label') or 'Criterion 2')
-    _set_block_text(market_capacity, 4, market_struct.get('criterion_2_text') or _first_sentence(docs.get('technical_response', '')))
+    criteria = market_struct.get('criteria') if isinstance(market_struct.get('criteria'), list) else []
+    for idx in range(4):
+        criterion = criteria[idx] if len(criteria) > idx and isinstance(criteria[idx], dict) else {}
+        _set_block_text(market_capacity, idx * 2 + 1, criterion.get('label') or market_capacity.get('blocks', [{}] * 14)[idx * 2 + 1].get('text', f'Criterion {idx + 1}'))
+        _set_block_text(market_capacity, idx * 2 + 2, criterion.get('text') or market_capacity.get('blocks', [{}] * 14)[idx * 2 + 2].get('text', ''))
+    _set_block_text(market_capacity, 9, market_struct.get('readiness_label') or market_capacity.get('blocks', [{}] * 14)[9].get('text', '6.1 Technical Infrastructure Readiness'))
+    readiness_bullets = market_struct.get('readiness_bullets') if isinstance(market_struct.get('readiness_bullets'), list) else []
+    for idx in range(4):
+        _set_block_text(market_capacity, 10 + idx, readiness_bullets[idx] if len(readiness_bullets) > idx else market_capacity.get('blocks', [{}] * 14)[10 + idx].get('text', ''))
 
     closing = sections.get('points_of_contact_and_closing', {})
     closing_struct = _json_object(structured.get('points_of_contact_and_closing'))
-    _set_block_text(closing, 0, closing_struct.get('paragraph') or _first_sentence(docs.get('submission_email', '')))
+    closing_paragraphs = closing_struct.get('paragraphs') if isinstance(closing_struct.get('paragraphs'), list) else []
+    _set_block_text(closing, 0, closing_paragraphs[0] if len(closing_paragraphs) > 0 else _first_sentence(docs.get('submission_email', '')))
+    _set_block_text(closing, 1, closing_paragraphs[1] if len(closing_paragraphs) > 1 else closing.get('blocks', [{}] * 2)[1].get('text', ''))
 
     return payload

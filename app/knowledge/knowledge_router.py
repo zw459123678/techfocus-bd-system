@@ -6,6 +6,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(__file__))
 KNOWLEDGE_ROOT = os.path.join(REPO_ROOT, 'knowledge_base')
 BOILERPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'boilerplate')
 TEMPLATE_ROOT = os.path.join(KNOWLEDGE_ROOT, 'templates')
+COMPANY_KNOWLEDGE_BASE_PATH = os.path.join(KNOWLEDGE_ROOT, 'company_knowledge_base.json')
 COMPANY_PROFILE_PATH = os.path.join(KNOWLEDGE_ROOT, 'combined_company_profile.json')
 STAFF_INDEX_PATH = os.path.join(KNOWLEDGE_ROOT, 'staff_capability_index.json')
 
@@ -45,6 +46,10 @@ def _load_text(path: str, default: str = '') -> str:
 
 def load_company_profile() -> Dict:
     return _load_json(COMPANY_PROFILE_PATH, {})
+
+
+def load_company_knowledge_base() -> Dict:
+    return _load_json(COMPANY_KNOWLEDGE_BASE_PATH, {})
 
 
 def load_staff_index() -> Dict:
@@ -155,8 +160,10 @@ def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requir
 
 def assemble_capability_assets() -> Dict:
     company_profile = load_company_profile()
+    company_knowledge_base = load_company_knowledge_base()
     return {
         'company_profile': company_profile,
+        'company_knowledge_base': company_knowledge_base,
         'company_facts': build_company_facts(company_profile),
         'boilerplate': load_boilerplate_library(),
         'submission_templates': load_submission_templates(),

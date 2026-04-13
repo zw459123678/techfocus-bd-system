@@ -124,11 +124,14 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     assert "Submitted to" in text
     assert "Primary Contact" in flattened_tables
     assert "**" not in text
-    assert len(technical_rows) == 4
-    assert len(personnel_rows) == 3
+    assert len(technical_rows) >= 4
+    assert len(personnel_rows) >= 3
     assert len(performance_rows) >= 3
-    assert technical_rows[1] != technical_rows[-1]
-    assert personnel_rows[1] != personnel_rows[-1]
+    assert all(any(cell.strip() for cell in row) for row in technical_rows)
+    assert all(any(cell.strip() for cell in row) for row in personnel_rows)
+    assert all(any(cell.strip() for cell in row) for row in performance_rows)
+    assert len({tuple(row) for row in technical_rows[1:]}) == len(technical_rows[1:])
+    assert len({tuple(row) for row in personnel_rows[1:]}) == len(personnel_rows[1:])
     assert len({tuple(row) for row in performance_rows[1:]}) == len(performance_rows[1:])
 
 

@@ -129,9 +129,8 @@ def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
 
         actual_rows = ((sections[section_key].get("table") or {}).get("rows") or [])
         if not actual_rows:
-            for physical_row_index in template_row_indexes.values():
-                for cell in table.rows[physical_row_index].cells:
-                    _set_cell_text(cell, "")
+            for physical_row_index in sorted(template_row_indexes.values(), reverse=True):
+                table._tbl.remove(table.rows[physical_row_index]._tr)
             continue
 
         ordered_template_indexes = sorted(template_row_indexes.keys())
@@ -151,10 +150,9 @@ def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
             for cell_idx, cell in enumerate(row.cells):
                 _set_cell_text(cell, _stringify(values[cell_idx] if cell_idx < len(values) else ""))
 
-        for clear_idx in range(len(actual_rows), len(ordered_template_indexes)):
+        for clear_idx in range(len(ordered_template_indexes) - 1, len(actual_rows) - 1, -1):
             row = table.rows[first_physical_row_index + clear_idx]
-            for cell in row.cells:
-                _set_cell_text(cell, "")
+            table._tbl.remove(row._tr)
 
 
 def render_payload_using_template(payload: Dict, output_path: str, template_path: str) -> str:
