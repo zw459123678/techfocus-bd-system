@@ -113,41 +113,46 @@ def _set_cell_text(cell, text: str) -> None:
 def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
     sections = _section_lookup(data)
     for table in document.tables:
-        template_rows: Dict[int, object] = {}
+        template_row_indexes: Dict[int, int] = {}
         section_key = None
-        for row in table.rows:
+        for physical_row_index, row in enumerate(table.rows):
             matches = _row_token_matches_for_row(row)
             if not matches:
                 continue
             if section_key is None:
                 section_key = matches[0][0]
             template_row_index = matches[0][1]
-            template_rows[template_row_index] = row
+            template_row_indexes[template_row_index] = physical_row_index
 
         if not section_key or section_key not in sections:
             continue
 
         actual_rows = ((sections[section_key].get("table") or {}).get("rows") or [])
         if not actual_rows:
-            for row in template_rows.values():
-                for cell in row.cells:
+            for physical_row_index in template_row_indexes.values():
+                for cell in table.rows[physical_row_index].cells:
                     _set_cell_text(cell, "")
             continue
 
-        max_template_index = max(template_rows.keys())
-        base_row = template_rows[max_template_index]
-        while len(template_rows) < len(actual_rows):
+        ordered_template_indexes = sorted(template_row_indexes.keys())
+        first_physical_row_index = template_row_indexes[ordered_template_indexes[0]]
+        last_template_index = ordered_template_indexes[-1]
+        base_row = table.rows[template_row_indexes[last_template_index]]
+
+        while len(ordered_template_indexes) < len(actual_rows):
             new_tr = deepcopy(base_row._tr)
             table._tbl.append(new_tr)
-            template_rows[len(template_rows)] = table.rows[len(template_rows)]
+            new_template_index = ordered_template_indexes[-1] + 1
+            template_row_indexes[new_template_index] = len(table.rows) - 1
+            ordered_template_indexes.append(new_template_index)
 
         for data_idx, values in enumerate(actual_rows):
-            row = table.rows[min(template_rows.keys()) + data_idx]
+            row = table.rows[first_physical_row_index + data_idx]
             for cell_idx, cell in enumerate(row.cells):
                 _set_cell_text(cell, _stringify(values[cell_idx] if cell_idx < len(values) else ""))
 
-        for clear_idx in range(len(actual_rows), len(template_rows)):
-            row = table.rows[min(template_rows.keys()) + clear_idx]
+        for clear_idx in range(len(actual_rows), len(ordered_template_indexes)):
+            row = table.rows[first_physical_row_index + clear_idx]
             for cell in row.cells:
                 _set_cell_text(cell, "")
 

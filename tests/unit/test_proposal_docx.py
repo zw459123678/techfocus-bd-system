@@ -112,13 +112,24 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
     flattened_tables = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
+    technical_rows = [[cell.text for cell in row.cells] for row in document.tables[1].rows]
+    personnel_rows = [[cell.text for cell in row.cells] for row in document.tables[2].rows]
+    performance_rows = [[cell.text for cell in row.cells] for row in document.tables[3].rows]
 
     assert "CAPTURE RESPONSE DRAFT" in text
     assert "AI Sources Sought" in text
     assert len(document.tables) >= 6
-    assert "Enterprise tracking system support" in flattened_tables
+    assert "Requirement Area" in flattened_tables
+    assert "Technical Lead" in flattened_tables or "Program Manager" in flattened_tables or "Program Lead" in flattened_tables
     assert "Submitted to" in text
-    assert "Response email" in text
+    assert "Primary Contact" in flattened_tables
+    assert "**" not in text
+    assert len(technical_rows) == 4
+    assert len(personnel_rows) == 3
+    assert len(performance_rows) >= 3
+    assert technical_rows[1] != technical_rows[-1]
+    assert personnel_rows[1] != personnel_rows[-1]
+    assert len({tuple(row) for row in performance_rows[1:]}) == len(performance_rows[1:])
 
 
 def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Path):
