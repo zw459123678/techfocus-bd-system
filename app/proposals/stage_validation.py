@@ -83,11 +83,17 @@ EXPECTED_BY_STAGE = {
         'package_type': 'capture_response',
         'docx_generated': True,
         'required_headings': [
-            'Capture Response Package', 'Sources Sought / RFI Response', 'Capture Positioning Summary',
-            'Relevant Experience', 'Compliance Bullets', 'Capability Statement Email',
-            'Teaming Outreach', 'Submission Email Draft',
+            'Executive Summary',
+            '1. Technical Capability',
+            '2. Proposed Key Personnel',
+            '3. Past Performance and Relevant Experience',
+            '4. Key Differentiators',
+            '5. Market Capacity Confirmation',
+            '6. Points of Contact and Closing',
+            'Submitted to',
         ],
         'placeholder_present': False,
+        'required_table_fields': ['Company', 'CAGE', 'UEI', 'Primary Contact', 'Organization'],
     },
     'watch': {
         'package_type': 'opportunity_light',
@@ -108,7 +114,7 @@ EXPECTED_BY_STAGE = {
 def _extract_docx_details(docx_path: str) -> Dict:
     document = Document(docx_path)
     paragraphs = [p.text.strip() for p in document.paragraphs if p.text.strip()]
-    table_fields = [cell.text for row in document.tables[0].rows for cell in row.cells] if document.tables else []
+    table_fields = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
     return {
         'headings_present': [
             heading for heading in [
@@ -117,6 +123,10 @@ def _extract_docx_details(docx_path: str) -> Dict:
                 'Capture Response Package', 'Sources Sought / RFI Response', 'Capture Positioning Summary',
                 'Relevant Experience', 'Compliance Bullets', 'Capability Statement Email', 'Teaming Outreach',
                 'Interest Notice', 'Capability Summary', 'Internal Capture Summary',
+                '1. Technical Capability', '2. Proposed Key Personnel',
+                '3. Past Performance and Relevant Experience', '4. Key Differentiators',
+                '5. Market Capacity Confirmation', '6. Points of Contact and Closing',
+                'Submitted to',
             ] if heading in paragraphs
         ],
         'placeholder_present': any(text in paragraphs for text in ['Pending manual completion.', 'Not generated yet.', 'TBD.']),
@@ -144,8 +154,9 @@ def validate_stage_outputs(results: List[Dict]) -> List[str]:
                 f"{stage_name}: expected placeholder_present={expected['placeholder_present']}, got {item.get('placeholder_present')}"
             )
         if item.get('docx_generated'):
-            for field in ['Notice ID', 'Notice Type', 'Package Type']:
-                if field not in item.get('table_fields', []):
+            required_table_fields = expected.get('required_table_fields', ['Notice ID', 'Notice Type', 'Package Type'])
+            for field in required_table_fields:
+                if not any(field in str(cell_text) for cell_text in item.get('table_fields', [])):
                     errors.append(f'{stage_name}: metadata table missing field: {field}')
     return errors
 

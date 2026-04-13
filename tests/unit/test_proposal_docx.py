@@ -111,16 +111,14 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
 
     document = Document(docx_path)
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+    flattened_tables = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "Capture Response Draft" in text
-    assert "Capture / Sources Sought Package" in text
-    assert "Capture Overview" in text
-    assert "Capture Positioning Intent" in text
-    assert "Capture Response Package" in text
-    assert "Capability Statement Email" in text
-    assert "Teaming Outreach" in text
-    assert "Capture-stage response / positioning draft" in flattened
+    assert "CAPTURE RESPONSE DRAFT" in text
+    assert "AI Sources Sought" in text
+    assert len(document.tables) >= 6
+    assert "Enterprise tracking system support" in flattened_tables
+    assert "Submitted to" in text
+    assert "Response email" in text
 
 
 def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Path):

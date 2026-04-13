@@ -200,11 +200,20 @@ def get_section_manifest(package_type: str) -> List[Dict[str, object]]:
     ]
 
 
+def _doc_value_to_text(value) -> str:
+    if isinstance(value, dict):
+        for key in ('content', 'body', 'text'):
+            if value.get(key):
+                return str(value.get(key))
+        return ''
+    return str(value or '')
+
+
 def resolve_section_body(docs: Dict[str, str], section: Dict[str, object]) -> str:
     for key in section.get('doc_keys', []):
         value = docs.get(str(key), '')
         if value:
-            return value
+            return _doc_value_to_text(value)
     return ''
 
 

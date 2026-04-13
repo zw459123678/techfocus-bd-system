@@ -60,5 +60,13 @@ def clean_generated_text(text: str, opportunity: Dict = None) -> str:
     return cleaned.strip()
 
 
+def clean_generated_doc_value(value, opportunity: Dict = None):
+    if isinstance(value, dict):
+        return {key: clean_generated_doc_value(item, opportunity) for key, item in value.items()}
+    if isinstance(value, list):
+        return [clean_generated_doc_value(item, opportunity) for item in value]
+    return clean_generated_text(str(value or ''), opportunity)
+
+
 def clean_generated_docs(docs: Dict[str, str], opportunity: Dict = None) -> Dict[str, str]:
-    return {k: clean_generated_text(v, opportunity) for k, v in docs.items()}
+    return {k: clean_generated_doc_value(v, opportunity) for k, v in docs.items()}

@@ -41,3 +41,17 @@ def test_clean_generated_docs_applies_cleanup_to_each_document():
     assert cleaned["submission_email"].startswith("Hello NAVWAR,")
     assert cleaned["submission_email"].endswith("N/A")
     assert cleaned["interest_notice"] == "Hello Partner Team,"
+
+
+def test_clean_generated_docs_handles_structured_documents():
+    cleaned = clean_generated_docs(
+        {
+            "submission_email": {"subject": "Dear Contracting Team,", "body": "Dear Contracting Team,\nNone"},
+            "sources_sought_draft": {"title": "Hi [Partner Name],", "content": "[Government Point of Contact]"},
+        },
+        {"agency": "Navy", "office": "NAVWAR"},
+    )
+
+    assert cleaned["submission_email"]["body"].startswith("Hello NAVWAR,")
+    assert cleaned["submission_email"]["body"].endswith("N/A")
+    assert cleaned["sources_sought_draft"]["content"] == "Contracting Team"

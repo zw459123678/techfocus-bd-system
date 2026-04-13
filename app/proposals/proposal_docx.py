@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 from app.proposals.docx_layout import (
@@ -12,12 +13,15 @@ from app.proposals.docx_layout import (
     profile_for,
     set_page_layout,
 )
+from app.proposals.external_template_renderer import render_payload_using_template
 from app.proposals.package_sections import get_section_manifest, placeholder_for_package, resolve_section_body
+from app.proposals.template_payload_builder import build_template_payload_from_docs
 
 from docx import Document
 
 
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
+DEFAULT_TEMPLATE_DOCX = Path(__file__).resolve().parents[2] / 'knowledge_base' / 'templates' / 'docx' / 'capability_statement_template.docx'
 
 def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
     return [
@@ -37,6 +41,11 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     opp_id = opportunity.get('notice_id') or opportunity.get('opp_id') or folder_name.split('_')[0]
     filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
+
+    if package_type in {'capture_response', 'capability_statement'}:
+        payload = build_template_payload_from_docs(opportunity, docs, package_type)
+        return render_payload_using_template(payload, docx_path, str(DEFAULT_TEMPLATE_DOCX))
+
     profile = profile_for(package_type)
 
     document = Document()
