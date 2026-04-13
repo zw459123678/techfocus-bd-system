@@ -1,14 +1,15 @@
 import json
 import os
 
-from app.common.type_models.opportunity import ensure_canonical_opportunity_result
+from app.common.type_models.opportunity import CanonicalOpportunityResult, ensure_canonical_opportunity_result
 from app.common.type_models.pipeline import WorkflowStateResult
 from app.common.type_models.serialization import to_serializable
 from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
 from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 
 
-def persist_final_opportunity_state(cur, notice_id, opportunity, classification, submission_package, recommendation, content_hash, run_id, existing_workflow_status):
+def persist_final_opportunity_state(cur, notice_id, opportunity: CanonicalOpportunityResult, classification, submission_package, recommendation, content_hash, run_id, existing_workflow_status):
+    opportunity = ensure_canonical_opportunity_result(opportunity)
     derived_state = derive_workflow_state(classification, submission_package, recommendation)
     workflow_status = persist_workflow_state(
         cur,
@@ -29,7 +30,6 @@ def persist_final_opportunity_state(cur, notice_id, opportunity, classification,
             workflow_status=workflow_status,
         ),
     )
-    opportunity = ensure_canonical_opportunity_result(opportunity)
     opportunity_payload = to_serializable(opportunity) or {}
     cur.execute(
         '''

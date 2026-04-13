@@ -10,10 +10,8 @@ from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.common.type_models.proposals import (
     ProposalOpportunityResult,
     ProposalScorePayloadResult,
-    ensure_proposal_opportunity_result,
-    ensure_proposal_score_payload_result,
 )
-from app.common.type_models.rules import ClassificationResult, ensure_classification_result
+from app.common.type_models.rules import ClassificationResult
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
@@ -112,26 +110,20 @@ def _doc_text(value) -> str:
     return str(value).strip()
 
 
-def _proposal_opportunity_payload(opportunity) -> Dict:
-    return ensure_proposal_opportunity_result(opportunity).payload
-
-
-def _proposal_score_payload(ai_score) -> Dict:
-    return ensure_proposal_score_payload_result(ai_score).payload
-
-
-def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
-    opportunity_result = ensure_proposal_opportunity_result(opportunity)
-    ai_score_result = ensure_proposal_score_payload_result(ai_score)
-    opportunity_payload = opportunity_result.payload
-    ai_score_payload = ai_score_result.payload
+def _build_proposal_assets(
+    opportunity: ProposalOpportunityResult,
+    ai_score: ProposalScorePayloadResult,
+) -> Dict:
+    opportunity_payload = opportunity.payload
+    ai_score_payload = ai_score.payload
     requirements = dict(ai_score_payload.get('requirements', {}) or {})
+    classification_payload = ai_score_payload.get('classification', {}) or {}
     return build_proposal_assets(
         ProposalOpportunityResult({
             **opportunity_payload,
-            'notice_type': (ai_score_payload.get('classification') or {}).get('notice_type', opportunity_payload.get('notice_type', '')),
+            'notice_type': classification_payload.get('notice_type', opportunity_payload.get('notice_type', '')),
         }),
-        ensure_classification_result(ai_score_payload.get('classification', {}) or {}),
+        ClassificationResult.from_dict(classification_payload),
         requirements,
         ai_score_payload,
     )
@@ -223,7 +215,7 @@ def _generate_bid_docs(proposal_assets: Dict, package_type: str) -> Dict[str, st
     return docs
 
 
-def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
+def build_session_writeback_seed(opportunity: ProposalOpportunityResult, ai_score: ProposalScorePayloadResult) -> Dict:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
@@ -242,15 +234,14 @@ def build_session_writeback_seed(opportunity: Dict, ai_score: Dict) -> Dict:
     }
 
 
-def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
+def generate_go_docs(opportunity: ProposalOpportunityResult, ai_score: ProposalScorePayloadResult) -> Dict[str, str]:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
-    opportunity_payload = _proposal_opportunity_payload(opportunity)
-    notice_id = canonical_notice_id(opportunity_payload)
+    notice_id = canonical_notice_id(opportunity.payload)
     session_writeback_enabled = DOC_GEN_MODE == 'session_writeback'
 
-    docs = _generate_common_docs(proposal_assets, ai_score)
+    docs = _generate_common_docs(proposal_assets, ai_score.payload)
 
     if package_type in {'full_proposal', 'fast_bid', 'capture_response'}:
         docs.update(_generate_bid_docs(proposal_assets, package_type))

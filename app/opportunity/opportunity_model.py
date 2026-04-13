@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Tuple
 
 from app.common.type_models.opportunity import (
     CanonicalOpportunityResult,
-    ensure_canonical_opportunity_result,
     OpportunityClassificationStateResult,
     OpportunityContactsResult,
     OpportunityRequirementsResult,
@@ -12,8 +11,8 @@ from app.common.type_models.opportunity import (
     OpportunitySnapshotResult,
     OpportunityWorkflowInfoResult,
 )
-from app.common.type_models.pipeline import WorkflowStateResult, ensure_workflow_state_result
-from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult, ensure_classification_result, ensure_rule_evaluation_result
+from app.common.type_models.pipeline import WorkflowStateResult
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult, ensure_rule_evaluation_result
 from app.common.type_models.serialization import to_serializable
 from app.common.value_normalizer import normalize_scalar
 
@@ -223,8 +222,8 @@ def build_opportunity_model(
     )
 
 
-def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[str, Any]) -> CanonicalOpportunityResult:
-    canonical = _normalize_canonical_opportunity(opportunity)
+def update_model_requirements(opportunity: CanonicalOpportunityResult, requirements: Dict[str, Any]) -> CanonicalOpportunityResult:
+    canonical = opportunity
     prior_requirements = canonical.parsed_requirements
     return replace(
         canonical,
@@ -240,13 +239,13 @@ def update_model_requirements(opportunity: Dict[str, Any], requirements: Dict[st
     )
 
 
-def update_model_attachments(opportunity: Dict[str, Any], attachments: List[Dict[str, Any]]) -> CanonicalOpportunityResult:
-    canonical = _normalize_canonical_opportunity(opportunity)
+def update_model_attachments(opportunity: CanonicalOpportunityResult, attachments: List[Dict[str, Any]]) -> CanonicalOpportunityResult:
+    canonical = opportunity
     return replace(canonical, attachments=attachments or [])
 
 
-def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> CanonicalOpportunityResult:
-    canonical = _normalize_canonical_opportunity(opportunity)
+def update_model_scoring(opportunity: CanonicalOpportunityResult, score: Dict[str, Any]) -> CanonicalOpportunityResult:
+    canonical = opportunity
     return replace(
         canonical,
         scoring=OpportunityScoringSummaryResult(
@@ -264,9 +263,8 @@ def update_model_scoring(opportunity: Dict[str, Any], score: Dict[str, Any]) -> 
     )
 
 
-def update_model_classification(opportunity: Dict[str, Any], classification: ClassificationResult) -> CanonicalOpportunityResult:
-    canonical = _normalize_canonical_opportunity(opportunity)
-    classification = ensure_classification_result(classification)
+def update_model_classification(opportunity: CanonicalOpportunityResult, classification: ClassificationResult) -> CanonicalOpportunityResult:
+    canonical = opportunity
     return replace(
         canonical,
         classification=OpportunityClassificationStateResult(
@@ -278,9 +276,8 @@ def update_model_classification(opportunity: Dict[str, Any], classification: Cla
     )
 
 
-def update_model_workflow(opportunity: Dict[str, Any], workflow_state: WorkflowStateResult) -> CanonicalOpportunityResult:
-    canonical = _normalize_canonical_opportunity(opportunity)
-    workflow_state = ensure_workflow_state_result(workflow_state)
+def update_model_workflow(opportunity: CanonicalOpportunityResult, workflow_state: WorkflowStateResult) -> CanonicalOpportunityResult:
+    canonical = opportunity
     return replace(
         canonical,
         workflow=OpportunityWorkflowInfoResult(
@@ -293,8 +290,7 @@ def update_model_workflow(opportunity: Dict[str, Any], workflow_state: WorkflowS
     )
 
 
-def build_snapshot_from_model(opportunity: Dict[str, Any]) -> OpportunitySnapshotResult:
-    opportunity = ensure_canonical_opportunity_result(opportunity)
+def build_snapshot_from_model(opportunity: CanonicalOpportunityResult) -> OpportunitySnapshotResult:
     return OpportunitySnapshotResult({
         'notice_id': normalize_scalar(opportunity.solicitation_number or opportunity.source_record_id),
         'source': opportunity.source or 'sam.gov',

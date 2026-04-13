@@ -1,4 +1,6 @@
 from app.proposals import proposal_assets
+from app.common.type_models.proposals import ProposalOpportunityResult
+from app.common.type_models.rules import ClassificationResult
 
 
 def test_build_proposal_assets_selects_company_facts_by_requirement_keywords(monkeypatch):
@@ -26,8 +28,14 @@ def test_build_proposal_assets_selects_company_facts_by_requirement_keywords(mon
     monkeypatch.setattr(proposal_assets, 'build_prompt_context', lambda prompt_route, package_type: {'prompt_route': prompt_route})
 
     assets = proposal_assets.build_proposal_assets(
-        {'title': 'Cybersecurity support', 'notice_type': 'sources_sought'},
-        {'go_type': 'GO_CAPTURE', 'tier': 'T1', 'effort_level': 'light', 'workflow_status': '', 'classification_basis': {}},
+        ProposalOpportunityResult({'title': 'Cybersecurity support', 'notice_type': 'sources_sought'}),
+        ClassificationResult(
+            go_type='GO_CAPTURE',
+            tier='T1',
+            effort_level='light',
+            workflow_status='',
+            classification_basis={},
+        ),
         {'capability_keywords': ['cybersecurity']},
         {},
     )
