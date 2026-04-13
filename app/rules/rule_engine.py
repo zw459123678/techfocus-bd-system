@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.common.paths import KNOWLEDGE_BASE_DIR
-from app.common.types import ClassificationResult, RuleEvaluationResult
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult
 from app.rules.rule_evaluation_helpers import (
     CAPTURE_LIKE_NOTICE_TYPES,
     apply_strategic_rules,

@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-from app.common.types import ClassificationResult
+from app.common.type_models.rules import ClassificationResult
 
 
 def determine_review_policy(classification: ClassificationResult, package_type: str = '') -> Dict:

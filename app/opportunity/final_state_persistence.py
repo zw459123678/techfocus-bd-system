@@ -1,7 +1,8 @@
 import json
 import os
 
-from app.common.types import WorkflowStateResult, to_serializable
+from app.common.type_models.pipeline import WorkflowStateResult
+from app.common.type_models.serialization import to_serializable
 from app.opportunity.opportunity_model import update_model_workflow, write_canonical_opportunity_json
 from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 

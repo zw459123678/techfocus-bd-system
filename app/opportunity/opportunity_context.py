@@ -38,7 +38,8 @@ def _extract_detail_set_aside(detail_record):
     return None
 
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
-from app.common.types import ProcessingContextResult, RuleEvaluationResult
+from app.common.type_models.pipeline import ProcessingContextResult
+from app.common.type_models.rules import RuleEvaluationResult
 
 
 def build_processing_context(

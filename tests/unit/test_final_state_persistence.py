@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.common.types import WorkflowStateResult
+from app.common.type_models.pipeline import WorkflowStateResult
 from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
 
 

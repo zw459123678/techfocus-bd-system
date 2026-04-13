@@ -2,7 +2,8 @@ import json
 from pathlib import Path
 from typing import Dict, Tuple
 
-from app.common.types import ClassificationResult, SubmissionPackageResult
+from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
 from app.proposals.doc_generation import build_session_writeback_seed
 from app.proposals.notice_id import canonical_notice_id
 from app.pipeline.pipeline_helpers import generate_docs_and_package

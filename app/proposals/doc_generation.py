@@ -5,9 +5,11 @@ from typing import Dict, List, Tuple
 
 from dotenv import load_dotenv
 
-from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
 from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_STRICT
 from app.common.paths import KNOWLEDGE_BASE_DIR
+from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
+from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary

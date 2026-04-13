@@ -1,6 +1,6 @@
 from typing import Dict, Tuple
 
-from app.common.types import RuleEvaluationResult
+from app.common.type_models.rules import RuleEvaluationResult
 
 
 def determine_go_type(policy: Dict, rule_eval: RuleEvaluationResult, recommendation: str, total_score: int, timing_actionability: int) -> str:

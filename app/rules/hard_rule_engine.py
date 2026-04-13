@@ -1,7 +1,7 @@
 import re
 from typing import Any, Dict, List, Optional
 
-from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.rules import HardRuleEvaluationResult, RuleEvaluationResult
 
 CAPTURE_NOTICE_TYPES = {
     'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'

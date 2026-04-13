@@ -1,4 +1,5 @@
-from app.common.types import ProcessingContextResult, RuleEvaluationResult
+from app.common.type_models.pipeline import ProcessingContextResult
+from app.common.type_models.rules import RuleEvaluationResult
 from app.pipeline.opportunity_processor import ProcessingRuntime, process_single_opportunity
 
 

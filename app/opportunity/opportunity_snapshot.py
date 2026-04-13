@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.common.types import to_serializable
+from app.common.type_models.serialization import to_serializable
 from app.opportunity.opportunity_model import build_opportunity_model, build_snapshot_from_model
 
 

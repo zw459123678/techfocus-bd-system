@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 from docx import Document
 
 import app.pipeline.pipeline_helpers as pipeline_helpers
-from app.common.types import SubmissionPackageResult
+from app.common.type_models.proposals import SubmissionPackageResult
 from app.pipeline.pipeline_helpers import generate_docs_and_package
 
 

@@ -1,10 +1,6 @@
-from app.common.types import (
-    ClassificationResult,
-    ProcessingContextResult,
-    RuleEvaluationResult,
-    ScoredOpportunity,
-    SubmissionPackageResult,
-)
+from app.common.type_models.pipeline import ProcessingContextResult
+from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult, ScoredOpportunity
 from app.proposals.artifact_orchestrator import create_artifacts_bundle
 
 

@@ -1,7 +1,7 @@
 from app.workflow.go_email_handler import handle_go_email
 from app.opportunity.opportunity_result import update_run_stats_for_recommendation
 from app.proposals.artifact_persistence import persist_artifact_files, persist_generated_docs
-from app.common.types import ArtifactBundleResult
+from app.common.type_models.proposals import ArtifactBundleResult
 
 
 def _is_fail_open_artifact_error(exc) -> bool:

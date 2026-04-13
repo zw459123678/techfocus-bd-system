@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.common.types import RuleEvaluationResult
+from app.common.type_models.rules import RuleEvaluationResult
 from app.rules.rule_engine import load_rules
 from app.knowledge.past_performance_router import select_relevant_experience
 

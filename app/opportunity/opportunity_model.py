@@ -1,19 +1,18 @@
 import json
 from typing import Any, Dict, List, Tuple
 
-from app.common.types import (
+from app.common.type_models.opportunity import (
     CanonicalOpportunityResult,
-    ClassificationResult,
     OpportunityClassificationStateResult,
     OpportunityContactsResult,
     OpportunityRequirementsResult,
     OpportunityScoringSummaryResult,
     OpportunitySnapshotResult,
     OpportunityWorkflowInfoResult,
-    RuleEvaluationResult,
-    WorkflowStateResult,
-    to_serializable,
 )
+from app.common.type_models.pipeline import WorkflowStateResult
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult
+from app.common.type_models.serialization import to_serializable
 from app.common.value_normalizer import normalize_scalar
 
 

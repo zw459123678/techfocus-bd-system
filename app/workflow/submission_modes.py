@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.common.types import ClassificationResult
+from app.common.type_models.rules import ClassificationResult
 
 
 VALID_SUBMISSION_MODES = {

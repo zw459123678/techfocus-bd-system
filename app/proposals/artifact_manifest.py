@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 from typing import Dict, List
 
-from app.common.types import to_serializable
+from app.common.type_models.serialization import to_serializable
 
 
 def build_artifact_manifest(

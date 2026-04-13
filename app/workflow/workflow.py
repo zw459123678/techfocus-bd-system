@@ -5,13 +5,14 @@ from typing import Dict, List, Tuple
 
 from openpyxl import Workbook
 
-from app.common.types import ClassificationResult, to_serializable
+from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.artifact_manifest import build_artifact_manifest, write_manifest
 from app.workflow.compliance_mapper import build_compliance_matrix
 from app.workflow.review_policy import determine_review_policy, find_missing_review_sections
 from app.proposals.package_sections import get_section_manifest, resolve_section_body
 from app.proposals.proposal_strategy_router import route_proposal_strategy
-from app.common.types import SubmissionPackageResult
 
 
 SUBMISSION_ROOT = os.path.join('outputs', 'submissions')

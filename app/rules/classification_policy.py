@@ -1,11 +1,7 @@
 from typing import Dict
 
-from app.common.types import (
-    ClassificationResult,
-    HardRuleEvaluationResult,
-    RuleEvaluationResult,
-    to_serializable,
-)
+from app.common.type_models.rules import ClassificationResult, HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.serialization import to_serializable
 from app.rules.rule_engine import load_rules
 
 

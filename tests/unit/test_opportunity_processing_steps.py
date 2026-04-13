@@ -1,4 +1,4 @@
-from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.rules import HardRuleEvaluationResult, RuleEvaluationResult
 from app.pipeline.opportunity_processing_steps import build_score_context, load_existing_state
 
 

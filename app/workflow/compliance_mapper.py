@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-from app.common.types import ClassificationResult
+from app.common.type_models.rules import ClassificationResult
 
 
 def build_compliance_matrix(requirements: Dict, docs: Dict[str, str], classification: ClassificationResult) -> List[Dict]:

@@ -1,5 +1,5 @@
+from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
 from app.proposals import doc_generation
-from app.common.types import ProposalOpportunityResult, ProposalScorePayloadResult
 
 
 def test_generate_go_docs_applies_session_writeback_overrides_without_skipping_generation(monkeypatch):

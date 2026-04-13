@@ -18,7 +18,7 @@ from app.common.config import (
     OPENAI_BASE_URL,
     OPENAI_MODEL,
 )
-from app.common.types import to_serializable
+from app.common.type_models.serialization import to_serializable
 
 warnings.filterwarnings(
     "ignore",

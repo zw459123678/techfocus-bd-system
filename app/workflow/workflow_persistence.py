@@ -1,10 +1,8 @@
 from typing import Dict, Optional
 
-from app.common.types import (
-    ClassificationResult,
-    SubmissionPackageResult,
-    WorkflowStateResult,
-)
+from app.common.type_models.pipeline import WorkflowStateResult
+from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
 from app.workflow.state_machine import can_transition
 from app.workflow.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
 

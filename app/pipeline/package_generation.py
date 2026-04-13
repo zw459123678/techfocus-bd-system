@@ -4,12 +4,9 @@ import os
 import shutil
 from typing import Callable, Dict, List
 
-from app.common.types import (
-    ClassificationResult,
-    ProposalOpportunityResult,
-    SubmissionPackageResult,
-    to_serializable,
-)
+from app.common.type_models.proposals import ProposalOpportunityResult, SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.doc_generation import generate_go_docs as default_generate_go_docs, write_generated_docs as default_write_generated_docs
 from app.proposals.proposal_cleanup import clean_generated_docs
 from app.proposals.proposal_docx import build_proposal_docx

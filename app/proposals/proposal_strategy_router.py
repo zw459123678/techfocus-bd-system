@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-from app.common.types import ClassificationResult
+from app.common.type_models.rules import ClassificationResult
 
 
 FULL_PROPOSAL_ARTIFACTS = [

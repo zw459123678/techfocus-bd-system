@@ -1,4 +1,4 @@
-from app.common.types import RuleEvaluationResult
+from app.common.type_models.rules import RuleEvaluationResult
 from app.rules.rule_classification import determine_go_type, determine_tier_and_effort, workflow_status_for_go_type
 from app.rules.rule_engine import load_rules
 

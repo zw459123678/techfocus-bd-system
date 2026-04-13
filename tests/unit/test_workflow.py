@@ -1,5 +1,7 @@
+from app.common.type_models.proposals import SubmissionPackageResult
+from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.proposal_strategy_router import route_proposal_strategy
-from app.common.types import ClassificationResult, SubmissionPackageResult, to_serializable
 from app.workflow.workflow import assemble_submission_package, build_submission_email, run_validation_checks
 
 

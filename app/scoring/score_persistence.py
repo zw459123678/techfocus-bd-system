@@ -1,7 +1,8 @@
 import json
 from typing import Dict
 
-from app.common.types import ClassificationResult, RuleEvaluationResult, to_serializable
+from app.common.type_models.rules import ClassificationResult, RuleEvaluationResult
+from app.common.type_models.serialization import to_serializable
 
 
 def persist_score(cur, notice_id: str, rule_eval: RuleEvaluationResult, classification: ClassificationResult, recommendation: str, score: Dict, combined_reason: str, suggested_next_step: str, win_probability_value):

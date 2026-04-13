@@ -12,7 +12,8 @@ warnings.filterwarnings(
     category=FutureWarning,
 )
 
-from app.common.types import AIScoreResult, HardRuleEvaluationResult, RuleEvaluationResult, to_serializable
+from app.common.type_models.rules import AIScoreResult, HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.serialization import to_serializable
 from app.integrations.ai_client import generate_json
 
 

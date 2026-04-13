@@ -1,7 +1,7 @@
 import json
 from typing import Dict
 
-from app.common.types import ClassificationResult
+from app.common.type_models.rules import ClassificationResult
 
 
 def persist_opportunity(cur, snapshot: Dict, initial_classification: ClassificationResult, run_id: str):

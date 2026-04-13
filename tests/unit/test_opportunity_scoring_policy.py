@@ -1,4 +1,4 @@
-from app.common.types import RuleEvaluationResult
+from app.common.type_models.rules import RuleEvaluationResult
 from app.opportunity.opportunity_scoring import score_opportunity_dimensions
 
 

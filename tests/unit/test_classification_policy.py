@@ -1,4 +1,4 @@
-from app.common.types import HardRuleEvaluationResult, RuleEvaluationResult
+from app.common.type_models.rules import HardRuleEvaluationResult, RuleEvaluationResult
 from app.rules.classification_policy import classify_with_policy
 
 

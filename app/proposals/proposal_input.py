@@ -1,6 +1,8 @@
 from typing import Any, Dict
 
-from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
+from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
+from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 

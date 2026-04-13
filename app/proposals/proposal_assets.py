@@ -1,6 +1,7 @@
 from typing import Dict
 
-from app.common.types import ClassificationResult, ProposalOpportunityResult
+from app.common.type_models.proposals import ProposalOpportunityResult
+from app.common.type_models.rules import ClassificationResult
 from app.knowledge.knowledge_router import assemble_capability_assets, select_relevant_company_facts
 from app.knowledge.past_performance_router import render_experience_summary, select_relevant_experience
 from app.proposals.prompt_router import build_prompt_context

@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.common.types import ExistingOpportunityStateResult, ScoreContextResult
+from app.common.type_models.pipeline import ExistingOpportunityStateResult, ScoreContextResult
 from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
 from app.workflow.email_policy import decide_go_email_action
 from app.integrations.emailing import send_go_package

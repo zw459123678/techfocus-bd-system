@@ -1,4 +1,4 @@
-from app.common.types import ScoreContextResult
+from app.common.type_models.pipeline import ScoreContextResult
 from app.scoring import ai_scoring
 
 

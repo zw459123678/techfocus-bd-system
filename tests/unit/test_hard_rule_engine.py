@@ -1,4 +1,4 @@
-from app.common.types import RuleEvaluationResult
+from app.common.type_models.rules import RuleEvaluationResult
 from app.rules.hard_rule_engine import evaluate_hard_rules
 
 
