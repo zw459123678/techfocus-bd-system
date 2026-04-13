@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from app.common.types import ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
+from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.proposal_cleanup import enrich_opportunity_header_fields
 
@@ -52,7 +52,7 @@ def build_proposal_score_payload(
     suggested_next_step: str = "",
     classification: Dict[str, Any] = None,
     requirements: Dict[str, Any] = None,
-) -> Dict[str, Any]:
+) -> ProposalScorePayloadResult:
     score = score or {}
     return ProposalScorePayloadResult({
         "recommendation": recommendation,
@@ -61,6 +61,10 @@ def build_proposal_score_payload(
         "risks": score.get("risks", []) or [],
         "missing_capabilities": score.get("missing_capabilities", []) or [],
         "suggested_next_step": suggested_next_step,
-        "classification": to_serializable(classification) or {},
+        "classification": (
+            to_serializable(classification)
+            if isinstance(classification, ClassificationResult)
+            else dict(classification or {})
+        ),
         "requirements": requirements or {},
     })

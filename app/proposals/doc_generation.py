@@ -6,7 +6,7 @@ from typing import Dict, List, Tuple
 from dotenv import load_dotenv
 
 from app.common.types import ClassificationResult, ProposalOpportunityResult, ProposalScorePayloadResult, to_serializable
-from app.common.config import DOC_GEN_MODE
+from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_STRICT
 from app.common.paths import KNOWLEDGE_BASE_DIR
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
@@ -23,6 +23,7 @@ from app.proposals.generators.staffing_plan_generator import generate_staffing_p
 from app.proposals.generators.submission_email_generator import generate_submission_email
 from app.proposals.generators.technical_approach_generator import generate_technical_approach
 from app.proposals.proposal_assets import build_proposal_assets
+from app.proposals.template_inputs import TemplateDocInputs
 from app.proposals.session_writeback import resolve_docs_source, write_session_writeback_template
 
 STAFF_INDEX_PATH = KNOWLEDGE_BASE_DIR / 'staff_capability_index.json'
@@ -105,15 +106,27 @@ def _doc_text(value) -> str:
     return str(value).strip()
 
 
+def _proposal_opportunity_payload(opportunity) -> Dict:
+    if isinstance(opportunity, ProposalOpportunityResult):
+        return opportunity.payload
+    return to_serializable(opportunity) or {}
+
+
+def _proposal_score_payload(ai_score) -> Dict:
+    if isinstance(ai_score, ProposalScorePayloadResult):
+        return ai_score.payload
+    return to_serializable(ai_score) or {}
+
+
 def _build_proposal_assets(opportunity: Dict, ai_score: Dict) -> Dict:
-    opportunity_payload = to_serializable(opportunity) or {}
-    ai_score_payload = to_serializable(ai_score) or {}
-    requirements = ai_score_payload.get('requirements', {}) or {}
+    opportunity_payload = _proposal_opportunity_payload(opportunity)
+    ai_score_payload = _proposal_score_payload(ai_score)
+    requirements = dict(ai_score_payload.get('requirements', {}) or {})
     return build_proposal_assets(
-        {
+        ProposalOpportunityResult({
             **opportunity_payload,
             'notice_type': (ai_score_payload.get('classification') or {}).get('notice_type', opportunity_payload.get('notice_type', '')),
-        },
+        }),
         ClassificationResult.from_dict(ai_score_payload.get('classification', {}) or {}),
         requirements,
         ai_score_payload,
@@ -229,14 +242,9 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
     proposal_assets = _build_proposal_assets(opportunity, ai_score)
     strategy = proposal_assets.get('strategy', {})
     package_type = strategy.get('package_type')
-    opportunity_payload = to_serializable(opportunity) or {}
+    opportunity_payload = _proposal_opportunity_payload(opportunity)
     notice_id = canonical_notice_id(opportunity_payload)
-
-    if DOC_GEN_MODE == 'session_writeback':
-        docs = resolve_docs_source(notice_id, package_type, {})
-        if package_type == 'capture_response' and 'capture_response_package' not in docs:
-            docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
-        return docs
+    session_writeback_enabled = DOC_GEN_MODE == 'session_writeback'
 
     docs = _generate_common_docs(proposal_assets, ai_score)
 
@@ -245,7 +253,15 @@ def generate_go_docs(opportunity: Dict, ai_score: Dict) -> Dict[str, str]:
         if package_type == 'capture_response':
             docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
 
-    docs = resolve_docs_source(notice_id, package_type, docs)
+    docs = resolve_docs_source(
+        notice_id,
+        package_type,
+        docs,
+        enabled=session_writeback_enabled,
+        strict=session_writeback_enabled and SESSION_WRITEBACK_STRICT,
+    )
+    if package_type == 'capture_response' and 'capture_response_package' not in docs:
+        docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
     return docs
 
 

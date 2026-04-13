@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from typing import Dict, Optional
 
-from app.common.config import DOC_GEN_MODE, SESSION_WRITEBACK_DIR, SESSION_WRITEBACK_STRICT
+from app.common.config import SESSION_WRITEBACK_DIR
 
 
 ALLOWED_DOC_KEYS = {
@@ -36,8 +36,6 @@ def _candidate_paths(notice_id: str, package_type: str) -> list:
 
 
 def load_session_writeback_docs(notice_id: str, package_type: str) -> Optional[Dict[str, str]]:
-    if DOC_GEN_MODE != 'session_writeback':
-        return None
     for path in _candidate_paths(notice_id, package_type):
         if not path.exists():
             continue
@@ -51,13 +49,22 @@ def load_session_writeback_docs(notice_id: str, package_type: str) -> Optional[D
     return None
 
 
-def resolve_docs_source(notice_id: str, package_type: str, generated_docs: Dict[str, str]) -> Dict[str, str]:
+def resolve_docs_source(
+    notice_id: str,
+    package_type: str,
+    generated_docs: Dict[str, str],
+    *,
+    enabled: bool = False,
+    strict: bool = False,
+) -> Dict[str, str]:
+    if not enabled:
+        return generated_docs
     session_docs = load_session_writeback_docs(notice_id, package_type)
     if session_docs:
         merged = dict(generated_docs)
         merged.update(session_docs)
         return merged
-    if DOC_GEN_MODE == 'session_writeback' and SESSION_WRITEBACK_STRICT:
+    if strict:
         raise FileNotFoundError(
             f'Session writeback docs not found for notice_id={notice_id}, package_type={package_type} in {SESSION_WRITEBACK_DIR}'
         )

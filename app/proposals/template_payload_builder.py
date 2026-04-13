@@ -4,6 +4,7 @@ from typing import Any, Dict, List
 from app.integrations.ai_client import generate_field_json
 
 from app.proposals.docx_payload_builder import build_docx_payload_seed_from_opportunity
+from app.proposals.template_inputs import TemplateDocInputs, build_template_doc_inputs
 
 
 PACKAGE_TEMPLATE_META = {
@@ -105,7 +106,7 @@ def _table_rows(payload: Any, key: str) -> List[List[str]]:
     return result
 
 
-def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_payload: Dict) -> Dict[str, Any]:
+def _fallback_structured_section_content(opportunity: Dict, docs: TemplateDocInputs, seed_payload: Dict) -> Dict[str, Any]:
     seed_sections = _section_map(seed_payload)
     executive_summary = seed_sections.get('executive_summary', {})
     technical_capability = seed_sections.get('technical_capability_matrix', {})
@@ -116,28 +117,28 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
     return {
         'executive_summary': {
             'paragraphs': [
-                _first_sentence(docs.get('capability_summary', ''), _block_text(executive_summary, 0, '')),
+                _first_sentence(docs.capability_summary, _block_text(executive_summary, 0, '')),
                 _block_text(executive_summary, 1, ''),
                 _block_text(executive_summary, 2, ''),
             ],
             'core_advantages_label': _block_text(executive_summary, 3, 'Core Advantages'),
             'bullets': [
-                _first_sentence(docs.get('capability_statement_email', ''), 'Capability statement prepared for this opportunity.'),
-                _first_sentence(docs.get('relevant_experience', ''), 'Relevant experience identified from current company knowledge.'),
-                _first_sentence(docs.get('submission_email', ''), 'Submission communication drafted for follow-up.'),
-                _first_sentence(docs.get('technical_response', ''), 'Technical capability summary prepared for the opportunity.'),
-                _first_sentence(docs.get('technical_approach', ''), 'Delivery approach aligned to the stated requirement.'),
-                _first_sentence(docs.get('capture_response_package', ''), 'Capture package prepared from the available snapshot.'),
+                _first_sentence(docs.capability_statement_email, 'Capability statement prepared for this opportunity.'),
+                _first_sentence(docs.relevant_experience, 'Relevant experience identified from current company knowledge.'),
+                _first_sentence(docs.submission_email, 'Submission communication drafted for follow-up.'),
+                _first_sentence(docs.technical_response, 'Technical capability summary prepared for the opportunity.'),
+                _first_sentence(docs.technical_approach, 'Delivery approach aligned to the stated requirement.'),
+                _first_sentence(docs.capture_response_package, 'Capture package prepared from the available snapshot.'),
             ],
         },
         'technical_capability_matrix': {
-            'intro': _first_sentence(docs.get('technical_response', ''), technical_capability.get('intro', '')),
+            'intro': _first_sentence(docs.technical_response, technical_capability.get('intro', '')),
             'rows': technical_capability.get('table', {}).get('rows', []),
             'section_pairs': [
-                {'heading': '1.1 Enterprise Application Delivery', 'body': _first_sentence(docs.get('technical_approach', ''), 'Application modernization and delivery support.')},
-                {'heading': '1.2 Security, Compliance, and Data Handling', 'body': _first_sentence(docs.get('compliance_bullets', ''), 'Compliance and security support aligned to the opportunity.')},
+                {'heading': '1.1 Enterprise Application Delivery', 'body': _first_sentence(docs.technical_approach, 'Application modernization and delivery support.')},
+                {'heading': '1.2 Security, Compliance, and Data Handling', 'body': _first_sentence(docs.compliance_bullets, 'Compliance and security support aligned to the opportunity.')},
                 {'heading': '1.3 Delivery Governance and Program Controls', 'body': 'Structured project management and delivery controls support dependable execution.'},
-                {'heading': '1.4 Analytics, AI, and Automation', 'body': _first_sentence(docs.get('technical_response', ''), 'Analytics and AI support align to mission system improvement goals.')},
+                {'heading': '1.4 Analytics, AI, and Automation', 'body': _first_sentence(docs.technical_response, 'Analytics and AI support align to mission system improvement goals.')},
             ],
         },
         'key_personnel': {
@@ -151,11 +152,11 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
             ],
         },
         'past_performance': {
-            'intro': _first_sentence(docs.get('relevant_experience', ''), past_performance.get('intro', '')),
+            'intro': _first_sentence(docs.relevant_experience, past_performance.get('intro', '')),
             'rows': past_performance.get('table', {}).get('rows', []),
             'highlight_pairs': [
-                {'title': _block_text(past_performance, 1, 'Performance Highlight 1'), 'detail': _first_sentence(docs.get('past_performance', ''), 'Validated past performance should be inserted before external use.')},
-                {'title': _block_text(past_performance, 3, 'Performance Highlight 2'), 'detail': _first_sentence(docs.get('relevant_experience', ''), 'Relevant experience should be tailored to the final scope.')},
+                {'title': _block_text(past_performance, 1, 'Performance Highlight 1'), 'detail': _first_sentence(docs.past_performance, 'Validated past performance should be inserted before external use.')},
+                {'title': _block_text(past_performance, 3, 'Performance Highlight 2'), 'detail': _first_sentence(docs.relevant_experience, 'Relevant experience should be tailored to the final scope.')},
                 {'title': _block_text(past_performance, 5, 'Performance Highlight 3'), 'detail': 'Additional validated references can be inserted as the opportunity matures.'},
             ],
         },
@@ -180,11 +181,11 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
             'items': [
                 {
                     'title': 'Capture-Ready Positioning',
-                    'detail': _truncate(_first_sentence(docs.get('capability_statement_email', ''), 'Positioning aligns with the opportunity set-aside and timing.')),
+                    'detail': _truncate(_first_sentence(docs.capability_statement_email, 'Positioning aligns with the opportunity set-aside and timing.')),
                 },
                 {
                     'title': 'Enterprise Software + AI Blend',
-                    'detail': _truncate(_first_sentence(docs.get('teaming_outreach', ''), 'Team combines enterprise delivery, analytics, and AI support.')),
+                    'detail': _truncate(_first_sentence(docs.teaming_outreach, 'Team combines enterprise delivery, analytics, and AI support.')),
                 },
                 {'title': 'Vehicle and Certification Fit', 'detail': 'Contract vehicles and certifications support federal procurement readiness.'},
                 {'title': 'Cybersecurity Depth', 'detail': 'Security and compliance strengths support ATO and RMF-heavy environments.'},
@@ -192,10 +193,10 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
             ],
         },
         'market_capacity_confirmation': {
-            'opening': _first_sentence(docs.get('capture_response_package', ''), 'Capture response package prepared from the available opportunity snapshot.'),
+            'opening': _first_sentence(docs.capture_response_package, 'Capture response package prepared from the available opportunity snapshot.'),
             'criteria': [
-                {'label': 'Criterion 1', 'text': _first_sentence(docs.get('capability_summary', ''), 'Capability positioning summarized for the opportunity.')},
-                {'label': 'Criterion 2', 'text': _first_sentence(docs.get('technical_response', ''), 'Technical response points summarized for the opportunity.')},
+                {'label': 'Criterion 1', 'text': _first_sentence(docs.capability_summary, 'Capability positioning summarized for the opportunity.')},
+                {'label': 'Criterion 2', 'text': _first_sentence(docs.technical_response, 'Technical response points summarized for the opportunity.')},
                 {'label': 'Criterion 3', 'text': 'Project management, staffing, and delivery controls can support a performance-based requirement.'},
                 {'label': 'Criterion 4', 'text': 'Technical infrastructure, analytics, and compliance support are available within the combined capability base.'},
             ],
@@ -209,55 +210,17 @@ def _fallback_structured_section_content(opportunity: Dict, docs: Dict, seed_pay
         },
         'points_of_contact_and_closing': {
             'paragraphs': [
-                _first_sentence(docs.get('submission_email', ''), f"Primary government contact is {seed_payload.get('meta', {}).get('submitted_to', {}).get('name', 'Government Contact')}."),
+                _first_sentence(docs.submission_email, f"Primary government contact is {seed_payload.get('meta', {}).get('submitted_to', {}).get('name', 'Government Contact')}."),
                 'TechFocus welcomes the opportunity to discuss capability fit, staffing, teaming, and delivery approach in greater detail.',
             ],
         },
     }
 
-
-def _normalized_template_docs(package_type: str, docs: Dict[str, Any]) -> Dict[str, Any]:
-    normalized = dict(docs or {})
-    if package_type == "full_proposal":
-        normalized.setdefault("capability_summary", docs.get("executive_summary") or docs.get("technical_approach") or "")
-        normalized.setdefault("technical_response", docs.get("technical_approach") or "")
-        normalized.setdefault("capture_response_package", docs.get("technical_approach") or docs.get("management_approach") or "")
-        normalized.setdefault("relevant_experience", docs.get("past_performance") or "")
-        normalized.setdefault("teaming_outreach", docs.get("management_approach") or "")
-        normalized.setdefault("capability_statement_email", docs.get("submission_email") or "")
-        normalized.setdefault("sources_sought_draft", docs.get("executive_summary") or docs.get("technical_approach") or "")
-    elif package_type == "fast_bid":
-        normalized.setdefault("capture_response_package", docs.get("technical_response") or docs.get("capability_summary") or "")
-        normalized.setdefault("sources_sought_draft", docs.get("technical_response") or "")
-        normalized.setdefault("teaming_outreach", docs.get("submission_email") or docs.get("capability_summary") or "")
-        normalized.setdefault("capability_statement_email", docs.get("submission_email") or "")
-    elif package_type == "capability_statement":
-        normalized.setdefault("capture_response_package", docs.get("capability_statement") or docs.get("capability_summary") or "")
-        normalized.setdefault("technical_response", docs.get("capability_statement") or docs.get("capability_summary") or "")
-        normalized.setdefault("teaming_outreach", docs.get("submission_email") or "")
-        normalized.setdefault("capability_statement_email", docs.get("submission_email") or "")
-    elif package_type == "opportunity_light":
-        normalized.setdefault("submission_email", docs.get("capability_statement_email") or docs.get("interest_notice") or "")
-        normalized.setdefault("capture_response_package", docs.get("capability_summary") or docs.get("interest_notice") or "")
-        normalized.setdefault("technical_response", docs.get("capability_summary") or docs.get("interest_notice") or "")
-        normalized.setdefault("relevant_experience", docs.get("capability_summary") or "")
-        normalized.setdefault("sources_sought_draft", docs.get("interest_notice") or "")
-    elif package_type == "intel_only":
-        normalized.setdefault("submission_email", docs.get("interest_notice") or docs.get("internal_capture_summary") or "")
-        normalized.setdefault("capture_response_package", docs.get("internal_capture_summary") or "")
-        normalized.setdefault("capability_summary", docs.get("internal_capture_summary") or "")
-        normalized.setdefault("technical_response", docs.get("internal_capture_summary") or "")
-        normalized.setdefault("relevant_experience", docs.get("interest_notice") or "")
-        normalized.setdefault("teaming_outreach", docs.get("interest_notice") or "")
-        normalized.setdefault("sources_sought_draft", docs.get("interest_notice") or "")
-    return normalized
-
-
-def _generate_structured_section_content(opportunity: Dict, docs: Dict, seed_payload: Dict) -> Dict[str, Any]:
+def _generate_structured_section_content(opportunity: Dict, docs: TemplateDocInputs, seed_payload: Dict) -> Dict[str, Any]:
     context = {
         'opportunity': opportunity,
         'seed_payload': seed_payload,
-        'generated_docs': {key: _doc_text(value) for key, value in docs.items()},
+        'generated_docs': {key: _doc_text(value) for key, value in docs.as_dict().items()},
         'selected_company_context': seed_payload.get('meta', {}).get('selected_company_context', {}),
     }
     instructions = (
@@ -318,7 +281,7 @@ def _set_framed_text(section: Dict, block_index: int, detail_text: str) -> None:
 
 def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type: str) -> Dict:
     payload = build_docx_payload_seed_from_opportunity(opportunity)
-    docs = _normalized_template_docs(package_type, docs)
+    docs = build_template_doc_inputs(package_type, docs)
     payload['document_type'] = package_type
     meta = payload.get('meta', {})
     meta_config = PACKAGE_TEMPLATE_META.get(package_type, PACKAGE_TEMPLATE_META["capability_statement"])
@@ -335,7 +298,7 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     executive_summary = sections.get('executive_summary', {})
     exec_struct = _json_object(structured.get('executive_summary'))
     paragraphs = exec_struct.get('paragraphs') if isinstance(exec_struct.get('paragraphs'), list) else []
-    _set_block_text(executive_summary, 0, paragraphs[0] if len(paragraphs) > 0 else _first_sentence(docs.get('capability_summary', '')))
+    _set_block_text(executive_summary, 0, paragraphs[0] if len(paragraphs) > 0 else _first_sentence(docs.capability_summary))
     _set_block_text(executive_summary, 1, paragraphs[1] if len(paragraphs) > 1 else _block_text(executive_summary, 1, ''))
     _set_block_text(executive_summary, 2, paragraphs[2] if len(paragraphs) > 2 else _block_text(executive_summary, 2, ''))
     _set_block_text(executive_summary, 3, exec_struct.get('core_advantages_label') or _block_text(executive_summary, 3, 'Core Advantages'))
@@ -347,7 +310,7 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     technical = sections.get('technical_capability_matrix', {})
     if technical:
         tech_struct = _json_object(structured.get('technical_capability_matrix'))
-        technical['intro'] = tech_struct.get('intro') or _first_sentence(docs.get('technical_response', ''), technical.get('intro', ''))
+        technical['intro'] = tech_struct.get('intro') or _first_sentence(docs.technical_response, technical.get('intro', ''))
         if _table_rows(tech_struct, 'rows'):
             technical['table']['rows'] = _table_rows(tech_struct, 'rows')
         section_pairs = tech_struct.get('section_pairs') if isinstance(tech_struct.get('section_pairs'), list) else []
@@ -371,7 +334,7 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     past_performance = sections.get('past_performance', {})
     if past_performance:
         past_struct = _json_object(structured.get('past_performance'))
-        past_performance['intro'] = past_struct.get('intro') or _first_sentence(docs.get('relevant_experience', ''), past_performance.get('intro', ''))
+        past_performance['intro'] = past_struct.get('intro') or _first_sentence(docs.relevant_experience, past_performance.get('intro', ''))
         if _table_rows(past_struct, 'rows'):
             past_performance['table']['rows'] = _table_rows(past_struct, 'rows')
         highlight_pairs = past_struct.get('highlight_pairs') if isinstance(past_struct.get('highlight_pairs'), list) else []
@@ -411,7 +374,7 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
 
     market_capacity = sections.get('market_capacity_confirmation', {})
     market_struct = _json_object(structured.get('market_capacity_confirmation'))
-    _set_block_text(market_capacity, 0, market_struct.get('opening') or _first_sentence(docs.get('capture_response_package', '')))
+    _set_block_text(market_capacity, 0, market_struct.get('opening') or _first_sentence(docs.capture_response_package))
     criteria = market_struct.get('criteria') if isinstance(market_struct.get('criteria'), list) else []
     for idx in range(4):
         criterion = criteria[idx] if len(criteria) > idx and isinstance(criteria[idx], dict) else {}
@@ -425,7 +388,7 @@ def build_template_payload_from_docs(opportunity: Dict, docs: Dict, package_type
     closing = sections.get('points_of_contact_and_closing', {})
     closing_struct = _json_object(structured.get('points_of_contact_and_closing'))
     closing_paragraphs = closing_struct.get('paragraphs') if isinstance(closing_struct.get('paragraphs'), list) else []
-    _set_block_text(closing, 0, closing_paragraphs[0] if len(closing_paragraphs) > 0 else _first_sentence(docs.get('submission_email', '')))
+    _set_block_text(closing, 0, closing_paragraphs[0] if len(closing_paragraphs) > 0 else _first_sentence(docs.submission_email))
     _set_block_text(closing, 1, closing_paragraphs[1] if len(closing_paragraphs) > 1 else _block_text(closing, 1, ''))
 
     return payload

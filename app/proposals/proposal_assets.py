@@ -1,6 +1,6 @@
 from typing import Dict
 
-from app.common.types import ClassificationResult, to_serializable
+from app.common.types import ClassificationResult, ProposalOpportunityResult
 from app.knowledge.knowledge_router import assemble_capability_assets, select_relevant_company_facts
 from app.knowledge.past_performance_router import render_experience_summary, select_relevant_experience
 from app.proposals.prompt_router import build_prompt_context
@@ -8,7 +8,10 @@ from app.proposals.proposal_strategy_router import route_proposal_strategy
 
 
 def build_proposal_assets(opportunity: Dict, classification: Dict, requirements: Dict, score: Dict) -> Dict:
-    opportunity = to_serializable(opportunity) or {}
+    if isinstance(opportunity, ProposalOpportunityResult):
+        opportunity = opportunity.payload
+    else:
+        opportunity = dict(opportunity or {})
     if not isinstance(classification, ClassificationResult):
         classification = ClassificationResult.from_dict(classification)
     strategy = route_proposal_strategy(classification, opportunity.get('notice_type', ''))

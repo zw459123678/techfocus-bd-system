@@ -34,7 +34,10 @@ def generate_requirements(title: str, description: str, pdf_text: str) -> Dict:
 
 
 def _build_submission_opportunity(notice_id: str, opportunity_payload: ProposalOpportunityResult, defaults: Dict) -> Dict:
-    opportunity_payload = to_serializable(opportunity_payload) or {}
+    if isinstance(opportunity_payload, ProposalOpportunityResult):
+        opportunity_payload = opportunity_payload.payload
+    else:
+        opportunity_payload = to_serializable(opportunity_payload) or {}
     return {
         'notice_id': notice_id,
         'title': opportunity_payload.get('title', defaults.get('title', '')),
@@ -126,7 +129,7 @@ def generate_docs_and_package(
         requirements,
         notice_type=notice_type,
     )
-    opportunity_payload_dict = to_serializable(opportunity_payload) or {}
+    opportunity_payload_dict = opportunity_payload.payload if isinstance(opportunity_payload, ProposalOpportunityResult) else (to_serializable(opportunity_payload) or {})
     docs = clean_generated_docs(
         generate_go_docs_fn(
             opportunity_payload,
