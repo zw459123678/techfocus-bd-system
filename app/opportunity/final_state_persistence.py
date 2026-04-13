@@ -8,9 +8,29 @@ from app.opportunity.opportunity_model import update_model_workflow, write_canon
 from app.workflow.workflow_persistence import derive_workflow_state, persist_workflow_state
 
 
-def persist_final_opportunity_state(cur, notice_id, opportunity: CanonicalOpportunityResult, classification, submission_package, recommendation, content_hash, run_id, existing_workflow_status):
+def persist_final_opportunity_state(
+    cur,
+    notice_id,
+    opportunity: CanonicalOpportunityResult,
+    classification,
+    submission_package,
+    recommendation,
+    content_hash,
+    run_id,
+    existing_workflow_status,
+    existing_proposal_status='not_started',
+    existing_submission_status='not_submitted',
+    artifacts_reused: bool = False,
+):
     opportunity = ensure_canonical_opportunity_result(opportunity)
     derived_state = derive_workflow_state(classification, submission_package, recommendation)
+    if artifacts_reused:
+        derived_state = WorkflowStateResult(
+            proposal_status=existing_proposal_status or derived_state.proposal_status,
+            submission_mode=derived_state.submission_mode,
+            submission_status=existing_submission_status or derived_state.submission_status,
+            workflow_status=existing_workflow_status or derived_state.workflow_status,
+        )
     workflow_status = persist_workflow_state(
         cur,
         notice_id,

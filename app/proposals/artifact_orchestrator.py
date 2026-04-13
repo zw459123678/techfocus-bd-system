@@ -18,6 +18,18 @@ def _is_fail_open_artifact_error(exc) -> bool:
     ])
 
 
+def _should_reuse_existing_artifacts(recommendation, content_hash, existing_state) -> bool:
+    if recommendation not in {'GO', 'WATCH'}:
+        return False
+    if not existing_state:
+        return False
+    if content_hash != existing_state.content_hash:
+        return False
+    if recommendation != existing_state.recommendation:
+        return False
+    return (existing_state.proposal_status or 'not_started') in {'draft_generated', 'package_ready'}
+
+
 def create_artifacts_bundle(
     cur,
     context,
@@ -36,8 +48,7 @@ def create_artifacts_bundle(
     decide_go_email_action,
     send_go_package,
     downloaded_files,
-    existing_recommendation,
-    existing_email_hash,
+    existing_state,
 ):
     title = context.title
     opp_id = context.opp_id
@@ -90,6 +101,23 @@ def create_artifacts_bundle(
     is_new_or_upgraded_go = False
     is_material_go_update = False
 
+    if _should_reuse_existing_artifacts(recommendation, content_hash, existing_state):
+        print(f"Reusing existing proposal artifacts for {notice_id}; content hash unchanged.")
+        persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'artifacts-reused')
+        return ArtifactBundleResult(
+            content_hash=content_hash,
+            submission_package=None,
+            target_dir=target_dir,
+            result=update_run_stats_for_recommendation(
+                run_stats,
+                recommendation,
+                (title, score.get('reason'), f"https://sam.gov/opp/{opp_id}/view"),
+                False,
+                False,
+            ),
+            artifacts_reused=True,
+        )
+
     if recommendation in {'GO', 'WATCH'}:
         try:
             docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
@@ -132,8 +160,8 @@ def create_artifacts_bundle(
                     ai_reason,
                     notice_id,
                     content_hash,
-                    existing_recommendation,
-                    existing_email_hash,
+                    existing_state.recommendation,
+                    existing_state.email_hash,
                     run_id,
                     run_stats,
                     decide_go_email_action,
@@ -164,4 +192,5 @@ def create_artifacts_bundle(
             is_new_or_upgraded_go if recommendation == 'GO' else False,
             is_material_go_update if recommendation == 'GO' else False,
         ),
+        artifacts_reused=False,
     )

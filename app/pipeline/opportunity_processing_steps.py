@@ -10,7 +10,7 @@ from app.reporting.run_history import persist_run_history
 
 def load_existing_state(cur, notice_id: str) -> ExistingOpportunityStateResult:
     cur.execute(
-        "SELECT last_content_hash, last_email_hash, last_recommendation, workflow_status FROM opportunities WHERE notice_id = %s",
+        "SELECT last_content_hash, last_email_hash, last_recommendation, workflow_status, proposal_status, submission_status FROM opportunities WHERE notice_id = %s",
         (notice_id,),
     )
     existing_row = cur.fetchone()
@@ -19,6 +19,8 @@ def load_existing_state(cur, notice_id: str) -> ExistingOpportunityStateResult:
         email_hash=existing_row[1] if existing_row else None,
         recommendation=existing_row[2] if existing_row else None,
         workflow_status=existing_row[3] if existing_row else "DISCOVERED",
+        proposal_status=existing_row[4] if existing_row else "not_started",
+        submission_status=existing_row[5] if existing_row else "not_submitted",
     )
 
 
@@ -68,8 +70,7 @@ def finalize_scored_opportunity(
         decide_go_email_action,
         send_go_package,
         downloaded_files,
-        existing_state.recommendation,
-        existing_state.email_hash,
+        existing_state,
     )
     conn = cur.connection
     conn.commit()
@@ -84,6 +85,9 @@ def finalize_scored_opportunity(
         artifact_result["content_hash"],
         runtime.run_id,
         existing_state.workflow_status,
+        existing_state.proposal_status,
+        existing_state.submission_status,
+        artifact_result["artifacts_reused"],
     )
     write_final_opportunity_json(artifact_result["target_dir"], opportunity)
     conn.commit()

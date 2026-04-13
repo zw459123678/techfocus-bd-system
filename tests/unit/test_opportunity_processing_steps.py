@@ -15,7 +15,7 @@ class _Cursor:
 
 
 def test_load_existing_state_reads_expected_notice_id_query():
-    cur = _Cursor(("content", "email", "GO", "QUALIFIED"))
+    cur = _Cursor(("content", "email", "GO", "QUALIFIED", "package_ready", "not_submitted"))
 
     state = load_existing_state(cur, "notice-1")
 
@@ -24,6 +24,8 @@ def test_load_existing_state_reads_expected_notice_id_query():
     assert state.email_hash == "email"
     assert state.recommendation == "GO"
     assert state.workflow_status == "QUALIFIED"
+    assert state.proposal_status == "package_ready"
+    assert state.submission_status == "not_submitted"
 
 
 def test_build_score_context_includes_rule_and_hard_eval_fields():

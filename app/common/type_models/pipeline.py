@@ -55,6 +55,8 @@ class ExistingOpportunityStateResult:
     email_hash: Optional[str]
     recommendation: Optional[str]
     workflow_status: str
+    proposal_status: str = 'not_started'
+    submission_status: str = 'not_submitted'
 
 
 @dataclass(frozen=True)

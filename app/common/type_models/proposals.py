@@ -119,6 +119,7 @@ class ArtifactBundleResult:
     submission_package: Optional[Any]
     target_dir: str
     result: Any
+    artifacts_reused: bool = False
 
 
 def ensure_proposal_opportunity_result(value: Any) -> ProposalOpportunityResult:
