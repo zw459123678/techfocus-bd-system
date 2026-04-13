@@ -56,19 +56,13 @@ def build_proposal_score_payload(
 ) -> ProposalScorePayloadResult:
     score = score or {}
     classification = ensure_classification_result(classification or {})
-    return ProposalScorePayloadResult({
-        "recommendation": recommendation,
-        "win_probability": score.get("win_probability", ""),
-        "reason": ai_reason,
-        "risks": score.get("risks", []) or [],
-        "missing_capabilities": score.get("missing_capabilities", []) or [],
-        "suggested_next_step": suggested_next_step,
-        "classification": {
-            "go_type": classification.go_type,
-            "tier": classification.tier,
-            "effort_level": classification.effort_level,
-            "workflow_status": classification.workflow_status,
-            "classification_basis": classification.classification_basis,
-        },
-        "requirements": requirements or {},
-    })
+    return ProposalScorePayloadResult(
+        recommendation=recommendation,
+        win_probability=score.get("win_probability", ""),
+        reason=ai_reason,
+        risks=score.get("risks", []) or [],
+        missing_capabilities=score.get("missing_capabilities", []) or [],
+        suggested_next_step=suggested_next_step,
+        classification=classification,
+        requirements=requirements or {},
+    )

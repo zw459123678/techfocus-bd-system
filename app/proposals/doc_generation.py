@@ -12,6 +12,7 @@ from app.common.type_models.proposals import (
     ProposalScorePayloadResult,
 )
 from app.common.type_models.rules import ClassificationResult
+from app.common.type_models.serialization import to_serializable
 from app.proposals.notice_id import canonical_notice_id
 from app.proposals.generators.capability_statement_generator import generate_capability_statement
 from app.proposals.generators.capability_summary_generator import generate_capability_summary
@@ -115,17 +116,16 @@ def _build_proposal_assets(
     ai_score: ProposalScorePayloadResult,
 ) -> Dict:
     opportunity_payload = opportunity.payload
-    ai_score_payload = ai_score.payload
-    requirements = dict(ai_score_payload.get('requirements', {}) or {})
-    classification_payload = ai_score_payload.get('classification', {}) or {}
+    requirements = dict(ai_score.requirements or {})
+    classification = ai_score.classification
     return build_proposal_assets(
         ProposalOpportunityResult({
             **opportunity_payload,
-            'notice_type': classification_payload.get('notice_type', opportunity_payload.get('notice_type', '')),
+            'notice_type': classification.classification_basis.get('notice_type', opportunity_payload.get('notice_type', '')),
         }),
-        ClassificationResult.from_dict(classification_payload),
+        classification,
         requirements,
-        ai_score_payload,
+        to_serializable(ai_score),
     )
 
 
@@ -224,7 +224,7 @@ def build_session_writeback_seed(opportunity: ProposalOpportunityResult, ai_scor
         'package_type': package_type,
         'prompt_context': proposal_assets.get('prompt_context', {}),
         'opportunity': proposal_assets.get('normalized_opportunity', {}),
-        'classification': proposal_assets.get('classification', {}),
+        'classification': to_serializable(proposal_assets.get('classification', {})),
         'requirements': proposal_assets.get('requirements', {}),
         'relevant_experience_summary': proposal_assets.get('relevant_experience_summary', ''),
         'company_facts': proposal_assets.get('selected_company_facts')
@@ -241,7 +241,7 @@ def generate_go_docs(opportunity: ProposalOpportunityResult, ai_score: ProposalS
     notice_id = canonical_notice_id(opportunity.payload)
     session_writeback_enabled = DOC_GEN_MODE == 'session_writeback'
 
-    docs = _generate_common_docs(proposal_assets, ai_score.payload)
+    docs = _generate_common_docs(proposal_assets, to_serializable(ai_score))
 
     if package_type in {'full_proposal', 'fast_bid', 'capture_response'}:
         docs.update(_generate_bid_docs(proposal_assets, package_type))

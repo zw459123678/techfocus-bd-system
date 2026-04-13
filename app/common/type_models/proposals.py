@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from app.common.type_models.rules import ClassificationResult
 from app.common.type_models.serialization import normalized_payload
 
 
@@ -11,7 +12,36 @@ class ProposalOpportunityResult:
 
 @dataclass(frozen=True)
 class ProposalScorePayloadResult:
-    payload: Dict[str, Any] = field(metadata={"serialize_unwrap": True})
+    recommendation: str = ""
+    win_probability: Any = ""
+    reason: str = ""
+    risks: List[str] = field(default_factory=list)
+    missing_capabilities: List[str] = field(default_factory=list)
+    suggested_next_step: str = ""
+    classification: ClassificationResult = field(
+        default_factory=lambda: ClassificationResult(
+            go_type="",
+            tier="",
+            effort_level="",
+            workflow_status="",
+            classification_basis={},
+        )
+    )
+    requirements: Dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, Any]) -> "ProposalScorePayloadResult":
+        payload = normalized_payload(payload)
+        return cls(
+            recommendation=str(payload.get("recommendation", "") or ""),
+            win_probability=payload.get("win_probability", ""),
+            reason=str(payload.get("reason", "") or ""),
+            risks=list(payload.get("risks", []) or []),
+            missing_capabilities=list(payload.get("missing_capabilities", []) or []),
+            suggested_next_step=str(payload.get("suggested_next_step", "") or ""),
+            classification=ClassificationResult.from_dict(payload.get("classification", {}) or {}),
+            requirements=dict(payload.get("requirements", {}) or {}),
+        )
 
 
 @dataclass(frozen=True)
@@ -65,7 +95,7 @@ def ensure_proposal_opportunity_result(value: Any) -> ProposalOpportunityResult:
 def ensure_proposal_score_payload_result(value: Any) -> ProposalScorePayloadResult:
     if isinstance(value, ProposalScorePayloadResult):
         return value
-    return ProposalScorePayloadResult(normalized_payload(value))
+    return ProposalScorePayloadResult.from_dict(value or {})
 
 
 def ensure_submission_package_result(value: Any) -> SubmissionPackageResult:

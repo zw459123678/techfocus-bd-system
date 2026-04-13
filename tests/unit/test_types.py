@@ -210,7 +210,16 @@ def test_rule_and_ai_result_types_expose_stable_fields():
 def test_snapshot_and_proposal_payload_results_expose_fields():
     snapshot = OpportunitySnapshotResult({"notice_id": "n-1", "canonical": {"title": "Example"}})
     proposal = ProposalOpportunityResult({"notice_id": "n-1", "title": "Example"})
-    score_payload = ProposalScorePayloadResult({"recommendation": "WATCH", "classification": {"go_type": "WATCH"}})
+    score_payload = ProposalScorePayloadResult(
+        recommendation="WATCH",
+        classification=ClassificationResult(
+            go_type="WATCH",
+            tier="",
+            effort_level="",
+            workflow_status="",
+            classification_basis={},
+        ),
+    )
     workflow_state = WorkflowStateResult(
         proposal_status="draft_generated",
         submission_mode="email_only",
@@ -220,5 +229,5 @@ def test_snapshot_and_proposal_payload_results_expose_fields():
 
     assert snapshot.payload["canonical"]["title"] == "Example"
     assert proposal.payload["notice_id"] == "n-1"
-    assert score_payload.payload["classification"]["go_type"] == "WATCH"
+    assert score_payload.classification.go_type == "WATCH"
     assert workflow_state.workflow_status == "UNDER_REVIEW"

@@ -1,4 +1,5 @@
 from app.common.type_models.proposals import ProposalOpportunityResult, ProposalScorePayloadResult
+from app.common.type_models.rules import ClassificationResult
 from app.proposals import doc_generation
 
 
@@ -30,7 +31,16 @@ def test_generate_go_docs_applies_session_writeback_overrides_without_skipping_g
 
     docs = doc_generation.generate_go_docs(
         ProposalOpportunityResult({"notice_id": "N-1", "notice_type": "sources_sought"}),
-        ProposalScorePayloadResult({"classification": {"notice_type": "sources_sought"}, "requirements": {}}),
+        ProposalScorePayloadResult(
+            classification=ClassificationResult(
+                go_type="",
+                tier="",
+                effort_level="",
+                workflow_status="",
+                classification_basis={"notice_type": "sources_sought"},
+            ),
+            requirements={},
+        ),
     )
 
     assert captured["args"][0] == "N-1"
