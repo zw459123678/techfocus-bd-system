@@ -23,6 +23,15 @@ from docx import Document
 OUTPUT_DIR_NAME = os.path.join('outputs', 'proposals')
 DEFAULT_TEMPLATE_DOCX = Path(__file__).resolve().parents[2] / 'knowledge_base' / 'templates' / 'docx' / 'capability_statement_template.docx'
 
+
+def _canonical_notice_id(opportunity: Dict, folder_name: str) -> str:
+    return (
+        opportunity.get('notice_id')
+        or opportunity.get('solicitation_number')
+        or opportunity.get('opp_id')
+        or folder_name.split('_')[0]
+    )
+
 def _build_section_plan(package_type: str, docs: Dict[str, str]) -> List[Tuple[str, str]]:
     return [
         (str(section['heading']), resolve_section_body(docs, section))
@@ -38,7 +47,7 @@ def build_proposal_docx(repo_root: str, opportunity: Dict, docs: Dict[str, str],
     out_dir = os.path.join(repo_root, OUTPUT_DIR_NAME)
     os.makedirs(out_dir, exist_ok=True)
 
-    opp_id = opportunity.get('notice_id') or opportunity.get('opp_id') or folder_name.split('_')[0]
+    opp_id = _canonical_notice_id(opportunity, folder_name)
     filename = f"{opp_id}_{package_type}.docx"
     docx_path = os.path.join(out_dir, filename)
 

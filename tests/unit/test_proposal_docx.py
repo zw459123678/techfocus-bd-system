@@ -2,12 +2,22 @@ from pathlib import Path
 
 from docx import Document
 
-from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx
+from app.proposals.proposal_docx import _canonical_notice_id, _expand_text_blocks, build_proposal_docx
 
 
 def test_expand_text_blocks_cleans_markdown_and_bullets():
     blocks = _expand_text_blocks("# Heading\n\n- first item\n* second item\nplain **bold** text")
     assert blocks == ["Heading", "", "• first item", "• second item", "plain bold text"]
+
+
+def test_canonical_notice_id_prefers_solicitation_number_before_folder_prefix():
+    assert _canonical_notice_id(
+        {
+            "solicitation_number": "36C10B26Q0339",
+            "opportunity_id": "sam:9d372e88818f4003868cec5818889602",
+        },
+        "9d372e88818f4003868cec5818889602_folder",
+    ) == "36C10B26Q0339"
 
 
 def test_build_fast_bid_docx_writes_quick_proposal_content(tmp_path: Path):
@@ -133,6 +143,36 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     assert len({tuple(row) for row in technical_rows[1:]}) == len(technical_rows[1:])
     assert len({tuple(row) for row in personnel_rows[1:]}) == len(personnel_rows[1:])
     assert len({tuple(row) for row in performance_rows[1:]}) == len(performance_rows[1:])
+
+
+def test_build_capture_response_docx_uses_solicitation_number_for_filename(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(
+        "app.proposals.proposal_docx.build_template_payload_from_docs",
+        lambda opportunity, docs, package_type: {"meta": {"notice_id": "36C10B26Q0339"}},
+    )
+    monkeypatch.setattr(
+        "app.proposals.proposal_docx.render_payload_using_template",
+        lambda payload, docx_path, template_path: docx_path,
+    )
+
+    docx_path = build_proposal_docx(
+        str(tmp_path),
+        {
+            "solicitation_number": "36C10B26Q0339",
+            "title": "AI Sources Sought",
+            "url": "https://sam.gov/opp/789/view",
+            "agency": "DOE",
+            "office": "Energy Office",
+        },
+        {
+            "capture_response_package": "Integrated capture package",
+            "capability_summary": "Capture positioning summary",
+        },
+        "9d372e88818f4003868cec5818889602_folder",
+        package_type="capture_response",
+    )
+
+    assert Path(docx_path).name == "36C10B26Q0339_capture_response.docx"
 
 
 def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Path):
