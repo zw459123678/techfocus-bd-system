@@ -34,6 +34,12 @@ def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits
             processing_error_count = %s,
             go_emails_sent = %s,
             go_emails_skipped = %s,
+            ai_request_count = %s,
+            ai_input_tokens = %s,
+            ai_output_tokens = %s,
+            ai_cache_creation_input_tokens = %s,
+            ai_cache_read_input_tokens = %s,
+            ai_total_tokens = %s,
             summary_email_sent = %s
         WHERE run_id = %s
         ''',
@@ -46,6 +52,12 @@ def finalize_run_record(get_db_conn_fn, run_id, run_stats, raw_hits, unique_hits
             run_stats['processing_errors'],
             run_stats['go_emails_sent'],
             run_stats['go_emails_skipped'],
+            run_stats.get('ai_request_count', 0),
+            run_stats.get('ai_input_tokens', 0),
+            run_stats.get('ai_output_tokens', 0),
+            run_stats.get('ai_cache_creation_input_tokens', 0),
+            run_stats.get('ai_cache_read_input_tokens', 0),
+            run_stats.get('ai_total_tokens', 0),
             bool(summary_email_sent),
             run_id,
         )

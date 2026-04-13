@@ -187,12 +187,24 @@ def upgrade_db():
             processing_error_count INTEGER DEFAULT 0,
             go_emails_sent INTEGER DEFAULT 0,
             go_emails_skipped INTEGER DEFAULT 0,
+            ai_request_count INTEGER DEFAULT 0,
+            ai_input_tokens BIGINT DEFAULT 0,
+            ai_output_tokens BIGINT DEFAULT 0,
+            ai_cache_creation_input_tokens BIGINT DEFAULT 0,
+            ai_cache_read_input_tokens BIGINT DEFAULT 0,
+            ai_total_tokens BIGINT DEFAULT 0,
             summary_email_sent BOOLEAN DEFAULT FALSE
         )
     ''')
 
     for statement in [
         "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS processing_error_count INTEGER DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_request_count INTEGER DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_input_tokens BIGINT DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_output_tokens BIGINT DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_cache_creation_input_tokens BIGINT DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_cache_read_input_tokens BIGINT DEFAULT 0",
+        "ALTER TABLE pipeline_runs ADD COLUMN IF NOT EXISTS ai_total_tokens BIGINT DEFAULT 0",
     ]:
         cur.execute(statement)
 

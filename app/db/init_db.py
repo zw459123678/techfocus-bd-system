@@ -134,6 +134,12 @@ def init_db():
             processing_error_count INTEGER DEFAULT 0,
             go_emails_sent INTEGER DEFAULT 0,
             go_emails_skipped INTEGER DEFAULT 0,
+            ai_request_count INTEGER DEFAULT 0,
+            ai_input_tokens BIGINT DEFAULT 0,
+            ai_output_tokens BIGINT DEFAULT 0,
+            ai_cache_creation_input_tokens BIGINT DEFAULT 0,
+            ai_cache_read_input_tokens BIGINT DEFAULT 0,
+            ai_total_tokens BIGINT DEFAULT 0,
             summary_email_sent BOOLEAN DEFAULT FALSE
         )
     ''')

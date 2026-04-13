@@ -3,6 +3,7 @@ import warnings
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Dict, Iterator, List, Literal, Optional
 
 import requests
@@ -52,6 +53,8 @@ class TokenUsageRecord:
 
 
 _TOKEN_USAGE_SINK: ContextVar[Optional[List[TokenUsageRecord]]] = ContextVar('_TOKEN_USAGE_SINK', default=None)
+_GLOBAL_TOKEN_USAGE_SINK: Optional[List[TokenUsageRecord]] = None
+_GLOBAL_TOKEN_USAGE_LOCK = Lock()
 
 
 def _strip_code_fence(text: str) -> str:
@@ -97,15 +100,26 @@ def _record_token_usage(record: TokenUsageRecord) -> None:
     sink = _TOKEN_USAGE_SINK.get()
     if sink is not None:
         sink.append(record)
+        return
+    global _GLOBAL_TOKEN_USAGE_SINK
+    if _GLOBAL_TOKEN_USAGE_SINK is not None:
+        with _GLOBAL_TOKEN_USAGE_LOCK:
+            if _GLOBAL_TOKEN_USAGE_SINK is not None:
+                _GLOBAL_TOKEN_USAGE_SINK.append(record)
 
 
 @contextmanager
 def capture_token_usage() -> Iterator[List[TokenUsageRecord]]:
     records: List[TokenUsageRecord] = []
+    global _GLOBAL_TOKEN_USAGE_SINK
     token = _TOKEN_USAGE_SINK.set(records)
+    with _GLOBAL_TOKEN_USAGE_LOCK:
+        _GLOBAL_TOKEN_USAGE_SINK = records
     try:
         yield records
     finally:
+        with _GLOBAL_TOKEN_USAGE_LOCK:
+            _GLOBAL_TOKEN_USAGE_SINK = None
         _TOKEN_USAGE_SINK.reset(token)
 
 

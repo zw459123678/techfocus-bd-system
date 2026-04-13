@@ -187,6 +187,14 @@ def write_run_summary_artifact(
             for key, value in dict(run_stats).items()
             if not str(key).startswith("_")
         },
+        "ai_usage": {
+            "request_count": int(run_stats.get("ai_request_count", 0) or 0),
+            "input_tokens": int(run_stats.get("ai_input_tokens", 0) or 0),
+            "output_tokens": int(run_stats.get("ai_output_tokens", 0) or 0),
+            "cache_creation_input_tokens": int(run_stats.get("ai_cache_creation_input_tokens", 0) or 0),
+            "cache_read_input_tokens": int(run_stats.get("ai_cache_read_input_tokens", 0) or 0),
+            "total_tokens": int(run_stats.get("ai_total_tokens", 0) or 0),
+        },
         "query_stats": [
             {
                 "bundle_name": bundle_name,

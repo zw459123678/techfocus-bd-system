@@ -43,6 +43,12 @@ def test_finalize_run_record_persists_total_go_count_and_email_flag():
             'go_emails_sent': 1,
             'go_emails_skipped': 2,
             'processing_errors': 0,
+            'ai_request_count': 8,
+            'ai_input_tokens': 1000,
+            'ai_output_tokens': 200,
+            'ai_cache_creation_input_tokens': 300,
+            'ai_cache_read_input_tokens': 400,
+            'ai_total_tokens': 1900,
         },
         raw_hits=20,
         unique_hits=10,
@@ -50,7 +56,7 @@ def test_finalize_run_record_persists_total_go_count_and_email_flag():
     )
 
     params = conn.cursor_obj.calls[0][1]
-    assert params == (20, 10, 5, 3, 4, 0, 1, 2, False, 'run-1')
+    assert params == (20, 10, 5, 3, 4, 0, 1, 2, 8, 1000, 200, 300, 400, 1900, False, 'run-1')
     assert conn.committed is True
     assert conn.cursor_obj.closed is True
     assert conn.closed is True

@@ -88,7 +88,17 @@ def test_build_summary_email_payload_appends_artifact_locations():
 def test_write_run_summary_artifact_writes_machine_readable_payload(tmp_path):
     summary_path = write_run_summary_artifact(
         run_id="run-1",
-        run_stats={"go_candidates": 1, "processing_errors": 0, "_lock": object()},
+        run_stats={
+            "go_candidates": 1,
+            "processing_errors": 0,
+            "ai_request_count": 8,
+            "ai_input_tokens": 1000,
+            "ai_output_tokens": 200,
+            "ai_cache_creation_input_tokens": 300,
+            "ai_cache_read_input_tokens": 400,
+            "ai_total_tokens": 1900,
+            "_lock": object(),
+        },
         query_stats=[("primary", "all", 10, 8)],
         visibility_diagnostics={"daily_visible_go_total": 1},
         classification_counts={"GO_BID": 1},
@@ -103,4 +113,6 @@ def test_write_run_summary_artifact_writes_machine_readable_payload(tmp_path):
     assert payload["summary_subject"] == "Digest subject"
     assert payload["run_stats"]["go_candidates"] == 1
     assert "_lock" not in payload["run_stats"]
+    assert payload["ai_usage"]["request_count"] == 8
+    assert payload["ai_usage"]["total_tokens"] == 1900
     assert payload["query_stats"][0]["bundle_name"] == "primary"

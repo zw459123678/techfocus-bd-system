@@ -5,6 +5,7 @@ import warnings
 from app.common.paths import REPO_ROOT
 from app.db.connection import get_db_conn
 from app.common.run_stats import attach_run_stats_lock
+from app.integrations.ai_client import capture_token_usage, summarize_token_usage
 from app.integrations.emailing import send_summary_email
 from app.common.config import PIPELINE_MAX_WORKERS
 from app.pipeline.daily_run_support import (
@@ -90,12 +91,29 @@ def process_daily():
         run_stats=run_stats,
         headers=HEADERS,
     )
-    
-    # Run in parallel using ThreadPoolExecutor
-    with concurrent.futures.ThreadPoolExecutor(max_workers=PIPELINE_MAX_WORKERS) as executor:
-        process_record = partial(process_single_opportunity, runtime=runtime)
-        futures = [executor.submit(process_record, r) for r in results]
-        process_results = [future.result() for future in concurrent.futures.as_completed(futures)]
+
+    with capture_token_usage() as token_records:
+        # Run in parallel using ThreadPoolExecutor
+        with concurrent.futures.ThreadPoolExecutor(max_workers=PIPELINE_MAX_WORKERS) as executor:
+            process_record = partial(process_single_opportunity, runtime=runtime)
+            futures = [executor.submit(process_record, r) for r in results]
+            process_results = [future.result() for future in concurrent.futures.as_completed(futures)]
+
+    ai_usage = summarize_token_usage(token_records)
+    run_stats['ai_request_count'] = ai_usage['request_count']
+    run_stats['ai_input_tokens'] = ai_usage['input_tokens']
+    run_stats['ai_output_tokens'] = ai_usage['output_tokens']
+    run_stats['ai_cache_creation_input_tokens'] = ai_usage['cache_creation_input_tokens']
+    run_stats['ai_cache_read_input_tokens'] = ai_usage['cache_read_input_tokens']
+    run_stats['ai_total_tokens'] = ai_usage['total_tokens']
+    print(
+        "AI usage this run: "
+        f"{run_stats['ai_request_count']} requests | "
+        f"{run_stats['ai_total_tokens']} total tokens "
+        f"(input={run_stats['ai_input_tokens']}, output={run_stats['ai_output_tokens']}, "
+        f"cache_create={run_stats['ai_cache_creation_input_tokens']}, "
+        f"cache_read={run_stats['ai_cache_read_input_tokens']})"
+    )
 
     new_goes, rule_watches = partition_processing_results(process_results)
     print_processing_summary(run_stats, new_goes, rule_watches)

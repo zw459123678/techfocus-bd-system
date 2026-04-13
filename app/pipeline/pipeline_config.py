@@ -54,4 +54,10 @@ def build_run_stats():
         'watches': 0,
         'no_gos': 0,
         'processing_errors': 0,
+        'ai_request_count': 0,
+        'ai_input_tokens': 0,
+        'ai_output_tokens': 0,
+        'ai_cache_creation_input_tokens': 0,
+        'ai_cache_read_input_tokens': 0,
+        'ai_total_tokens': 0,
     }
