@@ -76,6 +76,22 @@ def test_generate_json_falls_back_from_claude_to_gemini(monkeypatch):
     assert ai_client.generate_json('hello') == {'ok': True}
 
 
+def test_generate_text_falls_back_from_claude_credit_error_to_gemini(monkeypatch):
+    monkeypatch.setattr(ai_client, 'AI_PROVIDER', 'claude')
+    monkeypatch.setattr(ai_client, 'GEMINI_API_KEY', 'gemini-key')
+    monkeypatch.setattr(ai_client, 'OPENAI_API_KEY', '')
+    monkeypatch.setattr(
+        ai_client,
+        '_claude_generate',
+        lambda prompt, json_mode=False: (_ for _ in ()).throw(
+            RuntimeError('400 invalid_request_error: Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.')
+        ),
+    )
+    monkeypatch.setattr(ai_client, '_gemini_generate', lambda prompt: 'gemini-fallback')
+
+    assert ai_client.generate_text('hello') == 'gemini-fallback'
+
+
 def test_generate_field_result_text_builds_targeted_prompt(monkeypatch):
     captured = {}
 

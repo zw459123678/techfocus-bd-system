@@ -311,6 +311,10 @@ def _is_retryable_provider_quota_error(exc: Exception) -> bool:
     return any(token in message for token in [
         '429',
         'quota exceeded',
+        'credit balance is too low',
+        'insufficient credits',
+        'plans & billing',
+        'billing',
         'storagequotaexceeded',
         'resourceexhausted',
         'rate limit',
