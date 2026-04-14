@@ -63,6 +63,16 @@ def to_hyperlink_cell(url: str, label: str) -> str:
     return f'=HYPERLINK("{escaped_url}","{escaped_label}")'
 
 
+def is_core_or_unset_naics(naics_text: str, core_naics: List[str]) -> bool:
+    stripped = (naics_text or '').strip()
+    if not stripped:
+        return True
+    parts = [part.strip() for part in stripped.split(',') if part.strip()]
+    if not parts:
+        return True
+    return any(code in core_naics for code in parts)
+
+
 def filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:
     today_str = date.today().isoformat()
     filtered = []

@@ -1,4 +1,4 @@
-from app.integrations.google_sheets_support import HEADERS, filter_daily_go_rows, to_cell, to_hyperlink_cell
+from app.integrations.google_sheets_support import HEADERS, filter_daily_go_rows, is_core_or_unset_naics, to_cell, to_hyperlink_cell
 
 
 def test_to_cell_extracts_package_type_from_workflow_json():
@@ -40,3 +40,11 @@ def test_to_hyperlink_cell_supports_sam_label():
         to_hyperlink_cell("https://sam.gov/opp/example/view", "SAM")
         == '=HYPERLINK("https://sam.gov/opp/example/view","SAM")'
     )
+
+
+def test_is_core_or_unset_naics_filters_explicit_non_core_codes():
+    core = ["541511", "541512", "541513", "541519", "541715", "518210"]
+    assert is_core_or_unset_naics("", core) is True
+    assert is_core_or_unset_naics("541519", core) is True
+    assert is_core_or_unset_naics("541519, 335311", core) is True
+    assert is_core_or_unset_naics("335311", core) is False

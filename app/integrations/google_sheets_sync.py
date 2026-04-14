@@ -8,7 +8,8 @@ from googleapiclient.discovery import build
 
 from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
 from app.db.connection import get_db_conn
-from app.integrations.google_sheets_support import HEADERS, to_cell, to_hyperlink_cell
+from app.integrations.google_sheets_support import HEADERS, is_core_or_unset_naics, to_cell, to_hyperlink_cell
+from app.rules.rule_engine import get_core_naics
 
 SCOPES = [
     'https://www.googleapis.com/auth/spreadsheets',
@@ -18,6 +19,7 @@ SCOPES = [
 SHEET_NAME = 'sam机会筛选'
 ALL_GO_SHEET_NAME = '所有go'
 ALL_OPPORTUNITIES_SHEET_NAME = '所有机会'
+CORE_NAICS = get_core_naics()
 
 
 def is_enabled() -> bool:
@@ -219,6 +221,7 @@ def sync_opportunities(limit: int = 5000) -> int:
 
     all_opportunities_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME)
     rows = _fetch_rows(limit=limit, where_sql="WHERE COALESCE(scores.total_score, 0) > 0")
+    rows = [row for row in rows if is_core_or_unset_naics(row[8], CORE_NAICS)]
     values = [HEADERS] + rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_OPPORTUNITIES_SHEET_NAME, values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_opportunities_sheet_id, len(HEADERS))

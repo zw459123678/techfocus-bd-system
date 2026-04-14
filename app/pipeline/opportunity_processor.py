@@ -39,7 +39,7 @@ from app.pipeline.pipeline_text import (
 )
 from app.rules.classification_policy import classify_with_policy
 from app.rules.hard_rule_engine import evaluate_hard_rules
-from app.rules.rule_engine import evaluate_record, load_rules
+from app.rules.rule_engine import evaluate_record, get_core_naics, load_rules
 from app.rules.rule_filter_handler import handle_rule_filtered
 from app.scoring.ai_scoring import score_opportunity
 from app.scoring.win_probability import compute_win_probability
@@ -105,6 +105,15 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
         existing_state = load_existing_state(cur, notice_id)
 
         print(f"Processing: {title}")
+
+        explicit_naics = [str(code).strip() for code in getattr(opportunity, 'naics', []) or [] if str(code).strip()]
+        core_naics = set(get_core_naics())
+        if explicit_naics and not any(code in core_naics for code in explicit_naics):
+            print(
+                f"Skipping non-core NAICS opportunity before persistence: {title} "
+                f"(notice_id={notice_id}, naics={', '.join(explicit_naics)})"
+            )
+            return None
 
         persist_opportunity(cur, snapshot, runtime.run_id)
         conn.commit()
