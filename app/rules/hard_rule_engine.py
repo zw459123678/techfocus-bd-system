@@ -4,11 +4,11 @@ from typing import Any, Dict, List, Optional
 from app.common.type_models.rules import HardRuleEvaluationResult, RuleEvaluationResult
 
 CAPTURE_NOTICE_TYPES = {
-    'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'
+    'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research', 'baa', 'ara'
 }
 
 EARLY_SIGNAL_NOTICE_TYPES = {
-    'sources_sought', 'rfi', 'draft_rfp', 'industry_day', 'market_research'
+    'sources_sought', 'rfi', 'draft_rfp', 'industry_day', 'market_research', 'baa', 'ara'
 }
 
 INTEL_NOTICE_TYPES = {

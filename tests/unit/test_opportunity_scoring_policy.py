@@ -53,5 +53,6 @@ def test_score_opportunity_dimensions_emits_reference_alignment_signals():
     result = score_opportunity_dimensions(record, rule_eval, {'is_true_it_opportunity': True}, {'clearance_required': '', 'incumbent_risk': 'low', 'onsite_percent': 0})
 
     assert result['reference_alignment_score'] >= 8
+    assert 'early_capture_it_signal' in result['reference_signal_hits']
     assert 'set_aside_wosb_8a' in result['reference_signal_hits']
     assert result['staffing_feasible'] is True

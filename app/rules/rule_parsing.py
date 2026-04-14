@@ -20,7 +20,8 @@ def collect_text(record: Dict[str, Any]) -> str:
     for key in [
         'title', 'department', 'subTier', 'office', 'description', 'setAside',
         'type', 'classificationCode', 'placeOfPerformance', 'placeOfPerformanceText',
-        'uiLink', 'solicitationNumber', 'noticeType', 'typeOfSetAsideDescription'
+        'uiLink', 'solicitationNumber', 'noticeType', 'notice_type',
+        'typeOfSetAsideDescription', 'normalized_description', 'raw_description'
     ]:
         parts.append(_norm(record.get(key)))
 
@@ -112,6 +113,29 @@ def parse_date(value: Any) -> Optional[date]:
 
 
 def extract_notice_type(record: Dict[str, Any]) -> str:
+    explicit_notice_type = _norm(record.get('notice_type') or record.get('noticeType') or record.get('type')).lower()
+    if explicit_notice_type:
+        if 'sources sought' in explicit_notice_type or 'source sought' in explicit_notice_type:
+            return 'sources_sought'
+        if 'request for information' in explicit_notice_type or explicit_notice_type == 'rfi':
+            return 'rfi'
+        if 'industry day' in explicit_notice_type:
+            return 'industry_day'
+        if 'draft rfp' in explicit_notice_type:
+            return 'draft_rfp'
+        if 'market research' in explicit_notice_type:
+            return 'market_research'
+        if any(token in explicit_notice_type for token in ['broad agency announcement', 'baa']):
+            return 'baa'
+        if any(token in explicit_notice_type for token in ['agency research announcement', 'ara']):
+            return 'ara'
+        if 'commercial solutions opening' in explicit_notice_type or explicit_notice_type == 'cso':
+            return 'cso'
+        if 'other transaction' in explicit_notice_type or explicit_notice_type == 'ota':
+            return 'ota'
+        if 'solicitation' in explicit_notice_type or explicit_notice_type in {'rfp', 'rfq', 'ifb'}:
+            return 'solicitation'
+
     text = collect_text(record)
 
     if any(token in text for token in ['proposers day', 'proposer day']):
@@ -120,6 +144,10 @@ def extract_notice_type(record: Dict[str, Any]) -> str:
         return 'industry_day'
     if any(token in text for token in ['draft rfp', 'draft request for proposal']):
         return 'draft_rfp'
+    if any(token in text for token in ['broad agency announcement', ' agency announcement type ', 'baa announcement']) or re.search(r'\bbaa\b', text):
+        return 'baa'
+    if any(token in text for token in ['agency research announcement', 'ara announcement']) or re.search(r'\bara\b', text):
+        return 'ara'
     if any(token in text for token in ['open call']):
         return 'open_call'
     if re.search(r'\b(cso)\b', text) or 'commercial solutions opening' in text:

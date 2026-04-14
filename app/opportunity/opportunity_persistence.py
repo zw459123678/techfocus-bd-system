@@ -1,11 +1,11 @@
 import json
 from typing import Dict
 
-from app.common.type_models.rules import ClassificationResult
-
-
-def persist_opportunity(cur, snapshot: Dict, initial_classification: ClassificationResult, run_id: str):
-    canonical = snapshot.get('canonical', {})
+def persist_opportunity(cur, snapshot, run_id: str):
+    snapshot_dict = snapshot.payload if hasattr(snapshot, 'payload') else snapshot
+    canonical = snapshot_dict.get('canonical', {})
+    classification = canonical.get('classification', {}) or {}
+    workflow = canonical.get('workflow', {}) or {}
     cur.execute(
         '''
         INSERT INTO opportunities 
@@ -57,35 +57,35 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Classificat
             last_run_id = EXCLUDED.last_run_id
         ''',
         (
-            snapshot['notice_id'],
+            snapshot_dict['notice_id'],
             canonical.get('opportunity_id'),
-            snapshot['source'],
+            snapshot_dict['source'],
             canonical.get('source_record_id'),
             canonical.get('solicitation_number'),
-            snapshot['title'],
-            snapshot['agency'],
-            snapshot['subagency'],
-            snapshot['office'],
-            snapshot['notice_type'],
-            snapshot['naics_code'],
+            snapshot_dict['title'],
+            snapshot_dict['agency'],
+            snapshot_dict['subagency'],
+            snapshot_dict['office'],
+            snapshot_dict['notice_type'],
+            snapshot_dict['naics_code'],
             ', '.join(canonical.get('psc', [])),
-            snapshot['set_aside'],
-            snapshot['posted_date'],
-            snapshot['updated_date'],
-            snapshot['deadline'],
-            snapshot.get('inactive_date'),
-            snapshot['description'],
+            snapshot_dict['set_aside'],
+            snapshot_dict['posted_date'],
+            snapshot_dict['updated_date'],
+            snapshot_dict['deadline'],
+            snapshot_dict.get('inactive_date'),
+            snapshot_dict['description'],
             canonical.get('raw_description'),
             canonical.get('normalized_description'),
-            snapshot['contract_type'],
-            snapshot['place_of_performance'],
-            snapshot.get('contact_address'),
-            snapshot['poc_name'],
-            snapshot['poc_email'],
-            snapshot.get('poc_phone'),
-            snapshot.get('poc2_name'),
-            snapshot.get('poc2_email'),
-            snapshot.get('poc2_phone'),
+            snapshot_dict['contract_type'],
+            snapshot_dict['place_of_performance'],
+            snapshot_dict.get('contact_address'),
+            snapshot_dict['poc_name'],
+            snapshot_dict['poc_email'],
+            snapshot_dict.get('poc_phone'),
+            snapshot_dict.get('poc2_name'),
+            snapshot_dict.get('poc2_email'),
+            snapshot_dict.get('poc2_phone'),
             json.dumps(canonical.get('attachments', [])),
             json.dumps(canonical.get('links', {})),
             json.dumps(canonical.get('parsed_requirements', {})),
@@ -94,14 +94,14 @@ def persist_opportunity(cur, snapshot: Dict, initial_classification: Classificat
             canonical.get('source_status'),
             canonical.get('pipeline_status'),
             canonical.get('workflow', {}).get('assigned_to'),
-            snapshot['url'],
-            snapshot['status'],
-            initial_classification.go_type or 'WATCH',
-            initial_classification.tier or 'OPPORTUNITY',
-            initial_classification.effort_level or 'low',
-            initial_classification.workflow_status or 'DISCOVERED',
-            canonical.get('workflow', {}).get('proposal_status', 'not_started'),
-            canonical.get('workflow', {}).get('submission_status', 'not_submitted'),
+            snapshot_dict['url'],
+            snapshot_dict['status'],
+            classification.get('go_type') or 'NO_GO',
+            classification.get('tier') or 'OPPORTUNITY',
+            classification.get('effort_level') or 'low',
+            workflow.get('workflow_status') or 'DISCOVERED',
+            workflow.get('proposal_status', 'not_started'),
+            workflow.get('submission_status', 'not_submitted'),
             run_id,
         )
     )

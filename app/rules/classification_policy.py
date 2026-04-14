@@ -23,7 +23,7 @@ HIGH_FIT_CAPTURE_KEYWORDS = {
 
 
 ACTIVE_BID_TYPES = {'solicitation'}
-CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research'}
+CAPTURE_TYPES = {'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day', 'open_call', 'cso', 'ota', 'market_research', 'baa', 'ara'}
 
 
 def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEvaluationResult, score: Dict, ai_recommendation: str) -> Dict:
@@ -66,7 +66,7 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
     if ai_data_priority_signal or paragon_high_clearance_signal or high_fit_capture_signal:
         effective_capture_total_min = min(effective_capture_total_min, 50)
     if white_paper_signal and (ai_data_priority_signal or paragon_high_clearance_signal):
-        effective_capture_total_min = min(effective_capture_total_min, 49)
+        effective_capture_total_min = min(effective_capture_total_min, 48)
     has_capture_wedge = (
         preferred_set_aside_signal
         or past_performance_signal

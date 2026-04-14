@@ -11,7 +11,6 @@ from app.integrations.sam_fetcher import fetch_opportunity_details
 from app.opportunity.opportunity_context import build_processing_context
 from app.opportunity.opportunity_model import (
     update_model_attachments,
-    update_model_classification,
     update_model_requirements,
 )
 from app.opportunity.opportunity_persistence import persist_opportunity
@@ -40,7 +39,7 @@ from app.pipeline.pipeline_text import (
 )
 from app.rules.classification_policy import classify_with_policy
 from app.rules.hard_rule_engine import evaluate_hard_rules
-from app.rules.rule_engine import classify_opportunity, evaluate_record, load_rules
+from app.rules.rule_engine import evaluate_record, load_rules
 from app.rules.rule_filter_handler import handle_rule_filtered
 from app.scoring.ai_scoring import score_opportunity
 from app.scoring.win_probability import compute_win_probability
@@ -107,9 +106,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
 
         print(f"Processing: {title}")
 
-        initial_classification = classify_opportunity(rule_eval)
-        opportunity = update_model_classification(opportunity, initial_classification)
-        persist_opportunity(cur, snapshot, initial_classification, runtime.run_id)
+        persist_opportunity(cur, snapshot, runtime.run_id)
         conn.commit()
 
         if not rule_eval.passes:

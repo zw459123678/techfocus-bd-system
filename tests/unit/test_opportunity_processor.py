@@ -78,8 +78,6 @@ def test_process_single_opportunity_closes_db_resources_on_exception(monkeypatch
     )
     monkeypatch.setattr('app.pipeline.opportunity_processor.get_db_conn', lambda **kwargs: conn)
     monkeypatch.setattr('app.pipeline.opportunity_processor.load_existing_state', lambda cur, notice_id: {})
-    monkeypatch.setattr('app.pipeline.opportunity_processor.classify_opportunity', lambda rule_eval: {})
-    monkeypatch.setattr('app.pipeline.opportunity_processor.update_model_classification', lambda opportunity, classification: opportunity)
     monkeypatch.setattr('app.pipeline.opportunity_processor.persist_opportunity', lambda *args, **kwargs: None)
     monkeypatch.setattr('app.pipeline.opportunity_processor.fetch_attachment_text', lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError('boom')))
 

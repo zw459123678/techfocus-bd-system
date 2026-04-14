@@ -190,3 +190,22 @@ def test_classify_with_policy_promotes_white_paper_intelligence_solicitation_wit
     )
 
     assert result.go_type == "GO_CAPTURE"
+
+
+def test_classify_with_policy_promotes_white_paper_intelligence_solicitation_at_48_total_score():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {
+            "total_score": 48,
+            "win_probability_value": 0.46,
+            "timing_actionability": 7,
+            "reference_alignment_score": 9,
+            "staffing_feasible": True,
+            "white_paper_signal": True,
+            "ai_data_priority_signal": True,
+        },
+        "GO",
+    )
+
+    assert result.go_type == "GO_CAPTURE"

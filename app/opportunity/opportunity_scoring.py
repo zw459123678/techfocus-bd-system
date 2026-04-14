@@ -135,7 +135,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         accessibility = accessibility_max
     elif _contains_any(set_aside, ['small business', 'set-aside']):
         accessibility = max(1, accessibility_max - 3)
-    elif notice_type == 'sources_sought':
+    elif notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
         accessibility = max(1, accessibility_max - 6)
     elif _contains_any(text, ['restricted pool', 'restricted', 'bpa holder']):
         accessibility = max(1, accessibility_max // 2)
@@ -160,7 +160,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     if rule_eval.is_past_due:
         if notice_type == 'solicitation':
             timing_actionability = 0
-        elif notice_type in {'sources_sought', 'rfi'}:
+        elif notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
             timing_actionability = max(1, timing_max // 3)
         else:
             timing_actionability = max(1, timing_max // 4)
@@ -182,7 +182,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     contract_type_fit = max(0, min(contract_type_max, contract_type_fit))
 
     strategic_value = max(1, strategic_max // 2)
-    if notice_type in {'sources_sought', 'rfi'}:
+    if notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
         strategic_value += max(1, strategic_max // 5)
     if agency_fit <= max(1, agency_fit_max // 2):
         strategic_value += max(1, strategic_max // 5)
@@ -221,7 +221,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         capability_fit = max(0, capability_fit - blocker_penalty)
         competition_risk = max(0, competition_risk - min(4, len(mandatory_blockers) * 2))
 
-    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
         capability_fit = max(capability_fit, max(5, capability_max // 3))
         contract_type_fit = max(contract_type_fit, max(5, contract_type_max // 2))
         strategic_value = max(strategic_value, max(7, strategic_max - 1))
@@ -240,7 +240,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         win_probability = 'Low'
         win_probability_value = float(win_policy.get('low_value', 0.25))
 
-    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+    if high_fit_fallback_signal and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
         win_probability = 'Low'
         win_probability_value = max(win_probability_value, float(win_policy.get('low_value', 0.25)))
 
@@ -300,6 +300,9 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     if has_preferred_set_aside:
         reference_alignment_score += 2
         reference_signal_hits.append('set_aside_wosb_8a')
+    if notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'} and (has_core_stack_signal or ai_data_priority_signal):
+        reference_alignment_score += 2
+        reference_signal_hits.append('early_capture_it_signal')
     if has_core_stack_signal:
         reference_alignment_score += 2
         reference_signal_hits.append('core_stack_match')

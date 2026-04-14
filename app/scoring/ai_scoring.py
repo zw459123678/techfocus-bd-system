@@ -122,6 +122,7 @@ Decision process:
 Hard blocker guidance:
 - Past-due solicitations must not be GO.
 - Past-due sources sought / RFIs should normally be NO-GO, not GO.
+- For high-value early capture notices (sources sought, RFI, BAA, ARA, white-paper style solicitations) in AI/data/cyber/advanced software, incomplete information is NOT by itself a hard blocker. In those cases, prefer GO with Low probability plus a next step to obtain the full package and shape capture.
 - If the core work is environmental remediation, radiological field work, construction, hardware procurement, product resale, or product-specific maintenance, do NOT treat it as a normal IT services fit just because it mentions data, AI, cyber, reporting, or software.
 - If a named platform/product is effectively mandatory (for example UiPath, Medialab, Archibus, Planon, FM:Systems), treat missing platform ecosystem / authorization / past performance as a negative scoring factor, not an automatic NO-GO.
 - If the work is implementation, integration, configuration, migration, managed support, or platform support services around a named platform, it can still be a GO if the overall fit is viable.
@@ -150,6 +151,22 @@ SOW / REQUIREMENTS (from attached PDF): {pdf_text}
 """
 
 
+INSUFFICIENT_INFO_TERMS = [
+    'insufficient information',
+    'incomplete solicitation information',
+    'truncated content',
+    'minimal information',
+    'vague scope',
+    'cannot assess',
+    'unable to assess',
+    'no substantive sow',
+    'without complete requirements',
+]
+
+EARLY_CAPTURE_NOTICE_TYPES = {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'proposers_day', 'cso', 'ota', 'open_call', 'baa', 'ara'}
+WHITE_PAPER_TERMS = ['white paper', 'baa', 'ara', 'broad agency announcement', 'agency research announcement', 'commercial solutions opening', 'cso']
+
+
 def _normalize_response(payload):
     if not payload:
         return None
@@ -175,6 +192,74 @@ def _normalize_response(payload):
         platform_dependency=payload['platform_dependency'],
         mandatory_blockers=list(payload['mandatory_blockers']),
     )
+
+
+def _is_incomplete_info_no_go(payload: dict) -> bool:
+    recommendation = str(payload.get('recommendation', '') or '').upper().strip()
+    if recommendation != 'NO-GO':
+        return False
+
+    hay = ' '.join([
+        str(payload.get('reason', '') or ''),
+        ' '.join(str(x) for x in (payload.get('risks') or [])),
+        ' '.join(str(x) for x in (payload.get('mandatory_blockers') or [])),
+    ]).lower()
+    return any(term in hay for term in INSUFFICIENT_INFO_TERMS)
+
+
+def _apply_capture_guardrails(payload, title, description, pdf_text, rule_context=None):
+    payload = dict(payload or {})
+    raw_rule_context = to_serializable(rule_context) or {}
+    rule_eval = ensure_rule_evaluation_result(raw_rule_context)
+    hard_eval = ensure_hard_rule_evaluation_result(raw_rule_context)
+    requirements = dict(raw_rule_context.get('requirements', {}) or {})
+
+    if not payload or not _is_incomplete_info_no_go(payload):
+        return payload
+    if rule_eval.is_past_due:
+        return payload
+    if str(hard_eval.hard_disposition or '').upper().strip() == 'NO_GO':
+        return payload
+
+    notice_type = str(rule_eval.notice_type or '').lower()
+    response_type = str(requirements.get('response_type', '') or '').lower()
+    text = ' '.join([
+        (title or '').lower(),
+        (description or '').lower(),
+        (pdf_text or '').lower(),
+        response_type,
+        ' '.join(str(x).lower() for x in (rule_eval.matched_keywords or [])),
+    ])
+    high_fit_capture_signal = any(term in text for term in HIGH_FIT_TERMS)
+    secure_or_advanced_signal = any(term in text for term in HIGH_VALUE_SECURE_TERMS)
+    white_paper_signal = any(term in text for term in WHITE_PAPER_TERMS)
+    early_capture_signal = notice_type in EARLY_CAPTURE_NOTICE_TYPES or white_paper_signal
+
+    if not early_capture_signal:
+        return payload
+    if not (high_fit_capture_signal or secure_or_advanced_signal):
+        return payload
+
+    payload['recommendation'] = 'GO'
+    payload['win_probability'] = 'Low'
+    payload['is_true_it_opportunity'] = True
+    payload['reason'] = (
+        'High-value early capture IT/cyber/AI signal is present. '
+        'Available notice details are incomplete, but that should drive a cautious GO capture decision rather than an automatic NO-GO.'
+    )
+    payload['suggested_next_step'] = (
+        'Obtain the full solicitation package or briefing materials, validate scope and eligibility, and prepare a focused capture response.'
+    )
+    payload['mandatory_blockers'] = [
+        blocker for blocker in (payload.get('mandatory_blockers') or [])
+        if not any(term in str(blocker).lower() for term in INSUFFICIENT_INFO_TERMS)
+    ]
+    risks = list(payload.get('risks') or [])
+    risks.append('Incomplete information still requires manual document review before bid/no-bid commitment')
+    payload['risks'] = sorted(set(risks))
+    if not payload.get('core_work_type') or 'unknown' in str(payload.get('core_work_type', '')).lower():
+        payload['core_work_type'] = 'early_capture_it_services'
+    return payload
 
 
 def _fallback_score(title, description, pdf_text, rule_context=None):
@@ -249,7 +334,7 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         reason_bits.append('Fallback scoring detected some non-IT support elements, but the primary scope is still strong IT transformation / enterprise support work.')
         risks.append('Scope includes mixed support elements; review for incidental non-IT work')
         suggested_next_step = 'Review the PWS to confirm the primary labor mix is still centered on enterprise IT transformation and support services.'
-    elif (has_high_fit or has_high_fit_title) and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day'}:
+    elif (has_high_fit or has_high_fit_title) and notice_type in {'sources_sought', 'rfi', 'market_research', 'draft_rfp', 'industry_day', 'baa', 'ara'}:
         recommendation = 'GO'
         win_probability = 'Low'
         core_work_type = 'early_capture_it_transformation'
@@ -264,6 +349,14 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         reason_bits.append('Fallback scoring detected a high-value secure cyber / analytics / advanced software solicitation aligned to TechFocus and Paragon strengths.')
         risks.append('AI provider unavailable; fallback decision is conservative')
         suggested_next_step = 'Review the solicitation and attachments, then prepare a focused technical response and capture plan.'
+    elif has_high_fit_title and notice_type in {'baa', 'ara', 'open_call', 'cso', 'ota'}:
+        recommendation = 'GO'
+        win_probability = 'Low'
+        core_work_type = 'early_capture_research_call'
+        reason_bits.append('Fallback scoring detected a high-fit title signal on an early research or white-paper style notice.')
+        risks.append('AI provider unavailable; title-driven fallback remains conservative')
+        risks.append('Manual review of full notice package is still required')
+        suggested_next_step = 'Review the full notice and any attachment package, then prepare a focused capture response or white paper decision.'
     elif has_high_fit_title:
         recommendation = 'NO-GO'
         win_probability = 'Low'
@@ -310,7 +403,9 @@ def score_opportunity(title, description, pdf_text, rule_context=None):
         pdf_text=(pdf_text or '')[:15000],
     )
     try:
-        return _normalize_response(generate_json(prompt))
+        payload = generate_json(prompt)
+        payload = _apply_capture_guardrails(payload, title, description, pdf_text, rule_context)
+        return _normalize_response(payload)
     except Exception as e:
         print(f'Error calling configured AI provider: {e}')
         fallback = _fallback_score(title, description, pdf_text, rule_context)

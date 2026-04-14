@@ -45,3 +45,106 @@ def test_score_opportunity_serializes_typed_rule_context(monkeypatch):
 
     assert '"hard_disposition": "PASS"' in captured["prompt"]
     assert result.recommendation == "GO"
+
+
+def test_score_opportunity_promotes_incomplete_high_value_rfi_to_cautious_go(monkeypatch):
+    monkeypatch.setattr(
+        ai_scoring,
+        "generate_json",
+        lambda prompt: {
+            "recommendation": "NO-GO",
+            "win_probability": "Low",
+            "reason": "RFI with minimal information and extremely vague scope - insufficient detail to assess true requirements or develop competitive positioning",
+            "risks": ["No substantive SOW or requirements provided"],
+            "missing_capabilities": [],
+            "suggested_next_step": "Monitor for follow-on RFP",
+            "core_work_type": "AI/ML services",
+            "is_true_it_opportunity": True,
+            "platform_dependency": "none",
+            "mandatory_blockers": ["Insufficient information to make informed pursuit decision"],
+        },
+    )
+
+    result = ai_scoring.score_opportunity(
+        "RFI for HRD AI Tools and Automations",
+        "Artificial intelligence and automation support for HRD workflows",
+        "",
+        ScoreContextResult(
+            rule_score=3,
+            score_breakdown={"fit": 1},
+            notice_type="rfi",
+            deadline_date="2026-05-01",
+            is_past_due=False,
+            rule_reasons=["fit"],
+            hard_disposition="PASS",
+            hard_reasons=[],
+            requirements={"response_type": ""},
+        ),
+    )
+
+    assert result.recommendation == "GO"
+    assert result.win_probability == "Low"
+    assert "manual document review" in " ".join(result.risks).lower()
+    assert result.mandatory_blockers == []
+    assert result.is_true_it_opportunity is True
+
+
+def test_score_opportunity_keeps_non_early_notice_incomplete_no_go(monkeypatch):
+    monkeypatch.setattr(
+        ai_scoring,
+        "generate_json",
+        lambda prompt: {
+            "recommendation": "NO-GO",
+            "win_probability": "Low",
+            "reason": "Insufficient information provided to make informed pursuit decision",
+            "risks": ["Cannot assess technical requirements"],
+            "missing_capabilities": [],
+            "suggested_next_step": "Obtain full details",
+            "core_work_type": "Unknown - insufficient data",
+            "is_true_it_opportunity": True,
+            "platform_dependency": "none",
+            "mandatory_blockers": ["Insufficient solicitation information to make informed decision"],
+        },
+    )
+
+    result = ai_scoring.score_opportunity(
+        "Maintenance Software",
+        "Commercial license renewal and maintenance support",
+        "",
+        ScoreContextResult(
+            rule_score=1,
+            score_breakdown={"fit": 1},
+            notice_type="other",
+            deadline_date="2026-05-01",
+            is_past_due=False,
+            rule_reasons=["fit"],
+            hard_disposition="PASS",
+            hard_reasons=[],
+            requirements={"response_type": ""},
+        ),
+    )
+
+    assert result.recommendation == "NO-GO"
+
+
+def test_fallback_score_promotes_high_fit_baa_title_to_go():
+    result = ai_scoring._fallback_score(
+        "Resilient Analytic Platforms for Intelligence Delivery (RAPID)",
+        "Broad agency announcement for resilient analytic platforms and intelligence delivery.",
+        "",
+        ScoreContextResult(
+            rule_score=4,
+            score_breakdown={"fit": 1},
+            notice_type="baa",
+            deadline_date="2026-05-01",
+            is_past_due=False,
+            rule_reasons=["fit"],
+            hard_disposition="PASS",
+            hard_reasons=[],
+            requirements={"response_type": "baa"},
+        ),
+    )
+
+    assert result.recommendation == "GO"
+    assert result.win_probability == "Low"
+    assert "early research" in result.reason.lower() or "high-fit early capture" in result.reason.lower()

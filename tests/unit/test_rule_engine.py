@@ -24,6 +24,17 @@ def test_extract_notice_type_detects_rfi_and_industry_day_from_body_text():
     assert extract_notice_type(record) == "industry_day"
 
 
+def test_extract_notice_type_prefers_explicit_notice_type_field():
+    assert extract_notice_type({"notice_type": "RFI"}) == "rfi"
+    assert extract_notice_type({"notice_type": "solicitation"}) == "solicitation"
+
+
+def test_extract_notice_type_detects_baa_and_ara_from_explicit_or_body_text():
+    assert extract_notice_type({"notice_type": "BAA"}) == "baa"
+    assert extract_notice_type({"description": "This Broad Agency Announcement seeks AI and analytics concepts."}) == "baa"
+    assert extract_notice_type({"description": "ARA announcement type: Initial announcement for resilient analytic platforms."}) == "ara"
+
+
 def test_evaluate_record_hard_rejects_past_due_solicitation():
     record = {
         "title": "Request for Proposal - Cyber Operations Support",

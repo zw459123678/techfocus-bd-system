@@ -5,7 +5,7 @@ from app.rules.rule_parsing import keyword_matches
 
 CAPTURE_LIKE_NOTICE_TYPES = {
     'sources_sought', 'rfi', 'draft_rfp', 'proposers_day', 'industry_day',
-    'open_call', 'cso', 'ota', 'market_research', 'award_notice'
+    'open_call', 'cso', 'ota', 'market_research', 'baa', 'ara', 'award_notice'
 }
 
 

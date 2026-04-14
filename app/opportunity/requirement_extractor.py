@@ -8,9 +8,9 @@ KEYWORD_BUCKETS = {
         'data analytics', 'data engineering', 'zero trust', 'systems engineering',
         'software development', 'application development', 'devsecops', 'integration'
     ],
-    'contract_type': ['idiq', 'task order', 'bpa', 'rfp', 'rfq', 'sources sought', 'rfi', 'ota', 'cso'],
+    'contract_type': ['idiq', 'task order', 'bpa', 'rfp', 'rfq', 'sources sought', 'rfi', 'ota', 'cso', 'baa', 'ara', 'broad agency announcement', 'agency research announcement'],
     'clearance_required': ['top secret', 'ts/sci', 'secret', 'public trust', 'clearance'],
-    'response_type': ['capability statement', 'white paper', 'technical proposal', 'oral presentation', 'quote'],
+    'response_type': ['capability statement', 'white paper', 'technical proposal', 'oral presentation', 'quote', 'rfi', 'sources sought', 'baa', 'ara', 'broad agency announcement', 'agency research announcement'],
     'named_products': ['uipath', 'medialab', 'archibus', 'planon', 'fm:systems', 'fm systems', 'servicenow', 'salesforce'],
     'delivery_model': ['oconus', 'sofa', 'onsite', 'on-site', 'local presence', 'resident on-site'],
     'mandatory_credentials': ['faa part 107', 'rad ii', 'industrial hygienist', 'top secret', 'ts/sci', 'professional engineer', 'public trust', '8140'],
