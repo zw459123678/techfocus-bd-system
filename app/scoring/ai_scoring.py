@@ -22,6 +22,22 @@ from app.integrations.ai_client import generate_json
 
 
 HIGH_FIT_TERMS = [
+    'cmmc',
+    'c3pao',
+    'rmf',
+    'zero trust',
+    'penetration testing',
+    'security operations center',
+    'soc',
+    'disa',
+    'intelligence community',
+    'predictive analytics',
+    'analytics',
+    'intelligence',
+    'targeting',
+    'cloud migration',
+    'data governance',
+    'devsecops',
     'technology transformation',
     'digital transformation',
     'digital modernization',
@@ -41,8 +57,31 @@ HIGH_FIT_TERMS = [
     'data management',
 ]
 
+HIGH_VALUE_SECURE_TERMS = [
+    'cmmc', 'c3pao', 'rmf', 'zero trust', 'penetration testing', 'security operations center',
+    'top secret', 'ts/sci', 'disa', 'intelligence community', 'targeting', 'killchain',
+    'predictive analytics', 'analytics', 'analytic', 'intelligence', 'information assurance', 'assured cloud',
+]
+
 NEGATIVE_NON_IT_TERMS = [
+    'fuel support',
+    'petroleum',
+    'base operations support',
+    'elevator',
+    'patient lift',
     'construction',
+    'janitorial',
+    'office rental',
+    'coworking space',
+    'real estate',
+    'lease',
+    'leasing',
+    'rental',
+    'commercial displays',
+    'cables',
+    'clerical',
+    'administrative staffing',
+    'eeo support',
     'hvac',
     'plumbing',
     'roofing',
@@ -218,6 +257,13 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         risks.append('AI provider unavailable; fallback decision is conservative')
         risks.append('Early-stage capture with limited certainty')
         suggested_next_step = 'Review the notice and attachments, then prepare a short capture response or capability brief.'
+    elif (has_high_fit or has_high_fit_title) and notice_type == 'solicitation' and any(term in text for term in HIGH_VALUE_SECURE_TERMS):
+        recommendation = 'GO'
+        win_probability = 'Low'
+        core_work_type = 'secure_advanced_it_services'
+        reason_bits.append('Fallback scoring detected a high-value secure cyber / analytics / advanced software solicitation aligned to TechFocus and Paragon strengths.')
+        risks.append('AI provider unavailable; fallback decision is conservative')
+        suggested_next_step = 'Review the solicitation and attachments, then prepare a focused technical response and capture plan.'
     elif has_high_fit_title:
         recommendation = 'NO-GO'
         win_probability = 'Low'

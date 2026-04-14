@@ -25,6 +25,9 @@ HIGH_COMPETITION_TERMS = ['multiple award contract', 'mac', 'seaport', 'gwac', '
 FULL_AND_OPEN_TERMS = ['full and open', 'unrestricted']
 LOWER_COMPETITION_TERMS = ['8(a)', 'wosb', 'edwosb', 'small business', 'set-aside', 'sources sought', 'rfi', 'industry day']
 AGENCY_FAMILIARITY = {
+    'intelligence community': 15,
+    'disa': 15,
+    'nsa': 15,
     'navy': 15,
     'marine corps': 14,
     'dod': 13,
@@ -41,6 +44,23 @@ AGENCY_FAMILIARITY = {
 }
 
 CYBER_TERMS = ['cyber', 'cybersecurity', 'zero trust', 'rmf', 'ato', 'cmmc', 'security']
+HIGH_SECURITY_TERMS = ['cmmc', 'c3pao', 'rmf', 'zero trust', 'penetration testing', 'soc', 'security operations center']
+HIGH_CLEARANCE_TERMS = ['top secret', 'ts/sci', 'secret']
+AI_DATA_TERMS = [
+    'artificial intelligence',
+    'machine learning',
+    'predictive analytics',
+    'analytics',
+    'analytic',
+    'automation',
+    'devsecops',
+    'data governance',
+    'cloud migration',
+    'intelligence',
+    'targeting',
+    'software development',
+    'application development',
+]
 COLORADO_TERMS = ['colorado', 'denver', 'boulder', 'longmont', 'arvada']
 REMOTE_TERMS = ['remote', 'hybrid', 'telework']
 OCONUS_TERMS = ['oconus', 'outside the continental united states', 'sofa', 'germany', 'japan', 'korea', 'kuwait', 'qatar']
@@ -91,7 +111,11 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     agency = _lower(rule_eval.agency or record.get('department'))
     set_aside = _lower(rule_eval.set_aside or record.get('setAside') or record.get('typeOfSetAside'))
     contract_type = _lower(record.get('type') or record.get('noticeType'))
-    text = ' '.join([title, desc, agency, set_aside, contract_type])
+    requirement_lines_text = ' '.join(str(x) for x in (requirements.get('requirement_lines') or [])[:20])
+    capability_keywords_text = ' '.join(str(x) for x in (requirements.get('capability_keywords') or []))
+    clearance_required = str(requirements.get('clearance_required', '') or '').lower()
+    response_type = str(requirements.get('response_type', '') or '').lower()
+    text = ' '.join([title, desc, agency, set_aside, contract_type, requirement_lines_text.lower(), capability_keywords_text.lower(), clearance_required, response_type])
     notice_type = rule_eval.notice_type or 'other'
     matched_keywords = rule_eval.matched_keywords or []
     excluded_keywords = rule_eval.excluded_keywords or []
@@ -177,7 +201,6 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     past_performance_match = min(1.0, best_experience_score / 6.0)
 
     compliance_feasibility = 0.8
-    clearance_required = str(requirements.get('clearance_required', '') or '').lower()
     if any(token in clearance_required for token in ['top secret', 'ts/sci', 'sap']):
         compliance_feasibility = 0.2
     elif 'secret' in clearance_required:
@@ -240,12 +263,26 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         _contains_any(agency, ['dod', 'army', 'navy', 'air force', 'marine', 'space force'])
         and _contains_any(text, CYBER_TERMS)
     )
+    paragon_high_clearance_signal = (
+        _contains_any(agency + ' ' + text, ['dod', 'army', 'navy', 'air force', 'marine', 'space force', 'disa', 'intelligence community', 'nsa'])
+        and (_contains_any(text, HIGH_SECURITY_TERMS) or _contains_any(text, AI_DATA_TERMS) or _contains_any(text, CYBER_TERMS))
+        and _contains_any(clearance_required + ' ' + text, HIGH_CLEARANCE_TERMS)
+    )
+    ai_data_priority_signal = _contains_any(text, AI_DATA_TERMS)
+    white_paper_signal = 'white paper' in response_type or 'white paper' in text or 'do not submit a formal proposal' in text or 'baa' in text or 'ara' in text
+
+    if ai_data_priority_signal:
+        capability_fit = min(capability_max, capability_fit + 2)
+        strategic_value = min(strategic_max, strategic_value + 2)
+    if paragon_high_clearance_signal:
+        agency_fit = min(agency_fit_max, agency_fit + 2)
+        strategic_value = min(strategic_max, strategic_value + 2)
     staffing_feasible = (
         onsite_percent < 70
         and not _contains_any(text, OCONUS_TERMS)
-        and not _contains_any(clearance_required, ['top secret', 'ts/sci'])
         and platform_dependency != 'mandatory_named_platform'
         and not mandatory_blockers
+        and (not _contains_any(clearance_required, ['top secret', 'ts/sci']) or paragon_high_clearance_signal)
     )
     remote_or_colorado_signal = (
         _contains_any(text, REMOTE_TERMS)
@@ -272,6 +309,15 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
     if has_paragon_dod_cyber_signal:
         reference_alignment_score += 2
         reference_signal_hits.append('paragon_adds_dod_cyber')
+    if paragon_high_clearance_signal:
+        reference_alignment_score += 3
+        reference_signal_hits.append('paragon_high_clearance_cyber')
+    if ai_data_priority_signal:
+        reference_alignment_score += 2
+        reference_signal_hits.append('ai_data_software_priority')
+    if white_paper_signal:
+        reference_alignment_score += 2
+        reference_signal_hits.append('white_paper_capture_signal')
     if past_performance_signal:
         reference_alignment_score += 1
         reference_signal_hits.append('past_performance_available')
@@ -283,7 +329,7 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         reference_signal_hits.append('remote_or_co_staffing')
 
     reference_conditional_flags = []
-    if _contains_any(clearance_required, SECRET_TERMS) and 'ts/sci' not in clearance_required:
+    if 'secret' in clearance_required and not any(term in clearance_required for term in ['top secret', 'ts/sci']):
         reference_conditional_flags.append('conditional_secret_classified')
     if _contains_any(text, HEALTHCARE_TERMS):
         reference_conditional_flags.append('conditional_healthcare_hipaa')
@@ -314,9 +360,13 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         'reference_alignment_score': reference_alignment_score,
         'reference_signal_hits': reference_signal_hits,
         'reference_conditional_flags': reference_conditional_flags,
+        'response_type': response_type,
+        'white_paper_signal': white_paper_signal,
         'preferred_set_aside_signal': has_preferred_set_aside,
         'past_performance_signal': past_performance_signal,
         'staffing_feasible': staffing_feasible,
         'paragon_dod_cyber_signal': has_paragon_dod_cyber_signal,
+        'paragon_high_clearance_signal': paragon_high_clearance_signal,
+        'ai_data_priority_signal': ai_data_priority_signal,
         'remote_or_colorado_signal': remote_or_colorado_signal,
     }

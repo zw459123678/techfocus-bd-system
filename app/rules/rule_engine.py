@@ -254,6 +254,10 @@ def evaluate_record(record: Dict[str, Any]) -> RuleEvaluationResult:
         hard_reject = True
         reasons.extend(strategic_reject_reasons)
 
+    if strict_required and not naics_match:
+        hard_reject = True
+        reasons.append('NAICS outside approved core GovCon IT whitelist')
+
     watch_reasons = collect_watch_reasons(text, naics, watch_rules)
 
     capture_like_notice = notice_type in CAPTURE_LIKE_NOTICE_TYPES
@@ -281,7 +285,7 @@ def evaluate_record(record: Dict[str, Any]) -> RuleEvaluationResult:
         or high_fit_capture_signal
         or (is_past_due and has_signal)
     )
-    if strict_required and not naics_match and not capture_like_notice:
+    if strict_required and not naics_match:
         passes = False
     if watch_reasons and not hard_reject and rule_score >= scoring.get('watch_score_floor', 1):
         reasons.extend(watch_reasons)

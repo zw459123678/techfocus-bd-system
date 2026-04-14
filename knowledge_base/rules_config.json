@@ -1,7 +1,7 @@
 {
   "naics": {
-    "core": ["541511", "541512", "541513", "541519", "541330", "541715", "518210"],
-    "strict_required": false
+    "core": ["541511", "541512", "541513", "541519", "541715", "518210"],
+    "strict_required": true
   },
   "set_asides": {
     "preferred": [
@@ -22,12 +22,23 @@
       "zero trust",
       "cloud",
       "cloud migration",
+      "predictive analytics",
+      "analytics",
+      "intelligence",
+      "targeting",
+      "data governance",
       "data analytics",
       "data engineering",
       "data platform",
       "data management",
       "automation",
       "devsecops",
+      "cmmc",
+      "c3pao",
+      "rmf",
+      "penetration testing",
+      "security operations center",
+      "soc",
       "platform engineering",
       "systems integration",
       "integration",
@@ -70,6 +81,8 @@
       "Navy",
       "Air Force",
       "Space Force",
+      "DISA",
+      "Intelligence Community",
       "SOCOM",
       "TRANSCOM",
       "DHS",

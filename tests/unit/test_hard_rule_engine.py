@@ -12,8 +12,8 @@ def test_hard_rules_no_go_for_named_product_procurement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'NO_GO'
-    assert any('dependency' in reason.lower() for reason in result.hard_reasons) or any('dependency' in reason.lower() for reason in result.watch_reasons)
+    assert result.hard_disposition == 'PASS'
+    assert any('dependency' in reason.lower() for reason in result.watch_reasons)
 
 
 def test_hard_rules_watch_for_expired_sources_sought():
@@ -55,9 +55,9 @@ def test_hard_rules_watch_for_full_and_open_heavy_onsite():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'NO_GO'
-    assert any('full & open' in reason.lower() for reason in result.hard_reasons)
-    assert any('onsite' in reason.lower() for reason in result.hard_reasons)
+    assert result.hard_disposition == 'PASS'
+    assert any('full & open' in reason.lower() for reason in result.watch_reasons)
+    assert any('onsite' in reason.lower() for reason in result.watch_reasons)
 
 
 def test_hard_rules_watch_for_public_trust_8140_and_90_percent_onsite():
@@ -77,9 +77,9 @@ def test_hard_rules_watch_for_public_trust_8140_and_90_percent_onsite():
 
     result = evaluate_hard_rules(record, rule_eval, requirements)
 
-    assert result.hard_disposition == 'NO_GO'
-    assert any('8140' in reason or 'Public Trust' in reason or 'screening' in reason for reason in result.hard_reasons)
-    assert any('onsite' in reason.lower() for reason in result.hard_reasons)
+    assert result.hard_disposition == 'PASS'
+    assert any('8140' in reason or 'Public Trust' in reason or 'screening' in reason for reason in result.watch_reasons)
+    assert any('onsite' in reason.lower() for reason in result.watch_reasons)
 
 
 def test_hard_rules_no_go_for_oconus_delivery_burden():
@@ -106,7 +106,7 @@ def test_hard_rules_no_go_for_iwms_ecosystem_requirement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'NO_GO'
+    assert result.hard_disposition == 'PASS'
     assert any('iwms' in reason.lower() or 'archibus' in reason.lower() for reason in (result.hard_reasons + result.watch_reasons))
 
 
@@ -120,7 +120,7 @@ def test_hard_rules_no_go_for_uipath_platform_requirement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'NO_GO'
+    assert result.hard_disposition == 'PASS'
     assert any('uipath' in reason.lower() for reason in (result.hard_reasons + result.watch_reasons))
 
 
@@ -134,8 +134,50 @@ def test_hard_rules_watch_for_formal_rpa_solicitation_without_platform_text():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
+    assert result.hard_disposition == 'PASS'
+    assert any('rpa bot opportunity' in reason.lower() or 'platform-specific experience' in reason.lower() for reason in result.watch_reasons)
+
+
+def test_hard_rules_no_go_for_real_estate_leasing():
+    record = {
+        'title': 'ICE Office Rental Requirement',
+        'description': 'Office rental and coworking space lease for federal staff.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
     assert result.hard_disposition == 'NO_GO'
-    assert any('rpa bot opportunity' in reason.lower() or 'platform-specific experience' in reason.lower() for reason in result.hard_reasons)
+    assert any('real_estate_leasing' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_administrative_staffing():
+    record = {
+        'title': 'EEO Administrative Support Services',
+        'description': 'Administrative staffing and clerical support for the EEO office.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('administrative_staffing' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_no_go_for_fuel_petroleum_support():
+    record = {
+        'title': 'Petroleum Fuel Support Services',
+        'description': 'Fuel support, petroleum distribution, and tank farm operations.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('fuel_petroleum_facilities' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
 
 
 def test_hard_rules_no_go_for_state_local_opportunity():
@@ -208,7 +250,7 @@ def test_hard_rules_no_go_for_rf_satcom():
     assert any('rf_telecom_satcom' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
 
 
-def test_hard_rules_no_go_for_incumbent_without_set_aside_lane():
+def test_hard_rules_watch_for_incumbent_without_set_aside_lane():
     record = {
         'title': 'Follow-On Enterprise O&M Support',
         'description': 'Sole source bridge contract for incumbent follow-on enterprise operations and maintenance support.',
@@ -218,8 +260,8 @@ def test_hard_rules_no_go_for_incumbent_without_set_aside_lane():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'NO_GO'
-    assert any('incumbent' in reason.lower() or 'sole-source' in reason.lower() or 'set-aside wedge' in reason.lower() for reason in result.hard_reasons)
+    assert result.hard_disposition == 'PASS'
+    assert any('incumbent' in reason.lower() or 'sole-source' in reason.lower() or 'wedge' in reason.lower() for reason in result.watch_reasons)
 
 
 def test_hard_rules_do_not_flag_state_local_from_generic_compliance_clause():

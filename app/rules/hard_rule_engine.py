@@ -40,6 +40,12 @@ IWMS_TERMS = [
 ]
 
 NON_IT_FIELD_TERMS = {
+    'real_estate_leasing': [
+        'coworking space', 'office rental', 'real estate', 'office lease', 'workspace lease', 'commercial lease',
+    ],
+    'fuel_petroleum_facilities': [
+        'fuel support', 'petroleum', 'fuel system', 'bulk fuel', 'hydrant system', 'tank farm',
+    ],
     'state_local_government': [
         'state government', 'local government', 'city of ', 'county of ', 'state of ',
         'commonwealth of ', 'municipal government', 'municipality',
@@ -61,7 +67,10 @@ NON_IT_FIELD_TERMS = {
     ],
     'hardware_procurement': [
         'hardware procurement', 'equipment purchase', 'appliance purchase', 'supply only',
-        'spare parts', 'warehouse stock',
+        'spare parts', 'warehouse stock', 'commercial displays', 'cables', 'switches', 'routers', 'leasing', 'rental',
+    ],
+    'administrative_staffing': [
+        'eeo support', 'clerical', 'administrative staffing', 'administrative support', 'general admin support',
     ],
     'mainframe_legacy': [
         'cobol', 'mainframe', 'z/os', 'zos', 'cics', 'jcl', 'assembler',
@@ -105,7 +114,7 @@ HEAVY_ONSITE_TERMS = [
 ]
 
 CRITICAL_MANDATORY_TERMS = [
-    'ts/sci', 'top secret', 'special access program', 'sap eligibility', 'faa certified',
+    'faa certified',
     'faa part 107', 'rad ii', 'industrial hygienist', 'licensed clinician',
     'uscg captain license', 'professional engineer', 'pe license', 'active medical license',
 ]
@@ -225,7 +234,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
         flags['deadline_passed'] = True
         if notice_type in EARLY_SIGNAL_NOTICE_TYPES:
             flags['notice_stage_flags'].append('past_due_early_signal')
-            watch_reasons.append('Past due early-stage notice; do not pursue further without a fresh triggering change')
+            reasons.append('Past due early-stage notice; do not pursue further without a fresh triggering change')
         elif notice_type not in INTEL_NOTICE_TYPES:
             reasons.append('Past due and not eligible for active pursuit')
 
@@ -251,7 +260,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
 
     incumbent_hits = _match_terms(combined_text, INCUMBENT_SOLE_SOURCE_TERMS)
     if incumbent_hits and not set_aside_present:
-        flags['reference_hard_stops'].append({'label': 'incumbent_without_set_aside_path', 'terms': incumbent_hits[:4]})
+        watch_reasons.append('Incumbent / sole-source / follow-on pattern detected; require a clear wedge, mission fit, or differentiated past performance')
 
     for label, terms in NON_IT_FIELD_TERMS.items():
         haystack = buyer_text if label == 'state_local_government' else combined_text
@@ -301,6 +310,9 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     if 'secret' in clearance_required and 'ts/sci' not in clearance_required:
         watch_reasons.append('Secret-classified delivery requires explicit staffing, clearance, and vehicle validation')
 
+    if any(term in clearance_required for term in ['top secret', 'ts/sci']) and any(term in combined_text for term in ['cmmc', 'c3pao', 'rmf', 'zero trust', 'cyber', 'penetration']):
+        watch_reasons.append('High-clearance cyber scope may still be attractive if Paragon staffing and credential coverage are confirmed')
+
     healthcare_hits = _match_terms(combined_text, HEALTHCARE_CONDITIONAL_TERMS)
     if healthcare_hits:
         watch_reasons.append('Healthcare / HIPAA scope requires explicit compliance and delivery validation')
@@ -324,8 +336,6 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
                 reasons.append(f'Reference hard stop: Informatica platform administration not supported ({terms})')
             elif label == 'sap_bi_stack':
                 reasons.append(f'Reference hard stop: SAP BI / BOBJ / Web Intelligence stack not supported ({terms})')
-            elif label == 'incumbent_without_set_aside_path':
-                reasons.append(f'Reference hard stop: incumbent / sole-source path without set-aside wedge ({terms})')
 
     if flags['product_dependency']:
         named = ', '.join(flags['product_dependency'].get('named_products', []))
@@ -372,8 +382,8 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
 
     if watch_reasons:
         return HardRuleEvaluationResult(
-            hard_disposition='NO_GO',
-            hard_reasons=watch_reasons,
+            hard_disposition='PASS',
+            hard_reasons=[],
             watch_reasons=watch_reasons,
             hard_flags=flags,
         )

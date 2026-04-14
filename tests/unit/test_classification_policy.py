@@ -152,3 +152,41 @@ def test_classify_with_policy_promotes_strong_market_research_to_go_capture():
     )
 
     assert result.go_type == "GO_CAPTURE"
+
+
+def test_classify_with_policy_promotes_ai_data_rfi_with_slightly_lower_win_probability():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "rfi", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {
+            "total_score": 52,
+            "win_probability_value": 0.3893,
+            "timing_actionability": 9,
+            "reference_alignment_score": 8,
+            "staffing_feasible": True,
+            "ai_data_priority_signal": True,
+            "high_fit_capture_signal": True,
+        },
+        "GO",
+    )
+
+    assert result.go_type == "GO_CAPTURE"
+
+
+def test_classify_with_policy_promotes_white_paper_intelligence_solicitation_without_ai_go():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {
+            "total_score": 49,
+            "win_probability_value": 0.46,
+            "timing_actionability": 7,
+            "reference_alignment_score": 9,
+            "staffing_feasible": True,
+            "white_paper_signal": True,
+            "ai_data_priority_signal": True,
+        },
+        "NO-GO",
+    )
+
+    assert result.go_type == "GO_CAPTURE"
