@@ -9,7 +9,7 @@ from app.workflow.submission_modes import determine_submission_mode, mode_to_sub
 
 def derive_workflow_state(classification: ClassificationResult, submission_package: Optional[SubmissionPackageResult], recommendation: str) -> WorkflowStateResult:
     proposal_status = 'not_started'
-    if recommendation in {'GO', 'WATCH'}:
+    if recommendation == 'GO':
         proposal_status = 'draft_generated'
         if submission_package and submission_package.validation.get('ok'):
             proposal_status = 'package_ready'
@@ -64,7 +64,7 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
             content_hash,
             recommendation,
             run_id,
-            classification.go_type or 'WATCH',
+            classification.go_type or 'NO_GO',
             classification.tier or 'OPPORTUNITY',
             classification.effort_level or 'low',
             workflow_status,

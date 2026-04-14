@@ -19,7 +19,7 @@ def _is_fail_open_artifact_error(exc) -> bool:
 
 
 def _should_reuse_existing_artifacts(recommendation, content_hash, existing_state) -> bool:
-    if recommendation not in {'GO', 'WATCH'}:
+    if recommendation != 'GO':
         return False
     if not existing_state:
         return False
@@ -60,7 +60,7 @@ def create_artifacts_bundle(
     deadline = context.deadline
     updated_date = context.updated_date
 
-    recommendation = scored.recommendation
+    recommendation = 'GO' if scored.recommendation == 'GO' else 'NO-GO'
     classification = scored.classification
     score = scored.score
     ai_reason = scored.ai_reason
@@ -118,7 +118,7 @@ def create_artifacts_bundle(
             artifacts_reused=True,
         )
 
-    if recommendation in {'GO', 'WATCH'}:
+    if recommendation == 'GO':
         try:
             docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
                 repo_root,
@@ -149,29 +149,28 @@ def create_artifacts_bundle(
                 submission_package.manifest_path,
             ])
 
-            if recommendation == 'GO':
-                is_new_or_upgraded_go, is_material_go_update = handle_go_email(
-                    cur,
-                    title,
-                    opp_id,
-                    target_dir,
-                    proposal_docx_path,
-                    docs,
-                    ai_reason,
-                    notice_id,
-                    content_hash,
-                    existing_state.recommendation,
-                    existing_state.email_hash,
-                    run_id,
-                    run_stats,
-                    decide_go_email_action,
-                    send_go_package,
-                    persist_run_history,
-                    final_package_type,
-                    rule_eval.notice_type,
-                    deadline,
-                    context.inactive_date,
-                )
+            is_new_or_upgraded_go, is_material_go_update = handle_go_email(
+                cur,
+                title,
+                opp_id,
+                target_dir,
+                proposal_docx_path,
+                docs,
+                ai_reason,
+                notice_id,
+                content_hash,
+                existing_state.recommendation,
+                existing_state.email_hash,
+                run_id,
+                run_stats,
+                decide_go_email_action,
+                send_go_package,
+                persist_run_history,
+                final_package_type,
+                rule_eval.notice_type,
+                deadline,
+                context.inactive_date,
+            )
         except Exception as exc:
             if not _is_fail_open_artifact_error(exc):
                 raise
@@ -179,7 +178,7 @@ def create_artifacts_bundle(
             persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'artifact-generation-skipped')
 
     if recommendation != 'GO':
-        persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'no-go-or-watch')
+        persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'no-go')
 
     return ArtifactBundleResult(
         content_hash=content_hash,

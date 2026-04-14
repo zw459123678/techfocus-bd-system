@@ -74,14 +74,12 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
         go_type = 'GO_INTEL'
     elif reference_alignment_score < reference_min_watch:
         go_type = 'NO_GO'
-    elif hard_disposition == 'WATCH':
-        go_type = 'WATCH'
     elif recommendation == 'NO-GO':
         go_type = 'NO_GO'
     elif high_fit_capture_go:
         go_type = 'GO_CAPTURE'
     elif win_probability_value < float(policy.get('go_capture_min_win_probability', 0.40)):
-        go_type = 'WATCH' if hard_disposition != 'NO_GO' else 'NO_GO'
+        go_type = 'NO_GO'
     elif notice_type in ACTIVE_BID_TYPES and not rule_eval.is_past_due:
         can_go_bid = (
             recommendation == 'GO'
@@ -91,7 +89,7 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
             and (preferred_set_aside_signal or past_performance_signal)
             and not conditional_risk_present
         )
-        go_type = 'GO_BID' if can_go_bid else ('WATCH' if reference_alignment_score >= reference_min_watch else 'NO_GO')
+        go_type = 'GO_BID' if can_go_bid else 'NO_GO'
     elif notice_type in CAPTURE_TYPES:
         standard_capture_go = (
             recommendation == 'GO'
@@ -106,11 +104,9 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
         if standard_capture_go:
             go_type = 'GO_CAPTURE'
         else:
-            go_type = 'WATCH' if reference_alignment_score >= reference_min_watch else 'NO_GO'
+            go_type = 'NO_GO'
     elif rule_eval.is_past_due:
         go_type = 'GO_INTEL' if total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)) and reference_alignment_score >= reference_min_watch else 'NO_GO'
-    elif recommendation == 'WATCH':
-        go_type = 'WATCH' if reference_alignment_score >= reference_min_watch else 'NO_GO'
     else:
         go_type = 'NO_GO'
 
@@ -131,7 +127,7 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
         else:
             tier = 'OPPORTUNITY'
             effort_level = 'low'
-    elif go_type in {'GO_INTEL', 'WATCH'}:
+    elif go_type == 'GO_INTEL':
         tier = 'OPPORTUNITY'
         effort_level = 'low'
     else:

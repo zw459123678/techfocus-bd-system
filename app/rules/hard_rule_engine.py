@@ -225,7 +225,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
         flags['deadline_passed'] = True
         if notice_type in EARLY_SIGNAL_NOTICE_TYPES:
             flags['notice_stage_flags'].append('past_due_early_signal')
-            watch_reasons.append('Past due early-stage notice; keep as market/capture watch only')
+            watch_reasons.append('Past due early-stage notice; do not pursue further without a fresh triggering change')
         elif notice_type not in INTEL_NOTICE_TYPES:
             reasons.append('Past due and not eligible for active pursuit')
 
@@ -380,7 +380,7 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
 
     if watch_reasons:
         return HardRuleEvaluationResult(
-            hard_disposition='WATCH',
+            hard_disposition='NO_GO',
             hard_reasons=watch_reasons,
             watch_reasons=watch_reasons,
             hard_flags=flags,

@@ -41,7 +41,7 @@ def test_classify_with_policy_routes_capture_notice_to_go_capture():
     assert result.tier == "OPPORTUNITY"
 
 
-def test_classify_with_policy_keeps_low_probability_capture_at_watch():
+def test_classify_with_policy_rejects_low_probability_capture():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
@@ -56,7 +56,7 @@ def test_classify_with_policy_keeps_low_probability_capture_at_watch():
         "GO",
     )
 
-    assert result.go_type == "WATCH"
+    assert result.go_type == "NO_GO"
 
 
 def test_classify_with_policy_archives_hard_no_go():
@@ -118,7 +118,7 @@ def test_classify_with_policy_rejects_capture_without_reference_alignment():
     assert result.go_type == "NO_GO"
 
 
-def test_classify_with_policy_keeps_conditional_capture_at_watch_without_wedge():
+def test_classify_with_policy_rejects_conditional_capture_without_wedge():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
@@ -133,4 +133,4 @@ def test_classify_with_policy_keeps_conditional_capture_at_watch_without_wedge()
         "GO",
     )
 
-    assert result.go_type == "WATCH"
+    assert result.go_type == "NO_GO"

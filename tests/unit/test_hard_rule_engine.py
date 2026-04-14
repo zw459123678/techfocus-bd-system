@@ -12,7 +12,7 @@ def test_hard_rules_no_go_for_named_product_procurement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('dependency' in reason.lower() for reason in result.hard_reasons) or any('dependency' in reason.lower() for reason in result.watch_reasons)
 
 
@@ -26,8 +26,8 @@ def test_hard_rules_watch_for_expired_sources_sought():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
-    assert any('market/capture watch' in reason.lower() for reason in result.hard_reasons)
+    assert result.hard_disposition == 'NO_GO'
+    assert any('do not pursue further' in reason.lower() for reason in result.hard_reasons)
 
 
 def test_hard_rules_no_go_for_non_it_field_work():
@@ -55,7 +55,7 @@ def test_hard_rules_watch_for_full_and_open_heavy_onsite():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('full & open' in reason.lower() for reason in result.hard_reasons)
     assert any('onsite' in reason.lower() for reason in result.hard_reasons)
 
@@ -77,7 +77,7 @@ def test_hard_rules_watch_for_public_trust_8140_and_90_percent_onsite():
 
     result = evaluate_hard_rules(record, rule_eval, requirements)
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('8140' in reason or 'Public Trust' in reason or 'screening' in reason for reason in result.hard_reasons)
     assert any('onsite' in reason.lower() for reason in result.hard_reasons)
 
@@ -106,7 +106,7 @@ def test_hard_rules_no_go_for_iwms_ecosystem_requirement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('iwms' in reason.lower() or 'archibus' in reason.lower() for reason in (result.hard_reasons + result.watch_reasons))
 
 
@@ -120,7 +120,7 @@ def test_hard_rules_no_go_for_uipath_platform_requirement():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('uipath' in reason.lower() for reason in (result.hard_reasons + result.watch_reasons))
 
 
@@ -134,7 +134,7 @@ def test_hard_rules_watch_for_formal_rpa_solicitation_without_platform_text():
 
     result = evaluate_hard_rules(record, rule_eval, {})
 
-    assert result.hard_disposition == 'WATCH'
+    assert result.hard_disposition == 'NO_GO'
     assert any('rpa bot opportunity' in reason.lower() or 'platform-specific experience' in reason.lower() for reason in result.hard_reasons)
 
 

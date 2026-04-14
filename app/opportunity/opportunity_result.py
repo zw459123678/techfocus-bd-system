@@ -11,8 +11,5 @@ def update_run_stats_for_recommendation(run_stats, recommendation, result_tuple,
         else:
             increment_run_stat(run_stats, 'unchanged_goes')
         return result_tuple
-    if recommendation == 'WATCH':
-        increment_run_stat(run_stats, 'watches')
-    else:
-        increment_run_stat(run_stats, 'no_gos')
+    increment_run_stat(run_stats, 'no_gos')
     return None

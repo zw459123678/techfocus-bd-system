@@ -45,4 +45,4 @@ def test_collect_watch_reasons_and_disposition_for_watch_case():
     )
     disposition = determine_rule_disposition(False, False, watch_reasons, rule_score=2, watch_score_floor=1)
     assert watch_reasons == ["Strategic watch matched"]
-    assert disposition == "watch"
+    assert disposition == "reject"

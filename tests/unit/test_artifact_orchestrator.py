@@ -13,7 +13,7 @@ class DummyCur:
         self.calls.append((query, params))
 
 
-def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp_path):
+def test_create_artifacts_bundle_for_no_go_skips_artifact_generation(tmp_path):
     events = {"generated_docs": None, "artifacts": None, "history": []}
     captured = {}
 
@@ -136,11 +136,10 @@ def test_create_artifacts_bundle_for_watch_persists_history_without_go_email(tmp
     )
 
     assert result.content_hash == "hash-123"
-    assert result.submission_package.base_dir.endswith("submission")
+    assert result.submission_package is None
     assert result.result is None
-    assert captured["sub_agency"] == "AFLCMC"
     assert events["history"][0][2] == "notice-1"
-    assert events["history"][0][3] == "WATCH"
+    assert events["history"][0][3] == "NO-GO"
 
 
 def test_create_artifacts_bundle_reuses_existing_artifacts_when_content_unchanged(tmp_path):

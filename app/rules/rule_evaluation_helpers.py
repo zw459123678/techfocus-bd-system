@@ -52,11 +52,8 @@ def collect_watch_reasons(text: str, naics: str, watch_rules: Dict) -> List[str]
 
 
 def determine_rule_disposition(hard_reject: bool, passes: bool, watch_reasons: List[str], rule_score: int, watch_score_floor: int) -> str:
-    qualified_watch = bool(watch_reasons) and (rule_score >= watch_score_floor)
     if hard_reject:
         return 'reject'
     if passes:
         return 'pass'
-    if qualified_watch:
-        return 'watch'
     return 'reject'

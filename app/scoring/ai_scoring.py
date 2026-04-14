@@ -82,17 +82,17 @@ Decision process:
 
 Hard blocker guidance:
 - Past-due solicitations must not be GO.
-- Past-due sources sought / RFIs should normally be WATCH, not GO.
+- Past-due sources sought / RFIs should normally be NO-GO, not GO.
 - If the core work is environmental remediation, radiological field work, construction, hardware procurement, product resale, or product-specific maintenance, do NOT treat it as a normal IT services fit just because it mentions data, AI, cyber, reporting, or software.
 - If a named platform/product is effectively mandatory (for example UiPath, Medialab, Archibus, Planon, FM:Systems), treat missing platform ecosystem / authorization / past performance as a negative scoring factor, not an automatic NO-GO.
 - If the work is implementation, integration, configuration, migration, managed support, or platform support services around a named platform, it can still be a GO if the overall fit is viable.
 - Heavy onsite / OCONUS / special regulatory models should strongly reduce pursuit viability.
-- Avoid false negatives: when in doubt between WATCH and GO for a legitimate IT/services/integration/support opportunity, prefer GO if the score is otherwise viable.
+- Avoid ambiguous middle-ground outputs. If it is not clearly GO, return NO-GO.
 - If win probability is low, do not recommend GO.
 
 Return only valid JSON in exactly this schema:
 {{
-  "recommendation": "GO" | "WATCH" | "NO-GO",
+  "recommendation": "GO" | "NO-GO",
   "win_probability": "High" | "Medium" | "Low",
   "reason": "short explanation",
   "risks": ["risk 1", "risk 2"],
@@ -176,7 +176,7 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         'service desk',
     ] if term in text) >= 3
 
-    recommendation = 'WATCH'
+    recommendation = 'NO-GO'
     win_probability = 'Low'
     reason_bits = []
     risks = []
@@ -204,7 +204,7 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         reason_bits.append('Fallback scoring detected likely non-core field/construction/hardware work.')
         risks.append('Core work appears outside primary IT services sweet spot')
     elif has_non_it and strong_it_primary_scope:
-        recommendation = 'WATCH'
+        recommendation = 'NO-GO'
         win_probability = 'Low'
         core_work_type = 'mixed_scope_it_services'
         reason_bits.append('Fallback scoring detected some non-IT support elements, but the primary scope is still strong IT transformation / enterprise support work.')
@@ -219,14 +219,14 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         risks.append('Early-stage capture with limited certainty')
         suggested_next_step = 'Review the notice and attachments, then prepare a short capture response or capability brief.'
     elif has_high_fit_title:
-        recommendation = 'WATCH'
+        recommendation = 'NO-GO'
         win_probability = 'Low'
         core_work_type = 'high_fit_title_signal_review'
         reason_bits.append('Fallback scoring detected a strong transformation / modernization signal in the title, so it should remain reviewable even without full AI scoring.')
         risks.append('AI provider unavailable; title-driven fallback kept this from being auto-rejected')
         suggested_next_step = 'Manually review the notice details and attachments to confirm whether this should be upgraded to GO capture.'
     elif matched_keywords or notice_type in {'sources_sought', 'rfi'}:
-        recommendation = 'WATCH'
+        recommendation = 'NO-GO'
         win_probability = 'Low'
         core_work_type = 'early_signal_review'
         reason_bits.append('Fallback scoring found some capture signals, but not enough confidence for GO.')
