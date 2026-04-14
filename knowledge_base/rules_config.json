@@ -159,7 +159,10 @@
     "strategic_capture_min": 72,
     "strategic_capture_min_value": 8,
     "go_capture_min_win_probability": 0.40,
-    "capture_min_timing_for_go": 3
+    "capture_min_timing_for_go": 3,
+    "reference_min_go": 8,
+    "reference_min_watch": 5,
+    "reference_min_bid": 9
   },
   "dimension_weights": {
     "capability_fit": 25,

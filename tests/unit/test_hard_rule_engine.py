@@ -166,6 +166,20 @@ def test_hard_rules_no_go_for_informatica_platform_administration():
     assert any('informatica' in reason.lower() for reason in result.hard_reasons)
 
 
+def test_hard_rules_no_go_for_sap_bi_stack():
+    record = {
+        'title': 'SAP BW and BusinessObjects Modernization Support',
+        'description': 'Requires SAP BW reporting, SAP BI administration, and Web Intelligence dashboard support.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert result.hard_disposition == 'NO_GO'
+    assert any('sap bi' in reason.lower() or 'web intelligence' in reason.lower() for reason in result.hard_reasons)
+
+
 def test_hard_rules_no_go_for_cobol_mainframe():
     record = {
         'title': 'Legacy Mainframe Modernization',
@@ -206,3 +220,29 @@ def test_hard_rules_no_go_for_incumbent_without_set_aside_lane():
 
     assert result.hard_disposition == 'NO_GO'
     assert any('incumbent' in reason.lower() or 'sole-source' in reason.lower() or 'set-aside wedge' in reason.lower() for reason in result.hard_reasons)
+
+
+def test_hard_rules_do_not_flag_state_local_from_generic_compliance_clause():
+    record = {
+        'title': 'Storm Flag Food Service',
+        'description': 'Work shall comply with all Federal, State and local regulations, codes and permits.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert not any('state_local_government' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_do_not_flag_telecom_from_fars_clause_noise():
+    record = {
+        'title': 'Portable Restroom Rental',
+        'description': 'Offerors shall provide a representation regarding use of telecommunications equipment or services by completing FAR 52.204-24.',
+        'noticeType': 'Solicitation',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'solicitation', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert not any('rf_telecom_satcom' in reason for reason in result.hard_reasons)

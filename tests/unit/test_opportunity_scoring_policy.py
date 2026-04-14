@@ -30,3 +30,28 @@ def test_score_opportunity_dimensions_caps_non_it_named_platform_work():
     assert result['total_score'] <= 49
     assert result['win_probability'] == 'Low'
     assert result['win_probability_value'] <= 0.25
+
+
+def test_score_opportunity_dimensions_emits_reference_alignment_signals():
+    record = {
+        'title': 'Cloud Zero Trust Modernization Support',
+        'description': 'Department of Defense seeks remote cloud engineering, cybersecurity, RMF, and zero trust support services.',
+        'department': 'Department of Defense',
+        'setAside': '8(a) Set-Aside',
+        'noticeType': 'Sources Sought',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({
+        'agency': 'Department of Defense',
+        'set_aside': '8(a) Set-Aside',
+        'notice_type': 'sources_sought',
+        'matched_keywords': ['cloud', 'cybersecurity', 'zero trust'],
+        'excluded_keywords': [],
+        'is_past_due': False,
+        'deadline_date': '2026-03-30',
+    })
+
+    result = score_opportunity_dimensions(record, rule_eval, {'is_true_it_opportunity': True}, {'clearance_required': '', 'incumbent_risk': 'low', 'onsite_percent': 0})
+
+    assert result['reference_alignment_score'] >= 8
+    assert 'set_aside_wosb_8a' in result['reference_signal_hits']
+    assert result['staffing_feasible'] is True

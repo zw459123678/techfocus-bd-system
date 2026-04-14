@@ -42,7 +42,7 @@ IWMS_TERMS = [
 NON_IT_FIELD_TERMS = {
     'state_local_government': [
         'state government', 'local government', 'city of ', 'county of ', 'state of ',
-        'commonwealth of ', 'municipal', 'municipality',
+        'commonwealth of ', 'municipal government', 'municipality',
     ],
     'environmental_remediation': [
         'environmental remediation', 'site remediation', 'radiological', 'radioactive', 'radiation',
@@ -67,7 +67,7 @@ NON_IT_FIELD_TERMS = {
         'cobol', 'mainframe', 'z/os', 'zos', 'cics', 'jcl', 'assembler',
     ],
     'rf_telecom_satcom': [
-        'rf engineering', 'radio frequency', 'satcom', 'telecom', 'telecommunications',
+        'rf engineering', 'radio frequency', 'satcom',
         'antenna', 'waveform', 'signal propagation',
     ],
     'physical_security_install': [
@@ -78,6 +78,10 @@ NON_IT_FIELD_TERMS = {
 
 INFORMATICA_TERMS = [
     'informatica', 'informatica powercenter', 'informatica administration', 'informatica admin',
+]
+
+SAP_BI_TERMS = [
+    'sap erp', 'sap bw', 'sap bi', 'bobj', 'web intelligence', 'businessobjects',
 ]
 
 INCUMBENT_SOLE_SOURCE_TERMS = [
@@ -110,6 +114,15 @@ PLATFORM_CERT_TERMS = [
     'uipath certified', 'uipath certification', 'uipath developer', 'uipath orchestrator',
     'authorized partner', 'authorized reseller', 'oem certification', 'vendor certification',
     'medialab experience', 'archibus partner', 'planon partner', 'fm:systems partner',
+]
+
+HEALTHCARE_CONDITIONAL_TERMS = [
+    'hipaa', 'phi', 'ehr', 'emr', 'patient data', 'clinical',
+]
+
+LARGE_PRIME_TERMS = [
+    '$50,000,000', '$50m', '50 million', '$100,000,000', '$100m', '100 million',
+    'multiple award', 'enterprise-wide', 'enterprise wide', 'large business prime',
 ]
 
 FULL_AND_OPEN_TERMS = [
@@ -187,6 +200,13 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     text = _text(record)
     req_text = _first_requirement_lines(requirements)
     combined_text = ' '.join([text, req_text]).strip()
+    buyer_text = ' '.join([
+        str(record.get('title') or ''),
+        str(record.get('description') or ''),
+        str(record.get('noticeType') or ''),
+        str(record.get('setAside') or ''),
+        str(record.get('typeOfSetAside') or ''),
+    ]).lower()
     notice_type = rule_eval.notice_type or 'other'
     reasons: List[str] = []
     watch_reasons: List[str] = []
@@ -225,12 +245,17 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     if informatica_hits:
         flags['reference_hard_stops'].append({'label': 'informatica_admin', 'terms': informatica_hits[:4]})
 
+    sap_bi_hits = _match_terms(combined_text, SAP_BI_TERMS)
+    if sap_bi_hits:
+        flags['reference_hard_stops'].append({'label': 'sap_bi_stack', 'terms': sap_bi_hits[:4]})
+
     incumbent_hits = _match_terms(combined_text, INCUMBENT_SOLE_SOURCE_TERMS)
     if incumbent_hits and not set_aside_present:
         flags['reference_hard_stops'].append({'label': 'incumbent_without_set_aside_path', 'terms': incumbent_hits[:4]})
 
     for label, terms in NON_IT_FIELD_TERMS.items():
-        matched = _match_terms(combined_text, terms)
+        haystack = buyer_text if label == 'state_local_government' else combined_text
+        matched = _match_terms(haystack, terms)
         if matched:
             if label == 'medical_clinical' and it_service_override_hits:
                 watch_reasons.append('Medical/clinical keywords present, but overridden by strong primary IT services / transformation scope')
@@ -273,6 +298,17 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
     if 'public trust' in clearance_required or '8140' in combined_text or 'dod directive 8140' in combined_text:
         watch_reasons.append('Personnel screening / 8140 readiness adds onboarding friction')
 
+    if 'secret' in clearance_required and 'ts/sci' not in clearance_required:
+        watch_reasons.append('Secret-classified delivery requires explicit staffing, clearance, and vehicle validation')
+
+    healthcare_hits = _match_terms(combined_text, HEALTHCARE_CONDITIONAL_TERMS)
+    if healthcare_hits:
+        watch_reasons.append('Healthcare / HIPAA scope requires explicit compliance and delivery validation')
+
+    large_prime_hits = _match_terms(combined_text, LARGE_PRIME_TERMS)
+    if large_prime_hits:
+        watch_reasons.append('Large-prime or enterprise-scale pursuit requires stronger teaming and past-performance proof')
+
     if any(term in combined_text for term in RPA_SOLICITATION_TERMS):
         watch_reasons.append('RPA bot opportunity should not auto-promote without proven platform-specific experience')
 
@@ -286,6 +322,8 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
             terms = ', '.join(item.get('terms', [])[:4])
             if label == 'informatica_admin':
                 reasons.append(f'Reference hard stop: Informatica platform administration not supported ({terms})')
+            elif label == 'sap_bi_stack':
+                reasons.append(f'Reference hard stop: SAP BI / BOBJ / Web Intelligence stack not supported ({terms})')
             elif label == 'incumbent_without_set_aside_path':
                 reasons.append(f'Reference hard stop: incumbent / sole-source path without set-aside wedge ({terms})')
 

@@ -6,7 +6,14 @@ def test_classify_with_policy_promotes_live_solicitation_go_to_go_bid():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
-        {"total_score": 88, "win_probability_value": 0.72},
+        {
+            "total_score": 88,
+            "win_probability_value": 0.72,
+            "reference_alignment_score": 10,
+            "preferred_set_aside_signal": True,
+            "staffing_feasible": True,
+            "past_performance_signal": True,
+        },
         "GO",
     )
 
@@ -19,7 +26,14 @@ def test_classify_with_policy_routes_capture_notice_to_go_capture():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
-        {"total_score": 70, "win_probability_value": 0.5, "timing_actionability": 6},
+        {
+            "total_score": 70,
+            "win_probability_value": 0.5,
+            "timing_actionability": 6,
+            "reference_alignment_score": 9,
+            "preferred_set_aside_signal": True,
+            "staffing_feasible": True,
+        },
         "GO",
     )
 
@@ -31,7 +45,14 @@ def test_classify_with_policy_keeps_low_probability_capture_at_watch():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
-        {"total_score": 88, "win_probability_value": 0.25, "timing_actionability": 7},
+        {
+            "total_score": 88,
+            "win_probability_value": 0.25,
+            "timing_actionability": 7,
+            "reference_alignment_score": 9,
+            "preferred_set_aside_signal": True,
+            "staffing_feasible": True,
+        },
         "GO",
     )
 
@@ -60,7 +81,15 @@ def test_classify_with_policy_promotes_high_fit_capture_signal_even_with_medium_
             "description": "Technology transformation and enterprise IT modernization support services",
         }),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
-        {"total_score": 54, "win_probability_value": 0.25, "timing_actionability": 5, "reason": "Strong fit for digital transformation and enterprise IT"},
+        {
+            "total_score": 54,
+            "win_probability_value": 0.25,
+            "timing_actionability": 5,
+            "reason": "Strong fit for digital transformation and enterprise IT",
+            "reference_alignment_score": 8,
+            "past_performance_signal": True,
+            "staffing_feasible": True,
+        },
         "GO",
     )
 
@@ -72,7 +101,36 @@ def test_classify_with_policy_returns_classification_basis_payload():
     result = classify_with_policy(
         RuleEvaluationResult.from_dict({"notice_type": "solicitation", "is_past_due": False}),
         HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
-        {"total_score": 80, "win_probability_value": 0.61},
+        {"total_score": 80, "win_probability_value": 0.61, "reference_alignment_score": 9, "preferred_set_aside_signal": True, "staffing_feasible": True, "past_performance_signal": True},
         "GO",
     )
     assert result.classification_basis["notice_type"] == "solicitation"
+
+
+def test_classify_with_policy_rejects_capture_without_reference_alignment():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {"total_score": 88, "win_probability_value": 0.62, "timing_actionability": 7, "reference_alignment_score": 4},
+        "GO",
+    )
+
+    assert result.go_type == "NO_GO"
+
+
+def test_classify_with_policy_keeps_conditional_capture_at_watch_without_wedge():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {
+            "total_score": 76,
+            "win_probability_value": 0.52,
+            "timing_actionability": 6,
+            "reference_alignment_score": 7,
+            "reference_conditional_flags": ["conditional_large_prime_over_50m"],
+            "staffing_feasible": True,
+        },
+        "GO",
+    )
+
+    assert result.go_type == "WATCH"

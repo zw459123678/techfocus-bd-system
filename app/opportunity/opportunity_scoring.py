@@ -40,6 +40,16 @@ AGENCY_FAMILIARITY = {
     'nasa': 6,
 }
 
+CYBER_TERMS = ['cyber', 'cybersecurity', 'zero trust', 'rmf', 'ato', 'cmmc', 'security']
+COLORADO_TERMS = ['colorado', 'denver', 'boulder', 'longmont', 'arvada']
+REMOTE_TERMS = ['remote', 'hybrid', 'telework']
+OCONUS_TERMS = ['oconus', 'outside the continental united states', 'sofa', 'germany', 'japan', 'korea', 'kuwait', 'qatar']
+SECRET_TERMS = ['secret', 'classified']
+HEALTHCARE_TERMS = ['hipaa', 'phi', 'ehr', 'emr', 'patient', 'clinical']
+SAP_BI_TERMS = ['sap erp', 'sap bw', 'sap bi', 'bobj', 'web intelligence', 'businessobjects']
+RESTRICTED_VEHICLE_TERMS = ['seaport', 'stratus', 'cio-sp', 'eis', 'oasis', 'alliant', 'restricted pool', 'bpa holder']
+GSA_VEHICLE_TERMS = ['gsa mas', '54151s', 'schedule 70']
+
 
 def _lower(value: Any) -> str:
     if value is None:
@@ -222,6 +232,71 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
             win_probability = 'Low'
             win_probability_value = min(win_probability_value, float(win_policy.get('low_value', 0.25)))
 
+    onsite_percent = int(requirements.get('onsite_percent', 0) or 0)
+    has_preferred_set_aside = _contains_any(set_aside, ['8(a)', 'wosb', 'edwosb', 'small business', 'set-aside'])
+    has_gsa_vehicle_signal = _contains_any(text, GSA_VEHICLE_TERMS)
+    has_core_stack_signal = capability_hits >= 2 or len(matched_keywords) >= 2 or high_fit_fallback_signal
+    has_paragon_dod_cyber_signal = (
+        _contains_any(agency, ['dod', 'army', 'navy', 'air force', 'marine', 'space force'])
+        and _contains_any(text, CYBER_TERMS)
+    )
+    staffing_feasible = (
+        onsite_percent < 70
+        and not _contains_any(text, OCONUS_TERMS)
+        and not _contains_any(clearance_required, ['top secret', 'ts/sci'])
+        and platform_dependency != 'mandatory_named_platform'
+        and not mandatory_blockers
+    )
+    remote_or_colorado_signal = (
+        _contains_any(text, REMOTE_TERMS)
+        or _contains_any(text, COLORADO_TERMS)
+        or (onsite_percent <= 25 and not _contains_any(text, OCONUS_TERMS))
+    )
+    past_performance_signal = past_performance_match >= 0.45
+    no_strong_incumbent_signal = str(requirements.get('incumbent_risk', '') or '').lower() != 'high'
+
+    reference_alignment_score = 0
+    reference_signal_hits = []
+    if has_gsa_vehicle_signal:
+        reference_alignment_score += 3
+        reference_signal_hits.append('vehicle_gsa_mas')
+    if has_preferred_set_aside:
+        reference_alignment_score += 2
+        reference_signal_hits.append('set_aside_wosb_8a')
+    if has_core_stack_signal:
+        reference_alignment_score += 2
+        reference_signal_hits.append('core_stack_match')
+    if staffing_feasible:
+        reference_alignment_score += 2
+        reference_signal_hits.append('staff_without_new_hiring')
+    if has_paragon_dod_cyber_signal:
+        reference_alignment_score += 2
+        reference_signal_hits.append('paragon_adds_dod_cyber')
+    if past_performance_signal:
+        reference_alignment_score += 1
+        reference_signal_hits.append('past_performance_available')
+    if no_strong_incumbent_signal:
+        reference_alignment_score += 1
+        reference_signal_hits.append('no_strong_incumbent')
+    if remote_or_colorado_signal:
+        reference_alignment_score += 1
+        reference_signal_hits.append('remote_or_co_staffing')
+
+    reference_conditional_flags = []
+    if _contains_any(clearance_required, SECRET_TERMS) and 'ts/sci' not in clearance_required:
+        reference_conditional_flags.append('conditional_secret_classified')
+    if _contains_any(text, HEALTHCARE_TERMS):
+        reference_conditional_flags.append('conditional_healthcare_hipaa')
+    if _contains_any(text, OCONUS_TERMS):
+        reference_conditional_flags.append('conditional_oconus')
+    if _contains_any(text, SAP_BI_TERMS):
+        reference_conditional_flags.append('conditional_sap_bi')
+    if (
+        _contains_any(text, RESTRICTED_VEHICLE_TERMS)
+        or (_contains_any(text, ['multiple award', 'enterprise', 'idiq']) and not has_preferred_set_aside)
+    ):
+        reference_conditional_flags.append('conditional_large_prime_over_50m')
+
     return {
         'capability_fit': capability_fit,
         'accessibility': accessibility,
@@ -236,4 +311,12 @@ def score_opportunity_dimensions(record: Dict[str, Any], rule_eval: RuleEvaluati
         'win_probability': ai_score.get('win_probability') or win_probability,
         'win_probability_value': win_probability_value,
         'model_version': 'bd_100_v2',
+        'reference_alignment_score': reference_alignment_score,
+        'reference_signal_hits': reference_signal_hits,
+        'reference_conditional_flags': reference_conditional_flags,
+        'preferred_set_aside_signal': has_preferred_set_aside,
+        'past_performance_signal': past_performance_signal,
+        'staffing_feasible': staffing_feasible,
+        'paragon_dod_cyber_signal': has_paragon_dod_cyber_signal,
+        'remote_or_colorado_signal': remote_or_colorado_signal,
     }

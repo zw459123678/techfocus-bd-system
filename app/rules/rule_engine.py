@@ -43,6 +43,10 @@ HIGH_FIT_CAPTURE_TERMS = [
     'data management',
 ]
 
+RESTRICTED_VEHICLE_TERMS = [
+    'seaport', 'stratus', 'cio-sp', 'eis', 'oasis', 'alliant', 'restricted pool', 'bpa holder'
+]
+
 _DEFAULT_RULES = {
     'naics': {
         'core': ['541511', '541512', '541513', '541519', '541330', '541715', '518210'],
@@ -255,10 +259,25 @@ def evaluate_record(record: Dict[str, Any]) -> RuleEvaluationResult:
     capture_like_notice = notice_type in CAPTURE_LIKE_NOTICE_TYPES
     has_signal = bool(matched_keywords or preferred_agency or preferred_set_aside or naics_match)
     high_fit_capture_signal = capture_like_notice and any(term in text for term in HIGH_FIT_CAPTURE_TERMS)
+    restricted_vehicle_signal = any(term in text for term in RESTRICTED_VEHICLE_TERMS)
+    strong_capture_signal = (
+        preferred_set_aside
+        or high_fit_capture_signal
+        or len(matched_keywords) >= 2
+        or (preferred_agency and naics_match)
+    )
+
+    if capture_like_notice and not strong_capture_signal and not hard_reject:
+        watch_reasons.append(
+            'Early-stage notice lacks enough TechFocus-specific capture evidence (set-aside, stacked fit, or high-fit theme)'
+        )
+
+    if restricted_vehicle_signal and not preferred_set_aside and not hard_reject:
+        watch_reasons.append('Restricted vehicle / large-prime capture pattern detected; require stronger wedge before GO')
 
     passes = not hard_reject and (
         rule_score >= scoring['minimum_pass_score']
-        or (capture_like_notice and has_signal)
+        or (capture_like_notice and strong_capture_signal)
         or high_fit_capture_signal
         or (is_past_due and has_signal)
     )
