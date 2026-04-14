@@ -93,6 +93,15 @@ def test_persist_final_opportunity_state_persists_local_artifact_paths(monkeypat
         manifest_path='outputs/submissions/notice-1/artifact_manifest.json',
         compliance_matrix_path='outputs/submissions/notice-1/compliance.xlsx',
         proposal_docx_path='outputs/submissions/notice-1/final.docx',
+        proposal_pdf_path='outputs/submissions/notice-1/final.pdf',
+        proposal_storage_provider='local',
+        proposal_storage_path='outputs/storage/proposals/notice-1/capture_response/final.docx',
+        proposal_remote_storage_provider='oss',
+        proposal_remote_storage_path='oss://bucket/proposals/notice-1/capture_response/final.docx',
+        proposal_remote_storage_url='https://cdn.example.com/proposals/notice-1/capture_response/final.docx',
+        proposal_pdf_storage_path='outputs/storage/proposals/notice-1/capture_response/final.pdf',
+        proposal_pdf_remote_storage_path='oss://bucket/proposals/notice-1/capture_response/final.pdf',
+        proposal_pdf_remote_storage_url='https://cdn.example.com/proposals/notice-1/capture_response/final.pdf',
     )
 
     persist_final_opportunity_state(
@@ -108,11 +117,20 @@ def test_persist_final_opportunity_state_persists_local_artifact_paths(monkeypat
     )
 
     params = cur.calls[0][1]
-    assert params[-6] == 'outputs/submissions/notice-1'
-    assert params[-5] == 'outputs/submissions/notice-1/final.docx'
-    assert params[-4] == 'outputs/submissions/notice-1/metadata.json'
-    assert params[-3] == 'outputs/submissions/notice-1/artifact_manifest.json'
-    assert params[-2] == 'outputs/submissions/notice-1/compliance.xlsx'
+    assert params[-15] == 'outputs/submissions/notice-1'
+    assert params[-14] == 'outputs/submissions/notice-1/final.docx'
+    assert params[-13] == 'outputs/submissions/notice-1/final.pdf'
+    assert params[-12] == 'outputs/submissions/notice-1/metadata.json'
+    assert params[-11] == 'outputs/submissions/notice-1/artifact_manifest.json'
+    assert params[-10] == 'outputs/submissions/notice-1/compliance.xlsx'
+    assert params[-9] == 'local'
+    assert params[-8] == 'outputs/storage/proposals/notice-1/capture_response/final.docx'
+    assert params[-7] == 'oss'
+    assert params[-6] == 'oss://bucket/proposals/notice-1/capture_response/final.docx'
+    assert params[-5] == 'https://cdn.example.com/proposals/notice-1/capture_response/final.docx'
+    assert params[-4] == 'outputs/storage/proposals/notice-1/capture_response/final.pdf'
+    assert params[-3] == 'oss://bucket/proposals/notice-1/capture_response/final.pdf'
+    assert params[-2] == 'https://cdn.example.com/proposals/notice-1/capture_response/final.pdf'
 
 
 def test_persist_final_opportunity_state_preserves_existing_status_when_artifacts_reused(monkeypatch):

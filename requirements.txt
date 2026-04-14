@@ -7,3 +7,4 @@ openpyxl==3.1.5
 python-docx==1.2.0
 google-api-python-client==2.169.0
 google-auth==2.40.2
+oss2==2.19.1

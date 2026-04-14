@@ -8,7 +8,7 @@ from googleapiclient.discovery import build
 
 from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
 from app.db.connection import get_db_conn
-from app.integrations.google_sheets_support import HEADERS, filter_daily_go_rows, to_cell
+from app.integrations.google_sheets_support import HEADERS, to_cell, to_hyperlink_cell
 
 SCOPES = [
     'https://www.googleapis.com/auth/spreadsheets',
@@ -60,6 +60,8 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
             opportunities.notice_id,
             COALESCE(opportunities.url, ''),
             COALESCE(opportunities.title, ''),
+            COALESCE(opportunities.proposal_pdf_remote_storage_url, ''),
+            COALESCE(opportunities.proposal_remote_storage_url, ''),
             COALESCE(opportunities.agency, ''),
             COALESCE(opportunities.office, ''),
             COALESCE(opportunities.notice_type, ''),
@@ -107,7 +109,13 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
     rows = cur.fetchall()
     cur.close()
     conn.close()
-    return [[to_cell(value) for value in row] for row in rows]
+    normalized_rows = []
+    for row in rows:
+        values = [to_cell(value) for value in row]
+        values[3] = to_hyperlink_cell(values[3], 'PDF')
+        values[4] = to_hyperlink_cell(values[4], 'DOCX')
+        normalized_rows.append(values)
+    return normalized_rows
 
 
 def _ensure_sheet(service, spreadsheet_id: str, title: str):
@@ -147,7 +155,7 @@ def _write_values(service, spreadsheet_id: str, sheet_name: str, values: Sequenc
         lambda: service.spreadsheets().values().update(
             spreadsheetId=spreadsheet_id,
             range=f'{sheet_name}!A1',
-            valueInputOption='RAW',
+            valueInputOption='USER_ENTERED',
             body=body,
         ).execute(),
     )
@@ -193,27 +201,18 @@ def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int
 def sync_opportunities(limit: int = 5000) -> int:
     service = _build_service()
 
-    daily_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME)
-    daily_go_rows = _fetch_rows(
-        limit=limit,
-        where_sql="""
-            WHERE opportunities.go_first_detected_at >= CURRENT_DATE
-              AND COALESCE(opportunities.go_type, '') IN ('GO_BID', 'GO_CAPTURE')
-              AND COALESCE(scores.total_score, 0) > 0
-        """,
-        order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
-    )
-    daily_go_rows = filter_daily_go_rows(daily_go_rows)
-    daily_go_values = [HEADERS] + daily_go_rows
-    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, daily_go_values)
-    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
-
-    all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
     go_rows = _fetch_rows(
         limit=limit,
         where_sql="WHERE COALESCE(opportunities.go_type, '') IN ('GO_BID', 'GO_CAPTURE') AND COALESCE(scores.total_score, 0) > 0",
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
+
+    daily_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME)
+    daily_go_values = [HEADERS] + go_rows
+    _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, SHEET_NAME, daily_go_values)
+    _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, daily_go_sheet_id, len(HEADERS))
+
+    all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
     go_values = [HEADERS] + go_rows
     _write_values(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME, go_values)
     _format_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, all_go_sheet_id, len(HEADERS))

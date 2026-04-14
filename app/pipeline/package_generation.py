@@ -7,6 +7,8 @@ from typing import Callable, Dict, List
 from app.common.type_models.proposals import ProposalOpportunityResult, SubmissionPackageResult
 from app.common.type_models.rules import ClassificationResult
 from app.proposals.doc_generation import generate_go_docs as default_generate_go_docs, write_generated_docs as default_write_generated_docs
+from app.proposals.artifact_storage import store_proposal_artifact
+from app.proposals.pdf_conversion import convert_docx_to_pdf
 from app.proposals.proposal_cleanup import clean_generated_docs
 from app.proposals.proposal_docx import build_proposal_docx
 from app.proposals.proposal_input import build_proposal_opportunity, build_proposal_score_payload
@@ -60,6 +62,47 @@ def _attach_proposal_docx(submission_package: SubmissionPackageResult, proposal_
             metadata = json.load(f)
         metadata['written_files'] = updated_submission_package.written_files
         metadata['final_proposal_docx'] = package_docx_path
+        with open(metadata_path, 'w', encoding='utf-8') as f:
+            json.dump(metadata, f, ensure_ascii=False, indent=2)
+
+    manifest_path = updated_submission_package.manifest_path
+    if manifest_path and os.path.exists(manifest_path):
+        with open(manifest_path, 'r', encoding='utf-8') as f:
+            manifest = json.load(f)
+        manifest['artifacts'] = [
+            {'path': path, 'filename': os.path.basename(path)}
+            for path in updated_submission_package.written_files
+        ]
+        with open(manifest_path, 'w', encoding='utf-8') as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+    return updated_submission_package
+
+
+def _attach_proposal_pdf(submission_package: SubmissionPackageResult) -> SubmissionPackageResult:
+    proposal_docx_path = submission_package.proposal_docx_path
+    if not (proposal_docx_path and os.path.exists(proposal_docx_path)):
+        return submission_package
+
+    package_pdf_path = convert_docx_to_pdf(proposal_docx_path)
+    if not (package_pdf_path and os.path.exists(package_pdf_path)):
+        return submission_package
+
+    written_files = list(submission_package.written_files)
+    if package_pdf_path not in written_files:
+        written_files.append(package_pdf_path)
+
+    updated_submission_package = replace(
+        submission_package,
+        written_files=written_files,
+        proposal_pdf_path=package_pdf_path,
+    )
+
+    metadata_path = updated_submission_package.metadata_path
+    if metadata_path and os.path.exists(metadata_path):
+        with open(metadata_path, 'r', encoding='utf-8') as f:
+            metadata = json.load(f)
+        metadata['written_files'] = updated_submission_package.written_files
+        metadata['final_proposal_pdf'] = package_pdf_path
         with open(metadata_path, 'w', encoding='utf-8') as f:
             json.dump(metadata, f, ensure_ascii=False, indent=2)
 
@@ -180,6 +223,13 @@ def generate_docs_and_package(
         final_package_type,
     )
     submission_package = _attach_proposal_docx(submission_package, proposal_docx_path)
+    submission_package = _attach_proposal_pdf(submission_package)
+    submission_package = store_proposal_artifact(
+        submission_package,
+        notice_id,
+        submission_package.proposal_docx_path,
+        submission_package.proposal_pdf_path,
+    )
     return docs, written_docs, submission_package, proposal_docx_path
 
 

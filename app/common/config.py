@@ -60,6 +60,23 @@ class PipelineSettings:
 
 
 @dataclass(frozen=True)
+class StorageSettings:
+    proposal_storage_enabled: bool = _get_bool('PROPOSAL_STORAGE_ENABLED', True)
+    proposal_storage_provider: str = os.getenv('PROPOSAL_STORAGE_PROVIDER', 'local').strip('"').lower()
+    proposal_storage_local_dir: str = os.getenv(
+        'PROPOSAL_STORAGE_LOCAL_DIR',
+        str(REPO_ROOT / 'outputs' / 'storage' / 'proposals'),
+    ).strip('"')
+    proposal_storage_drive_folder_id: str = os.getenv('PROPOSAL_STORAGE_DRIVE_FOLDER_ID', '').strip('"')
+    proposal_storage_oss_access_key_id: str = os.getenv('PROPOSAL_STORAGE_OSS_ACCESS_KEY_ID', '').strip('"')
+    proposal_storage_oss_access_key_secret: str = os.getenv('PROPOSAL_STORAGE_OSS_ACCESS_KEY_SECRET', '').strip('"')
+    proposal_storage_oss_bucket: str = os.getenv('PROPOSAL_STORAGE_OSS_BUCKET', '').strip('"')
+    proposal_storage_oss_endpoint: str = os.getenv('PROPOSAL_STORAGE_OSS_ENDPOINT', '').strip('"')
+    proposal_storage_oss_prefix: str = os.getenv('PROPOSAL_STORAGE_OSS_PREFIX', 'proposals').strip('"')
+    proposal_storage_oss_public_base_url: str = os.getenv('PROPOSAL_STORAGE_OSS_PUBLIC_BASE_URL', '').strip('"')
+
+
+@dataclass(frozen=True)
 class GoogleSheetsSettings:
     service_account_file: str = os.getenv('GOOGLE_SERVICE_ACCOUNT_FILE', '').strip('"')
     spreadsheet_id: str = os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip('"')
@@ -69,6 +86,7 @@ DB = DatabaseSettings()
 EMAIL = EmailSettings()
 AI = AISettings()
 PIPELINE = PipelineSettings()
+STORAGE = StorageSettings()
 GOOGLE_SHEETS = GoogleSheetsSettings()
 
 # Compatibility exports
@@ -95,5 +113,15 @@ FROM_EMAIL = EMAIL.from_email
 DOWNLOADS_DIR = PIPELINE.downloads_dir
 OUTPUTS_DIR = PIPELINE.outputs_dir
 REPORTS_DIR = PIPELINE.reports_dir
+PROPOSAL_STORAGE_ENABLED = STORAGE.proposal_storage_enabled
+PROPOSAL_STORAGE_PROVIDER = STORAGE.proposal_storage_provider
+PROPOSAL_STORAGE_LOCAL_DIR = STORAGE.proposal_storage_local_dir
+PROPOSAL_STORAGE_DRIVE_FOLDER_ID = STORAGE.proposal_storage_drive_folder_id
+PROPOSAL_STORAGE_OSS_ACCESS_KEY_ID = STORAGE.proposal_storage_oss_access_key_id
+PROPOSAL_STORAGE_OSS_ACCESS_KEY_SECRET = STORAGE.proposal_storage_oss_access_key_secret
+PROPOSAL_STORAGE_OSS_BUCKET = STORAGE.proposal_storage_oss_bucket
+PROPOSAL_STORAGE_OSS_ENDPOINT = STORAGE.proposal_storage_oss_endpoint
+PROPOSAL_STORAGE_OSS_PREFIX = STORAGE.proposal_storage_oss_prefix
+PROPOSAL_STORAGE_OSS_PUBLIC_BASE_URL = STORAGE.proposal_storage_oss_public_base_url
 GOOGLE_SERVICE_ACCOUNT_FILE = GOOGLE_SHEETS.service_account_file
 GOOGLE_SHEETS_SPREADSHEET_ID = GOOGLE_SHEETS.spreadsheet_id

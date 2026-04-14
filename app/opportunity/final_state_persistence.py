@@ -25,9 +25,18 @@ def persist_final_opportunity_state(
     opportunity = ensure_canonical_opportunity_result(opportunity)
     package_dir = submission_package.base_dir if submission_package else None
     proposal_docx_path = submission_package.proposal_docx_path if submission_package else None
+    proposal_pdf_path = submission_package.proposal_pdf_path if submission_package else None
     metadata_path = submission_package.metadata_path if submission_package else None
     manifest_path = submission_package.manifest_path if submission_package else None
     compliance_matrix_path = submission_package.compliance_matrix_path if submission_package else None
+    proposal_storage_provider = submission_package.proposal_storage_provider if submission_package else None
+    proposal_storage_path = submission_package.proposal_storage_path if submission_package else None
+    proposal_remote_storage_provider = submission_package.proposal_remote_storage_provider if submission_package else None
+    proposal_remote_storage_path = submission_package.proposal_remote_storage_path if submission_package else None
+    proposal_remote_storage_url = submission_package.proposal_remote_storage_url if submission_package else None
+    proposal_pdf_storage_path = submission_package.proposal_pdf_storage_path if submission_package else None
+    proposal_pdf_remote_storage_path = submission_package.proposal_pdf_remote_storage_path if submission_package else None
+    proposal_pdf_remote_storage_url = submission_package.proposal_pdf_remote_storage_url if submission_package else None
     derived_state = derive_workflow_state(classification, submission_package, recommendation)
     if artifacts_reused:
         derived_state = WorkflowStateResult(
@@ -75,9 +84,18 @@ def persist_final_opportunity_state(
             psc_code = %s,
             package_dir = COALESCE(%s, package_dir),
             proposal_docx_path = COALESCE(%s, proposal_docx_path),
+            proposal_pdf_path = COALESCE(%s, proposal_pdf_path),
             proposal_metadata_path = COALESCE(%s, proposal_metadata_path),
             proposal_manifest_path = COALESCE(%s, proposal_manifest_path),
-            compliance_matrix_path = COALESCE(%s, compliance_matrix_path)
+            compliance_matrix_path = COALESCE(%s, compliance_matrix_path),
+            proposal_storage_provider = COALESCE(%s, proposal_storage_provider),
+            proposal_storage_path = COALESCE(%s, proposal_storage_path),
+            proposal_remote_storage_provider = COALESCE(%s, proposal_remote_storage_provider),
+            proposal_remote_storage_path = COALESCE(%s, proposal_remote_storage_path),
+            proposal_remote_storage_url = COALESCE(%s, proposal_remote_storage_url),
+            proposal_pdf_storage_path = COALESCE(%s, proposal_pdf_storage_path),
+            proposal_pdf_remote_storage_path = COALESCE(%s, proposal_pdf_remote_storage_path),
+            proposal_pdf_remote_storage_url = COALESCE(%s, proposal_pdf_remote_storage_url)
         WHERE notice_id = %s
         ''',
         (
@@ -97,9 +115,18 @@ def persist_final_opportunity_state(
             ', '.join(opportunity_payload.get('psc', [])),
             package_dir,
             proposal_docx_path,
+            proposal_pdf_path,
             metadata_path,
             manifest_path,
             compliance_matrix_path,
+            proposal_storage_provider,
+            proposal_storage_path,
+            proposal_remote_storage_provider,
+            proposal_remote_storage_path,
+            proposal_remote_storage_url,
+            proposal_pdf_storage_path,
+            proposal_pdf_remote_storage_path,
+            proposal_pdf_remote_storage_url,
             notice_id,
         )
     )

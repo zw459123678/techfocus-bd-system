@@ -59,5 +59,5 @@ def test_generate_docs_and_package_builds_docx_for_capture_opportunity(tmp_path:
 
     assert submission_package.package_type == 'capture_response'
     assert proposal_docx_path is not None
-    assert proposal_docx_path.endswith('_capture_response.docx')
+    assert proposal_docx_path.endswith('_Capability_Response.docx')
     assert any(path.endswith('.docx') for path in submission_package.written_files)

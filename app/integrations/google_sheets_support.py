@@ -9,6 +9,8 @@ HEADERS = [
     'notice_id',
     'url',
     'title',
+    'proposal_pdf_link',
+    'proposal_docx_link',
     'agency',
     'office',
     'notice_type',
@@ -52,14 +54,23 @@ def to_cell(value) -> str:
     return str(value)
 
 
+def to_hyperlink_cell(url: str, label: str) -> str:
+    stripped = (url or '').strip()
+    if not stripped:
+        return ''
+    escaped_url = stripped.replace('"', '""')
+    escaped_label = label.replace('"', '""')
+    return f'=HYPERLINK("{escaped_url}","{escaped_label}")'
+
+
 def filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:
     today_str = date.today().isoformat()
     filtered = []
     for row in rows:
-        notice_type = row[5]
-        deadline_text = row[9]
-        inactive_date_text = row[10]
-        recommendation = row[14]
+        notice_type = row[7]
+        deadline_text = row[11]
+        inactive_date_text = row[12]
+        recommendation = row[16]
         first_detected_today = True
         allowed, _reason = can_surface_go_today(
             notice_type=notice_type,

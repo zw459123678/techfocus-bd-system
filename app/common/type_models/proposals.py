@@ -93,6 +93,15 @@ class SubmissionPackageResult:
     manifest_path: str
     compliance_matrix_path: str
     proposal_docx_path: Optional[str] = None
+    proposal_pdf_path: Optional[str] = None
+    proposal_storage_provider: Optional[str] = None
+    proposal_storage_path: Optional[str] = None
+    proposal_remote_storage_provider: Optional[str] = None
+    proposal_remote_storage_path: Optional[str] = None
+    proposal_remote_storage_url: Optional[str] = None
+    proposal_pdf_storage_path: Optional[str] = None
+    proposal_pdf_remote_storage_path: Optional[str] = None
+    proposal_pdf_remote_storage_url: Optional[str] = None
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "SubmissionPackageResult":
@@ -110,6 +119,15 @@ class SubmissionPackageResult:
             manifest_path=str(payload.get('manifest_path', '') or ''),
             compliance_matrix_path=str(payload.get('compliance_matrix_path', '') or ''),
             proposal_docx_path=payload.get('proposal_docx_path'),
+            proposal_pdf_path=payload.get('proposal_pdf_path'),
+            proposal_storage_provider=payload.get('proposal_storage_provider'),
+            proposal_storage_path=payload.get('proposal_storage_path'),
+            proposal_remote_storage_provider=payload.get('proposal_remote_storage_provider'),
+            proposal_remote_storage_path=payload.get('proposal_remote_storage_path'),
+            proposal_remote_storage_url=payload.get('proposal_remote_storage_url'),
+            proposal_pdf_storage_path=payload.get('proposal_pdf_storage_path'),
+            proposal_pdf_remote_storage_path=payload.get('proposal_pdf_remote_storage_path'),
+            proposal_pdf_remote_storage_url=payload.get('proposal_pdf_remote_storage_url'),
         )
 
 

@@ -4,7 +4,7 @@ import pytest
 from docx import Document
 
 from app.proposals.notice_id import canonical_notice_id_for_path
-from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx
+from app.proposals.proposal_docx import _expand_text_blocks, build_proposal_docx, proposal_docx_filename
 
 
 @pytest.fixture(autouse=True)
@@ -183,7 +183,20 @@ def test_build_capture_response_docx_uses_solicitation_number_for_filename(tmp_p
         package_type="capture_response",
     )
 
-    assert Path(docx_path).name == "36C10B26Q0339_capture_response.docx"
+    assert Path(docx_path).name == "36C10B26Q0339_Capability_Response.docx"
+
+
+def test_proposal_docx_filename_uses_human_readable_package_label():
+    filename = proposal_docx_filename(
+        {
+            "notice_id": "FA875025S7002",
+            "title": "Targeting Operations and Analytics Development",
+        },
+        "FA875025S7002_folder",
+        "capture_response",
+    )
+
+    assert filename == "FA875025S7002_Capability_Response.docx"
 
 
 def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Path):
