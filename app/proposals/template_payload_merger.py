@@ -26,6 +26,10 @@ def _set_framed_text(section: Dict, block_index: int, detail_text: str) -> None:
             current[1] = detail_text
 
 
+def _replace_blocks(section: Dict, blocks) -> None:
+    section['blocks'] = blocks
+
+
 def _truncate(text: str, limit: int = 220) -> str:
     compact = ' '.join(str(text or '').split())
     if len(compact) <= limit:
@@ -53,20 +57,37 @@ def merge_template_sections(payload: Dict, structured: Dict[str, Dict]) -> Dict:
         technical['intro'] = tech_struct.get('intro') or technical.get('intro', '')
         technical['table']['rows'] = tech_struct['rows']
         section_pairs = tech_struct['section_pairs']
-        for idx in range(4):
-            pair = section_pairs[idx] if len(section_pairs) > idx and isinstance(section_pairs[idx], dict) else {}
-            _set_block_text(technical, idx * 2, pair.get('heading') or _block_text(technical, idx * 2, ''))
-            _set_block_text(technical, idx * 2 + 1, pair.get('body') or _block_text(technical, idx * 2 + 1, ''))
+        technical_blocks = []
+        for idx, pair in enumerate(section_pairs):
+            if not isinstance(pair, dict):
+                continue
+            heading = pair.get('heading') or _block_text(technical, idx * 2, '')
+            body = pair.get('body') or _block_text(technical, idx * 2 + 1, '')
+            if heading:
+                technical_blocks.append({'type': 'subheading', 'text': heading})
+            if body:
+                technical_blocks.append({'type': 'paragraph', 'text': body})
+        if technical_blocks:
+            _replace_blocks(technical, technical_blocks)
 
     key_personnel = sections.get('key_personnel', {})
     if key_personnel:
         personnel_struct = structured['key_personnel']
         key_personnel['table']['rows'] = personnel_struct['rows']
         key_personnel['intro'] = personnel_struct.get('intro') or key_personnel.get('intro', '')
-        _set_block_text(key_personnel, 0, personnel_struct.get('designation_heading') or _block_text(key_personnel, 0, ''))
-        designation_paragraphs = personnel_struct['designation_paragraphs']
-        for idx in range(3):
-            _set_block_text(key_personnel, idx + 1, designation_paragraphs[idx] if len(designation_paragraphs) > idx else _block_text(key_personnel, idx + 1, ''))
+        section_pairs = personnel_struct['section_pairs']
+        personnel_blocks = []
+        for idx, pair in enumerate(section_pairs):
+            if not isinstance(pair, dict):
+                continue
+            heading = pair.get('heading') or _block_text(key_personnel, idx * 2, '')
+            body = pair.get('body') or _block_text(key_personnel, idx * 2 + 1, '')
+            if heading:
+                personnel_blocks.append({'type': 'subheading', 'text': heading})
+            if body:
+                personnel_blocks.append({'type': 'paragraph', 'text': body})
+        if personnel_blocks:
+            _replace_blocks(key_personnel, personnel_blocks)
 
     past_performance = sections.get('past_performance', {})
     if past_performance:
@@ -74,51 +95,79 @@ def merge_template_sections(payload: Dict, structured: Dict[str, Dict]) -> Dict:
         past_performance['intro'] = past_struct.get('intro') or past_performance.get('intro', '')
         past_performance['table']['rows'] = past_struct['rows']
         highlight_pairs = past_struct['highlight_pairs']
-        _set_block_text(past_performance, 0, _block_text(past_performance, 0, 'Performance Highlights'))
-        for idx in range(3):
-            pair = highlight_pairs[idx] if len(highlight_pairs) > idx and isinstance(highlight_pairs[idx], dict) else {}
-            _set_block_text(past_performance, idx * 2 + 1, pair.get('title') or _block_text(past_performance, idx * 2 + 1, ''))
-            _set_block_text(past_performance, idx * 2 + 2, pair.get('detail') or _block_text(past_performance, idx * 2 + 2, ''))
+        past_blocks = [{'type': 'subheading', 'text': _block_text(past_performance, 0, '3.1 Selected Performance Highlights')}]
+        for idx, pair in enumerate(highlight_pairs):
+            if not isinstance(pair, dict):
+                continue
+            title = pair.get('title') or _block_text(past_performance, idx * 2 + 1, '')
+            detail = pair.get('detail') or _block_text(past_performance, idx * 2 + 2, '')
+            if title:
+                past_blocks.append({'type': 'highlight', 'text': title})
+            if detail:
+                past_blocks.append({'type': 'paragraph', 'text': detail})
+        if past_blocks:
+            _replace_blocks(past_performance, past_blocks)
 
     teaming_strategy = sections.get('teaming_strategy', {})
     if teaming_strategy:
         teaming_struct = structured['teaming_strategy']
         teaming_strategy['intro'] = teaming_struct.get('intro') or teaming_strategy.get('intro', '')
         teaming_strategy['table']['rows'] = teaming_struct['rows']
-        _set_block_text(teaming_strategy, 0, teaming_struct.get('accountability_heading') or _block_text(teaming_strategy, 0, ''))
-        accountability_paragraphs = teaming_struct['accountability_paragraphs']
-        _set_block_text(teaming_strategy, 1, accountability_paragraphs[0] if len(accountability_paragraphs) > 0 else _block_text(teaming_strategy, 1, ''))
-        _set_block_text(teaming_strategy, 2, accountability_paragraphs[1] if len(accountability_paragraphs) > 1 else _block_text(teaming_strategy, 2, ''))
-        _set_block_text(teaming_strategy, 3, teaming_struct.get('transition_heading') or _block_text(teaming_strategy, 3, ''))
-        _set_block_text(teaming_strategy, 4, teaming_struct.get('transition_paragraph') or _block_text(teaming_strategy, 4, ''))
-        transition_bullets = teaming_struct['transition_bullets']
-        for idx in range(3):
-            _set_block_text(teaming_strategy, 5 + idx, transition_bullets[idx] if len(transition_bullets) > idx else _block_text(teaming_strategy, 5 + idx, ''))
+        block_items = teaming_struct['block_items']
+        teaming_blocks = []
+        for item in block_items:
+            if not isinstance(item, dict):
+                continue
+            block_type = str(item.get('type') or 'paragraph')
+            text = str(item.get('text') or '')
+            if text:
+                teaming_blocks.append({'type': block_type, 'text': text})
+        if teaming_blocks:
+            _replace_blocks(teaming_strategy, teaming_blocks)
 
     key_differentiators = sections.get('key_differentiators', {})
     diff_struct = structured['key_differentiators']
-    _set_block_text(key_differentiators, 0, diff_struct.get('intro') or _block_text(key_differentiators, 0, ''))
+    intro_text = diff_struct.get('intro') or _block_text(key_differentiators, 0, '')
     diff_items = diff_struct['items']
-    for idx in range(5):
-        if len(diff_items) > idx and isinstance(diff_items[idx], dict):
-            blocks = key_differentiators.get('blocks') or []
-            block = blocks[idx + 1] if len(blocks) > idx + 1 else {}
-            if isinstance(block.get('text'), list):
-                block['text'][0] = _truncate(str(diff_items[idx].get('title') or block['text'][0]), 80)
-            _set_framed_text(key_differentiators, idx + 1, _truncate(str(diff_items[idx].get('detail') or ''), 240))
+    diff_blocks = [{'type': 'paragraph', 'text': intro_text}] if intro_text else []
+    for idx, item in enumerate(diff_items):
+        if not isinstance(item, dict):
+            continue
+        blocks = key_differentiators.get('blocks') or []
+        block = blocks[idx + 1] if len(blocks) > idx + 1 else {}
+        default_title = block.get('text', ['',''])[0] if isinstance(block.get('text'), list) else ''
+        title = _truncate(str(item.get('title') or default_title), 80)
+        detail = _truncate(str(item.get('detail') or ''), 240)
+        if title or detail:
+            diff_blocks.append({'type': 'framed_item', 'text': [title, detail]})
+    if diff_blocks:
+        _replace_blocks(key_differentiators, diff_blocks)
 
     market_capacity = sections.get('market_capacity_confirmation', {})
     market_struct = structured['market_capacity_confirmation']
-    _set_block_text(market_capacity, 0, market_struct.get('opening') or _block_text(market_capacity, 0, ''))
+    market_blocks = []
+    opening = market_struct.get('opening') or _block_text(market_capacity, 0, '')
+    if opening:
+        market_blocks.append({'type': 'paragraph', 'text': opening})
     criteria = market_struct['criteria']
-    for idx in range(4):
-        criterion = criteria[idx] if len(criteria) > idx and isinstance(criteria[idx], dict) else {}
-        _set_block_text(market_capacity, idx * 2 + 1, criterion.get('label') or _block_text(market_capacity, idx * 2 + 1, f'Criterion {idx + 1}'))
-        _set_block_text(market_capacity, idx * 2 + 2, criterion.get('text') or _block_text(market_capacity, idx * 2 + 2, ''))
-    _set_block_text(market_capacity, 9, market_struct.get('readiness_label') or _block_text(market_capacity, 9, '6.1 Technical Infrastructure Readiness'))
+    for idx, criterion in enumerate(criteria):
+        if not isinstance(criterion, dict):
+            continue
+        label = criterion.get('label') or f'Criterion {idx + 1}'
+        text = criterion.get('text') or ''
+        if label:
+            market_blocks.append({'type': 'subheading', 'text': label})
+        if text:
+            market_blocks.append({'type': 'paragraph', 'text': text})
+    readiness_label = market_struct.get('readiness_label') or f"6.{len(criteria) + 1} Technical Infrastructure and Delivery Readiness"
+    if readiness_label:
+        market_blocks.append({'type': 'subheading', 'text': readiness_label})
     readiness_bullets = market_struct['readiness_bullets']
-    for idx in range(4):
-        _set_block_text(market_capacity, 10 + idx, readiness_bullets[idx] if len(readiness_bullets) > idx else _block_text(market_capacity, 10 + idx, ''))
+    for bullet in readiness_bullets:
+        if bullet:
+            market_blocks.append({'type': 'bullet', 'text': bullet})
+    if market_blocks:
+        _replace_blocks(market_capacity, market_blocks)
 
     closing = sections.get('points_of_contact_and_closing', {})
     closing_struct = structured['points_of_contact_and_closing']

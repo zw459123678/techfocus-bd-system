@@ -107,22 +107,92 @@
     {
       "project": "SHIELD IDIQ",
       "agency": "MDA / DoD",
-      "relevance": "Structured deliverable management; federal IT O&M"
+      "contract_number": "HQ085926DF561",
+      "role": "Prime contractor",
+      "scope": "IT services delivery, CDRL management, ORBIT system compliance support, and post-award conference management for a structured DoD delivery environment.",
+      "relevance": "Structured deliverable management, federal IT operations and maintenance, and compliance-driven execution.",
+      "highlight_title": "SHIELD IDIQ (HQ085926DF561) - MDA",
+      "highlight_detail": "TechFocus was competitively awarded the SHIELD IDIQ and has managed structured CDRL deliverables including the Integrated Master Control Plan, Contract Activity Reports, Contractor Profile Reports, and Proposal Submittal Reports. This record demonstrates disciplined reporting and delivery management in a federal mission environment.",
+      "capability_tags": [
+        "dod",
+        "structured deliverables",
+        "cdrl management",
+        "federal it operations",
+        "compliance reporting"
+      ],
+      "evidence_source": "docs/docx_modular_kmss_filled.json"
     },
     {
       "project": "FEDADC RFI",
       "agency": "NAVSUP FLC Norfolk",
-      "relevance": "Prime contractor experience; IT modernization"
+      "contract_number": "N0018926RFEDADC",
+      "role": "Prime-contractor capture response",
+      "period_of_performance": "Response submitted March 27, 2026",
+      "scope": "Full RFI response for Navy logistics modernization, including prime-contractor positioning, IT modernization framing, and data-analytics support concepts.",
+      "relevance": "Prime-contractor positioning, Navy IT modernization, and logistics-oriented analytics support.",
+      "highlight_title": "FEDADC RFI (N0018926RFEDADC) - NAVSUP FLC Norfolk",
+      "highlight_detail": "TechFocus submitted a complete RFI response by the March 27, 2026 deadline, positioning as prime contractor for an acquisition centered on IT modernization and data analytics for Navy logistics. The response demonstrates pursuit readiness and credible prime-contractor positioning on complex federal IT work.",
+      "capability_tags": [
+        "navy",
+        "prime capture",
+        "it modernization",
+        "data analytics",
+        "logistics systems"
+      ],
+      "evidence_source": "docs/docx_modular_kmss_filled.json"
     },
     {
       "project": "GSA MAS IT Services",
       "agency": "Multiple Federal Agencies",
-      "relevance": "Research webstore fulfillment; federal IT services"
+      "contract_number": "47QSWA22D0091",
+      "role": "Prime contractor",
+      "contract_value": "$2M FY2023 -> $4M FY2024 -> $6.5M+ FY2025",
+      "scope": "TAA-compliant IT hardware and services delivery, federal order fulfillment, customer account management, and scalable contract execution through GSA MAS.",
+      "relevance": "Federal IT services delivery, ordering readiness, customer management discipline, and scalable contract execution.",
+      "highlight_title": "GSA MAS IT Services - Multiple Federal Agencies",
+      "highlight_detail": "TechFocus has generated $2M in FY2023, $4M in FY2024, and more than $6.5M in FY2025 through GSA MAS 47QSWA22D0091. This trajectory demonstrates contractual readiness, customer management discipline, TAA/FAR compliance, and the ability to execute federal IT work at growing scale.",
+      "capability_tags": [
+        "gsa mas",
+        "federal it services",
+        "order fulfillment",
+        "customer management",
+        "contract scalability"
+      ],
+      "evidence_source": "docs/docx_modular_kmss_filled.json"
+    },
+    {
+      "project": "FUSRAP IT Support",
+      "agency": "Army Corps / Department of Energy",
+      "role": "Technical support delivery",
+      "scope": "Data systems and technical support for the Formerly Utilized Sites Remedial Action Program, including federal environmental data management and continuity of operational support.",
+      "relevance": "Government data systems support, mission continuity, and sustained federal technical delivery.",
+      "highlight_title": "FUSRAP IT Support - Army Corps / Department of Energy",
+      "highlight_detail": "TechFocus has supported data systems and technical operations associated with FUSRAP mission work, providing continuity across federally managed information environments that require dependable delivery and structured support.",
+      "capability_tags": [
+        "government data systems",
+        "technical support",
+        "operations continuity",
+        "federal mission delivery"
+      ],
+      "evidence_source": "docs/docx_modular_kmss_filled.json"
     },
     {
       "project": "NREL Research Data Systems",
       "agency": "Department of Energy",
-      "relevance": "Research knowledge systems; federal IT environment"
+      "period_of_performance": "Nearly 10 years (pre-TechFocus leadership experience)",
+      "role": "Leadership experience under CEO Dr. Lijuan Wang",
+      "scope": "Management of federal research data systems, transportation analytics platforms, and research dissemination infrastructure within a national-laboratory environment.",
+      "relevance": "Research data systems, analytics platforms, and federal knowledge-management environments.",
+      "highlight_title": "NREL Research Data Systems - Department of Energy",
+      "highlight_detail": "Before founding TechFocus, Dr. Lijuan Wang spent nearly a decade at NREL managing research data systems and supporting federal research dissemination activities. That experience gives TechFocus leadership direct understanding of federal knowledge systems, analytics workflows, and evidence-based mission support.",
+      "capability_tags": [
+        "research data systems",
+        "analytics platforms",
+        "knowledge management",
+        "department of energy",
+        "national laboratory"
+      ],
+      "evidence_source": "docs/docx_modular_kmss_filled.json"
     }
   ]
 }

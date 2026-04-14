@@ -4,6 +4,8 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
 from docx import Document
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
 from docx.text.paragraph import Paragraph
 
 from app.proposals.template_schema import assert_template_payload_contract
@@ -11,6 +13,8 @@ from app.proposals.template_schema import assert_template_payload_contract
 
 TOKEN_RE = re.compile(r"{{[^{}]+}}")
 TABLE_ROW_TOKEN_RE = re.compile(r"{{sections\.([^.]+)\.table\.rows\.(\d+)\.(\d+)}}")
+BLOCK_TOKEN_RE = re.compile(r"{{sections\.([^.]+)\.blocks\.(\d+)\.text}}")
+FRAMED_BLOCK_TOKEN_RE = re.compile(r"{{sections\.([^.]+)\.blocks\.(\d+)\.text\.(\d+)}}")
 
 
 def _stringify(value) -> str:
@@ -112,6 +116,152 @@ def _set_cell_text(cell, text: str) -> None:
     cell.text = text
 
 
+def _xml_text_nodes(element):
+    for node in element.iter():
+        if isinstance(getattr(node, "tag", None), str) and node.tag.endswith("}t"):
+            yield node
+
+
+def _retokenize_block_paragraph(paragraph_element, section_key: str, block_index: int) -> None:
+    replacement = f"{{{{sections.{section_key}.blocks.{block_index}.text}}}}"
+    for node in _xml_text_nodes(paragraph_element):
+        node.text = BLOCK_TOKEN_RE.sub(replacement, node.text or "")
+
+
+def _style_name_for_block_type(block_type: str) -> str:
+    return {
+        "subheading": "Heading 2",
+        "paragraph": "Normal",
+        "bullet": "List Bullet",
+        "highlight": "Normal",
+        "framed_item": "Normal",
+    }.get(block_type or "", "Normal")
+
+
+def _expand_dynamic_block_paragraphs(document: Document, data: Dict) -> None:
+    sections = _section_lookup(data)
+    paragraph_groups: Dict[str, List[Paragraph]] = {}
+    for paragraph in document.paragraphs:
+        matches = BLOCK_TOKEN_RE.findall(paragraph.text or "")
+        if not matches:
+            continue
+        section_key = matches[0][0]
+        paragraph_groups.setdefault(section_key, []).append(paragraph)
+
+    for section_key, paragraphs in paragraph_groups.items():
+        blocks = (sections.get(section_key) or {}).get("blocks") or []
+        if not paragraphs:
+            continue
+
+        template_by_style = {}
+        for paragraph in paragraphs:
+            template_by_style.setdefault(paragraph.style.name, deepcopy(paragraph._p))
+        fallback_template = deepcopy(paragraphs[0]._p)
+
+        parent = paragraphs[0]._p.getparent()
+        next_sibling = paragraphs[-1]._p.getnext()
+        for paragraph in paragraphs:
+            parent.remove(paragraph._p)
+
+        for block_index, block in enumerate(blocks):
+            block_type = str((block or {}).get("type") or "")
+            if block_type in {"framed_item", "table"}:
+                continue
+            style_name = _style_name_for_block_type(block_type)
+            source_template = template_by_style.get(style_name)
+            template = deepcopy(source_template if source_template is not None else fallback_template)
+            _retokenize_block_paragraph(template, section_key, block_index)
+            if next_sibling is not None:
+                parent.insert(parent.index(next_sibling), template)
+            else:
+                parent.append(template)
+
+
+def _retokenize_framed_table(table, section_key: str, block_index: int) -> None:
+    replacements = {
+        0: f"{{{{sections.{section_key}.blocks.{block_index}.text.0}}}}",
+        1: f"{{{{sections.{section_key}.blocks.{block_index}.text.1}}}}",
+    }
+    for row in table.rows:
+        for cell in row.cells:
+            for paragraph in cell.paragraphs:
+                for run in paragraph.runs:
+                    text = run.text or ""
+                    matches = FRAMED_BLOCK_TOKEN_RE.findall(text)
+                    for match_section, _match_block, match_field in matches:
+                        if match_section != section_key:
+                            continue
+                        field_idx = int(match_field)
+                        text = FRAMED_BLOCK_TOKEN_RE.sub(
+                            lambda m: replacements.get(int(m.group(3)), m.group(0)) if m.group(1) == section_key else m.group(0),
+                            text,
+                        )
+                    run.text = text
+
+
+def _expand_dynamic_framed_item_tables(document: Document, data: Dict) -> None:
+    sections = _section_lookup(data)
+    groups: Dict[str, List[int]] = {}
+    for table_index, table in enumerate(document.tables):
+        section_key = None
+        for row in table.rows:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    matches = FRAMED_BLOCK_TOKEN_RE.findall(paragraph.text or "")
+                    if matches:
+                        section_key = matches[0][0]
+                        break
+                if section_key:
+                    break
+            if section_key:
+                break
+        if section_key:
+            groups.setdefault(section_key, []).append(table_index)
+
+    for section_key, table_indexes in groups.items():
+        blocks = (sections.get(section_key) or {}).get("blocks") or []
+        framed_blocks = [block for block in blocks if isinstance(block, dict) and block.get("type") == "framed_item"]
+        if not table_indexes:
+            continue
+        template_tables = [document.tables[idx] for idx in table_indexes]
+        parent = template_tables[0]._tbl.getparent()
+        next_sibling = template_tables[-1]._tbl.getnext()
+        fallback_tbl = deepcopy(template_tables[-1]._tbl)
+        for table in template_tables:
+            parent.remove(table._tbl)
+
+        if not framed_blocks:
+            continue
+
+        for block_offset, _block in enumerate(framed_blocks, start=1):
+            source_tbl = deepcopy(template_tables[block_offset - 1]._tbl) if block_offset - 1 < len(template_tables) else deepcopy(fallback_tbl)
+            temp_doc = Document()
+            temp_doc._body._element.append(source_tbl)
+            temp_table = temp_doc.tables[0]
+            _retokenize_framed_table(temp_table, section_key, block_offset)
+            if next_sibling is not None:
+                parent.insert(parent.index(next_sibling), temp_table._tbl)
+            else:
+                parent.append(temp_table._tbl)
+
+
+def _paragraph_text(element) -> str:
+    return "".join(node.text or "" for node in _xml_text_nodes(element)).strip()
+
+
+def _remove_empty_paragraphs_before_tables(document: Document) -> None:
+    body = document.element.body
+    children = list(body.iterchildren())
+    for child in children:
+        if not isinstance(child, CT_Tbl):
+            continue
+        previous = child.getprevious()
+        while isinstance(previous, CT_P) and not _paragraph_text(previous):
+            to_remove = previous
+            previous = previous.getprevious()
+            body.remove(to_remove)
+
+
 def _fill_dynamic_table_rows(document: Document, data: Dict) -> None:
     sections = _section_lookup(data)
     for table in document.tables:
@@ -162,7 +312,11 @@ def render_payload_using_template(payload: Dict, output_path: str, template_path
     token_map = flatten_template_tokens(payload)
     document = Document(template_path)
     _fill_dynamic_table_rows(document, payload)
+    _expand_dynamic_block_paragraphs(document, payload)
+    _expand_dynamic_framed_item_tables(document, payload)
+    _remove_empty_paragraphs_before_tables(document)
     for paragraph in _iter_all_paragraphs(document):
         _replace_tokens_in_paragraph(paragraph, token_map)
+    _remove_empty_paragraphs_before_tables(document)
     document.save(output_path)
     return output_path

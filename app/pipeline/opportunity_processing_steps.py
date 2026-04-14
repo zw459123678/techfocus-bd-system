@@ -75,20 +75,26 @@ def finalize_scored_opportunity(
     conn = cur.connection
     conn.commit()
 
+    submission_package = getattr(artifact_result, 'submission_package', artifact_result.get('submission_package') if isinstance(artifact_result, dict) else None)
+    content_hash = getattr(artifact_result, 'content_hash', artifact_result.get('content_hash') if isinstance(artifact_result, dict) else None)
+    artifacts_reused = getattr(artifact_result, 'artifacts_reused', artifact_result.get('artifacts_reused') if isinstance(artifact_result, dict) else None)
+    target_dir = getattr(artifact_result, 'target_dir', artifact_result.get('target_dir') if isinstance(artifact_result, dict) else None)
+    result = getattr(artifact_result, 'result', artifact_result.get('result') if isinstance(artifact_result, dict) else None)
+
     opportunity = persist_final_opportunity_state(
         cur,
         context.notice_id,
         scored.opportunity,
         scored.classification,
-        artifact_result["submission_package"],
+        submission_package,
         scored.recommendation,
-        artifact_result["content_hash"],
+        content_hash,
         runtime.run_id,
         existing_state.workflow_status,
         existing_state.proposal_status,
         existing_state.submission_status,
-        artifact_result["artifacts_reused"],
+        artifacts_reused,
     )
-    write_final_opportunity_json(artifact_result["target_dir"], opportunity)
+    write_final_opportunity_json(target_dir, opportunity)
     conn.commit()
-    return artifact_result["result"]
+    return result

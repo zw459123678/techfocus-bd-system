@@ -6,6 +6,12 @@ from app.common.type_models.rules import ClassificationResult
 from app.workflow.state_machine import can_transition
 from app.workflow.submission_modes import determine_submission_mode, mode_to_submission_status, mode_to_workflow_status
 
+FINAL_GO_TYPES = {'GO_BID', 'GO_CAPTURE'}
+
+
+def _final_recommendation_for_classification(classification: ClassificationResult) -> str:
+    return 'GO' if (classification.go_type or '').strip().upper() in FINAL_GO_TYPES else 'NO-GO'
+
 
 def derive_workflow_state(classification: ClassificationResult, submission_package: Optional[SubmissionPackageResult], recommendation: str) -> WorkflowStateResult:
     proposal_status = 'not_started'
@@ -28,6 +34,7 @@ def derive_workflow_state(classification: ClassificationResult, submission_packa
 
 
 def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str, classification: ClassificationResult, derived_state: WorkflowStateResult, existing_workflow_status: Optional[str]):
+    recommendation = _final_recommendation_for_classification(classification)
     workflow_status = derived_state.workflow_status or 'UNDER_REVIEW'
     if not can_transition(existing_workflow_status, workflow_status):
         workflow_status = existing_workflow_status or workflow_status

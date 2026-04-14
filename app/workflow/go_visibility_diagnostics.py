@@ -12,7 +12,7 @@ def compute_go_visibility_diagnostics():
             COALESCE(notice_type, ''),
             COALESCE(deadline::text, ''),
             COALESCE(inactive_date::text, ''),
-            COALESCE(last_recommendation, '')
+            COALESCE(go_type, '')
         FROM opportunities
         WHERE go_first_detected_at >= CURRENT_DATE
         """

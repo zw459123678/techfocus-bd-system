@@ -10,16 +10,16 @@ from app.proposals.template_schema import assert_template_payload_contract
 
 PACKAGE_TEMPLATE_META = {
     "full_proposal": {
-        "title": "FORMAL PROPOSAL DRAFT",
+        "title": "FORMAL PROPOSAL",
         "banner_prefix": "Formal Proposal",
     },
     "fast_bid": {
-        "title": "FAST BID RESPONSE DRAFT",
+        "title": "FAST BID RESPONSE",
         "banner_prefix": "Fast Bid",
     },
     "capture_response": {
-        "title": "CAPTURE RESPONSE DRAFT",
-        "banner_prefix": "Capture Response",
+        "title": "CAPABILITY RESPONSE",
+        "banner_prefix": "Capability Response",
     },
     "capability_statement": {
         "title": "CAPABILITY STATEMENT",

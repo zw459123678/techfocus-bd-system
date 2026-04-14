@@ -108,6 +108,24 @@ def _record_token_usage(record: TokenUsageRecord) -> None:
                 _GLOBAL_TOKEN_USAGE_SINK.append(record)
 
 
+def _extract_http_error_message(response: requests.Response) -> str:
+    try:
+        payload = response.json()
+        error = payload.get('error') or {}
+        message = str(error.get('message') or '').strip()
+        error_type = str(error.get('type') or '').strip()
+        if message and error_type:
+            return f'{response.status_code} {error_type}: {message}'
+        if message:
+            return f'{response.status_code}: {message}'
+    except Exception:
+        pass
+    text = (response.text or '').strip()
+    if text:
+        return f'{response.status_code}: {text[:1000]}'
+    return f'{response.status_code}: HTTP request failed'
+
+
 @contextmanager
 def capture_token_usage() -> Iterator[List[TokenUsageRecord]]:
     records: List[TokenUsageRecord] = []
@@ -267,7 +285,8 @@ def _claude_generate(prompt: Any, json_mode: bool = False) -> str:
         json=payload,
         timeout=120,
     )
-    response.raise_for_status()
+    if not response.ok:
+        raise RuntimeError(_extract_http_error_message(response))
     payload = response.json()
     usage = payload.get('usage') or {}
     _record_token_usage(

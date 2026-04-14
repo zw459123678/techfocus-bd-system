@@ -24,7 +24,7 @@ def test_build_docx_payload_from_real_opportunity_snapshot():
     assert payload["meta"]["agency"] == "VETERANS AFFAIRS, DEPARTMENT OF"
     assert payload["contacts"]["submitted_to"]["name"] == "Terricia S Lloyd"
     assert any(
-        str(block.get("text", "")).startswith("Classification: GO_CAPTURE")
+        "Demonstrated alignment to secure software delivery" in str(block.get("text", ""))
         for block in payload["sections"][0]["blocks"]
         if isinstance(block, dict)
     )
@@ -143,11 +143,164 @@ def test_build_docx_payload_polishes_real_cmats_snapshot():
         for block in sections["market_capacity_confirmation"]["blocks"]
         if isinstance(block, dict)
     )
+    technical_blocks = [block for block in sections["technical_capability_matrix"]["blocks"] if isinstance(block, dict)]
+    differentiator_blocks = [block for block in sections["key_differentiators"]["blocks"] if isinstance(block, dict)]
+    personnel_blocks = [block for block in sections["key_personnel"]["blocks"] if isinstance(block, dict)]
+    teaming_blocks = [block for block in sections["teaming_strategy"]["blocks"] if isinstance(block, dict)]
 
     assert len(personnel_rows) >= 3
     assert all("Editorial" not in " | ".join(row) for row in teaming_rows)
     assert "{'code': 'r'" not in market_text
-    assert "Sources Sought" in market_text
+    assert "credible federal response" in market_text
+    assert len(technical_blocks) >= 10
+    assert len(differentiator_blocks) >= 7
+    assert len(personnel_blocks) >= 6
+    assert len(teaming_blocks) >= 7
+    assert any(
+        block.get("text") == "Core Qualifications"
+        for block in sections["executive_summary"]["blocks"]
+        if isinstance(block, dict)
+    )
+
+
+def test_build_docx_payload_uses_specific_differentiator_titles_for_real_targeting_snapshot():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    framed_items = [
+        block["text"][0]
+        for block in sections["key_differentiators"]["blocks"]
+        if isinstance(block, dict) and block.get("type") == "framed_item"
+    ]
+
+    assert "Additional Advantage" not in framed_items
+    assert "Small-Business Eligibility" in framed_items
+    assert "Federal Contract Vehicle Access" in framed_items
+
+
+def test_build_docx_payload_uses_formal_closing_language():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    closing_text = "\n".join(
+        str(block.get("text", ""))
+        for block in sections["points_of_contact_and_closing"]["blocks"]
+        if isinstance(block, dict)
+    )
+
+    assert "identified in the opportunity record" in closing_text
+    assert "stands ready to discuss technical approach" in closing_text
+
+
+def test_build_docx_payload_uses_more_formal_executive_summary_language():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    paragraphs = [
+        str(block.get("text", ""))
+        for block in sections["executive_summary"]["blocks"]
+        if isinstance(block, dict) and block.get("type") == "paragraph"
+    ]
+
+    assert paragraphs
+    assert "submits this capability statement" in paragraphs[0]
+    assert "offers prime-contractor agility" in paragraphs[1]
+    assert "disciplined program controls" in paragraphs[2]
+
+
+def test_build_docx_payload_uses_more_formal_core_qualification_bullets():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    bullets = [
+        str(block.get("text", ""))
+        for block in sections["executive_summary"]["blocks"]
+        if isinstance(block, dict) and block.get("type") == "bullet"
+    ]
+
+    assert any("Relevant federal customer alignment with" in bullet for bullet in bullets)
+    assert any("Demonstrated alignment to secure software delivery" in bullet for bullet in bullets)
+    assert any("Corporate point of contact:" in bullet for bullet in bullets)
+
+
+def test_build_docx_payload_uses_richer_past_performance_records_for_real_targeting_snapshot():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    selected = payload["meta"]["selected_company_context"]["selected_past_performance"]
+    rows = sections["past_performance"]["table"]["rows"]
+    blocks = sections["past_performance"]["blocks"]
+
+    assert any(item.get("scope") for item in selected if isinstance(item, dict))
+    assert any(item.get("highlight_detail") for item in selected if isinstance(item, dict))
+    assert any("CDRL management" in row[2] for row in rows)
+    assert any(
+        isinstance(block, dict)
+        and block.get("type") == "paragraph"
+        and "structured CDRL deliverables" in str(block.get("text", ""))
+        for block in blocks
+    )
+
+
+def test_build_docx_payload_selects_more_targeted_personnel_and_past_performance():
+    opportunity_path = Path(
+        "downloads/runs/2026-04-14_150004/GO_Opportunities/"
+        "c3a2190d772e42acb289e15dd2acb608_Targeting Operations and Analytics Development/"
+        "opportunity.json"
+    )
+    opportunity = __import__("json").loads(opportunity_path.read_text(encoding="utf-8"))
+
+    payload = build_docx_payload_from_opportunity(opportunity)
+    sections = {section["key"]: section for section in payload["sections"]}
+    personnel_names = [row[0] for row in sections["key_personnel"]["table"]["rows"]]
+    past_projects = [row[0] for row in sections["past_performance"]["table"]["rows"]]
+    past_agencies = [row[1] for row in sections["past_performance"]["table"]["rows"]]
+
+    assert "Lijuan (Ellie) Wang, Ph.D." in personnel_names
+    assert "James Yang, Ph.D." in personnel_names
+    assert "Zhen Qi, Ph.D." in personnel_names
+    assert "Hongyi Liu, Ph.D." in personnel_names
+    assert "Patrice Cuccia" not in personnel_names
+    assert len(past_projects) >= 3
+    assert not ("SHIELD IDIQ" in past_projects and "MDA SHIELD IDIQ" in past_projects)
+    assert all(not agency.startswith("$") for agency in past_agencies)
+    expertise_cells = [row[2] for row in sections["key_personnel"]["table"]["rows"]]
+    scope_cells = [row[2] for row in sections["past_performance"]["table"]["rows"]]
+    relevance_cells = [row[3] for row in sections["past_performance"]["table"]["rows"]]
+    assert all("| Match:" not in cell for cell in expertise_cells)
+    assert any("Relevant match areas include" in cell for cell in expertise_cells)
+    assert all("— $" not in cell for cell in scope_cells)
+    assert all(cell.endswith(".") for cell in scope_cells + relevance_cells)
 
 
 def test_sources_sought_payload_prefers_role_based_personnel_labels():

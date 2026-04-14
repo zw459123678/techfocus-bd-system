@@ -237,6 +237,173 @@ def _rank_dict_items(items: Sequence[Dict], terms: Sequence[str], *, text_fields
     return selected[:limit]
 
 
+def _opportunity_theme_flags(opportunity: Dict, requirements: Dict) -> Dict[str, bool]:
+    text = " ".join(
+        [
+            str(opportunity.get("title") or ""),
+            str(opportunity.get("agency") or ""),
+            str(opportunity.get("office") or ""),
+            " ".join(str(x) for x in (requirements.get("capability_keywords") or [])),
+            " ".join(str(x) for x in (requirements.get("requirement_lines") or [])[:6]),
+            _normalize_requirement_value(requirements.get("clearance_required", "")),
+        ]
+    ).lower()
+    return {
+        "analytics": any(term in text for term in ["analytic", "data", "report", "machine learning", "ai"]),
+        "security": any(term in text for term in ["security", "compliance", "ato", "rmf", "nist", "fisma", "clearance"]),
+        "defense": any(term in text for term in ["dod", "defense", "air force", "space force", "intelligence", "targeting", "combat"]),
+        "platform": any(term in text for term in ["platform", "system", "application", "integration", "cloud", "software"]),
+        "content": any(term in text for term in ["content", "communications", "outreach", "editorial", "dissemination"]),
+    }
+
+
+def _rank_personnel_items(items: Sequence[Dict], terms: Sequence[str], opportunity: Dict, requirements: Dict, limit: int) -> List[Dict]:
+    themes = _opportunity_theme_flags(opportunity, requirements)
+    ranked: List[Tuple[int, Dict]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or "")
+        expertise = str(item.get("expertise") or "")
+        name = str(item.get("name") or "")
+        search_text = " ".join([name, role, expertise])
+        score, reasons = _score_against_terms(search_text, terms)
+        lowered_role = role.lower()
+        lowered_expertise = expertise.lower()
+
+        if any(term in lowered_role for term in ["president", "ceo", "program manager", "project manager"]):
+            score += 3
+            reasons = (reasons + ["leadership"])[:4]
+        if themes["analytics"] and any(term in lowered_expertise for term in ["analytics", "data", "ai", "integration", "database", "pipeline"]):
+            score += 3
+        if themes["security"] and any(term in lowered_expertise for term in ["security", "compliance", "ato", "rmf", "nist", "fisma"]):
+            score += 3
+        if themes["platform"] and any(term in lowered_expertise for term in ["architecture", "full-stack", "application", "cloud", "software", "system"]):
+            score += 2
+        if themes["content"] and any(term in lowered_expertise for term in ["content", "editorial", "outreach", "communications"]):
+            score += 2
+
+        payload = dict(item)
+        payload["selection_score"] = score
+        payload["selection_reasons"] = reasons[:4]
+        ranked.append((score, payload))
+
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    selected = [payload for score, payload in ranked if score > 3]
+    if not selected:
+        selected = [payload for _score, payload in ranked]
+
+    leadership = [
+        payload for _score, payload in ranked
+        if any(term in str(payload.get("role") or "").lower() for term in ["president", "ceo", "program manager", "project manager"])
+    ]
+    combined: List[Dict] = []
+    for item in leadership + selected:
+        if item and item not in combined:
+            combined.append(item)
+    return combined[:limit]
+
+
+def _parse_contract_like_entry(entry: str) -> Dict:
+    text = str(entry or "").strip()
+    if not text:
+        return {}
+    if "—" in text:
+        left, right = [part.strip() for part in text.split("—", 1)]
+    elif "-" in text:
+        left, right = [part.strip() for part in text.split("-", 1)]
+    else:
+        left, right = text, ""
+    project = re.sub(r"\s*\([^)]*\)\s*$", "", left).strip()
+    if right.startswith("$"):
+        agency = "Federal Agency"
+        relevance = text
+    else:
+        agency = right or "Federal Agency"
+        relevance = right or text
+    return {
+        "project": project or text,
+        "agency": agency,
+        "scope": text,
+        "relevance": relevance,
+        "highlight_title": f"{project or text} - {agency}",
+    }
+
+
+def _normalize_project_key(project: str) -> str:
+    text = re.sub(r"[^a-z0-9]+", " ", str(project or "").lower()).strip()
+    tokens = [token for token in text.split() if token not in {"idiq", "rfi", "contract", "services", "it"}]
+    return " ".join(tokens)
+
+
+def _rank_past_performance_items(
+    structured_items: Sequence[Dict],
+    key_contracts: Sequence[str],
+    highlight_items: Sequence[str],
+    terms: Sequence[str],
+    opportunity: Dict,
+    requirements: Dict,
+    limit: int,
+) -> List[Dict]:
+    themes = _opportunity_theme_flags(opportunity, requirements)
+    candidates: List[Dict] = [dict(item) for item in structured_items if isinstance(item, dict)]
+    candidates.extend(_parse_contract_like_entry(item) for item in key_contracts if str(item or "").strip())
+    candidates.extend(_parse_contract_like_entry(item) for item in highlight_items if str(item or "").strip())
+
+    ranked: List[Tuple[int, Dict]] = []
+    for item in candidates:
+        if not item:
+            continue
+        search_text = " ".join(
+            [
+                str(item.get("project") or ""),
+                str(item.get("contract_number") or ""),
+                str(item.get("agency") or ""),
+                str(item.get("role") or ""),
+                str(item.get("period_of_performance") or ""),
+                str(item.get("contract_value") or ""),
+                str(item.get("scope") or ""),
+                str(item.get("headline") or ""),
+                str(item.get("highlight_title") or ""),
+                str(item.get("highlight_detail") or ""),
+                str(item.get("relevance") or ""),
+                " ".join(str(tag) for tag in (item.get("capability_tags") or [])),
+            ]
+        )
+        score, reasons = _score_against_terms(search_text, terms)
+        lowered = search_text.lower()
+        if themes["defense"] and any(term in lowered for term in ["dod", "air force", "space force", "mda", "navy", "socom", "intelligence"]):
+            score += 3
+        if themes["analytics"] and any(term in lowered for term in ["analytic", "data", "ai", "research", "knowledge", "engineering"]):
+            score += 2
+        if themes["security"] and any(term in lowered for term in ["cyber", "security", "ato", "rmf", "compliance"]):
+            score += 2
+        payload = dict(item)
+        payload["selection_score"] = score
+        payload["selection_reasons"] = reasons[:4]
+        ranked.append((score, payload))
+
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    selected: List[Dict] = []
+    seen = set()
+    for score, payload in ranked:
+        project = str(payload.get("project") or "").strip()
+        normalized_project = _normalize_project_key(project)
+        if not normalized_project:
+            continue
+        if normalized_project in seen or any(
+            normalized_project in existing or existing in normalized_project
+            for existing in seen
+        ):
+            continue
+        seen.add(normalized_project)
+        if score > 0 or len(selected) < limit:
+            selected.append(payload)
+        if len(selected) >= limit:
+            break
+    return selected[:limit]
+
+
 def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requirements: Optional[Dict] = None) -> Dict:
     requirements = requirements or {}
     opportunity = opportunity or {}
@@ -255,16 +422,20 @@ def select_relevant_company_facts(company_facts: Dict, opportunity: Dict, requir
         selected[key] = _rank_text_items(items, terms, limit)
 
     company_knowledge_base = load_company_knowledge_base()
-    selected['selected_personnel'] = _rank_dict_items(
+    selected['selected_personnel'] = _rank_personnel_items(
         company_knowledge_base.get('key_personnel', []) or [],
         terms,
-        text_fields=('name', 'role', 'expertise'),
+        opportunity,
+        requirements,
         limit=5,
     )
-    selected['selected_past_performance'] = _rank_dict_items(
+    selected['selected_past_performance'] = _rank_past_performance_items(
         company_knowledge_base.get('past_performance_highlights', []) or [],
+        selected.get('key_contracts', []) or [],
+        selected.get('past_performance_highlights', []) or [],
         terms,
-        text_fields=('project', 'agency', 'scope', 'headline', 'relevance'),
+        opportunity,
+        requirements,
         limit=5,
     )
     technical = company_knowledge_base.get('technical_capabilities', {}) or {}

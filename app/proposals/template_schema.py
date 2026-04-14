@@ -22,8 +22,10 @@ TEMPLATE_FIELDS_SCHEMA: Dict[str, Any] = {
     "key_personnel": {
         "intro": "",
         "rows": [["", "", ""]],
-        "designation_heading": "",
-        "designation_paragraphs": ["", "", ""],
+        "section_pairs": [
+            {"heading": "", "body": ""},
+            {"heading": "", "body": ""},
+        ],
     },
     "past_performance": {
         "intro": "",
@@ -37,11 +39,11 @@ TEMPLATE_FIELDS_SCHEMA: Dict[str, Any] = {
     "teaming_strategy": {
         "intro": "",
         "rows": [["", "", ""]],
-        "accountability_heading": "",
-        "accountability_paragraphs": ["", ""],
-        "transition_heading": "",
-        "transition_paragraph": "",
-        "transition_bullets": ["", "", ""],
+        "block_items": [
+            {"type": "subheading", "text": ""},
+            {"type": "paragraph", "text": ""},
+            {"type": "bullet", "text": ""},
+        ],
     },
     "key_differentiators": {
         "intro": "",
@@ -112,10 +114,22 @@ def _normalize_pairs(value: Any, count: int, keys: List[str]) -> List[Dict[str, 
     return normalized
 
 
+def _normalize_pairs_variable(value: Any, minimum_count: int, keys: List[str]) -> List[Dict[str, str]]:
+    items = value if isinstance(value, list) else []
+    target_count = max(minimum_count, len(items))
+    return _normalize_pairs(items, target_count, keys)
+
+
 def _normalize_strings(value: Any, count: int) -> List[str]:
     items = value if isinstance(value, list) else []
     normalized = [_string(items[idx]) if idx < len(items) else "" for idx in range(count)]
     return normalized
+
+
+def _normalize_strings_variable(value: Any, minimum_count: int) -> List[str]:
+    items = value if isinstance(value, list) else []
+    target_count = max(minimum_count, len(items))
+    return _normalize_strings(items, target_count)
 
 
 def normalize_template_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -132,43 +146,59 @@ def normalize_template_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
     rows = _normalize_rows(section.get("rows"), 3)
     if rows:
         normalized["technical_capability_matrix"]["rows"] = rows
-    normalized["technical_capability_matrix"]["section_pairs"] = _normalize_pairs(section.get("section_pairs"), 4, ["heading", "body"])
+    normalized["technical_capability_matrix"]["section_pairs"] = _normalize_pairs_variable(
+        section.get("section_pairs"), 1, ["heading", "body"]
+    )
 
     section = data.get("key_personnel", {}) or {}
     normalized["key_personnel"]["intro"] = _string(section.get("intro"))
     rows = _normalize_rows(section.get("rows"), 3)
     if rows:
         normalized["key_personnel"]["rows"] = rows
-    normalized["key_personnel"]["designation_heading"] = _string(section.get("designation_heading"))
-    normalized["key_personnel"]["designation_paragraphs"] = _normalize_strings(section.get("designation_paragraphs"), 3)
+    normalized["key_personnel"]["section_pairs"] = _normalize_pairs_variable(
+        section.get("section_pairs"), 1, ["heading", "body"]
+    )
 
     section = data.get("past_performance", {}) or {}
     normalized["past_performance"]["intro"] = _string(section.get("intro"))
     rows = _normalize_rows(section.get("rows"), 4)
     if rows:
         normalized["past_performance"]["rows"] = rows
-    normalized["past_performance"]["highlight_pairs"] = _normalize_pairs(section.get("highlight_pairs"), 3, ["title", "detail"])
+    normalized["past_performance"]["highlight_pairs"] = _normalize_pairs_variable(
+        section.get("highlight_pairs"), 1, ["title", "detail"]
+    )
 
     section = data.get("teaming_strategy", {}) or {}
     normalized["teaming_strategy"]["intro"] = _string(section.get("intro"))
     rows = _normalize_rows(section.get("rows"), 3)
     if rows:
         normalized["teaming_strategy"]["rows"] = rows
-    normalized["teaming_strategy"]["accountability_heading"] = _string(section.get("accountability_heading"))
-    normalized["teaming_strategy"]["accountability_paragraphs"] = _normalize_strings(section.get("accountability_paragraphs"), 2)
-    normalized["teaming_strategy"]["transition_heading"] = _string(section.get("transition_heading"))
-    normalized["teaming_strategy"]["transition_paragraph"] = _string(section.get("transition_paragraph"))
-    normalized["teaming_strategy"]["transition_bullets"] = _normalize_strings(section.get("transition_bullets"), 3)
+    block_items = section.get("block_items")
+    items = block_items if isinstance(block_items, list) else []
+    normalized["teaming_strategy"]["block_items"] = [
+        {
+            "type": _string(item.get("type")) or "paragraph",
+            "text": _string(item.get("text")),
+        }
+        for item in items
+        if isinstance(item, dict) and (_string(item.get("text")) or _string(item.get("type")))
+    ] or [{"type": "paragraph", "text": ""}]
 
     section = data.get("key_differentiators", {}) or {}
     normalized["key_differentiators"]["intro"] = _string(section.get("intro"))
-    normalized["key_differentiators"]["items"] = _normalize_pairs(section.get("items"), 5, ["title", "detail"])
+    normalized["key_differentiators"]["items"] = _normalize_pairs_variable(
+        section.get("items"), 1, ["title", "detail"]
+    )
 
     section = data.get("market_capacity_confirmation", {}) or {}
     normalized["market_capacity_confirmation"]["opening"] = _string(section.get("opening"))
-    normalized["market_capacity_confirmation"]["criteria"] = _normalize_pairs(section.get("criteria"), 4, ["label", "text"])
+    normalized["market_capacity_confirmation"]["criteria"] = _normalize_pairs_variable(
+        section.get("criteria"), 1, ["label", "text"]
+    )
     normalized["market_capacity_confirmation"]["readiness_label"] = _string(section.get("readiness_label"))
-    normalized["market_capacity_confirmation"]["readiness_bullets"] = _normalize_strings(section.get("readiness_bullets"), 4)
+    normalized["market_capacity_confirmation"]["readiness_bullets"] = _normalize_strings_variable(
+        section.get("readiness_bullets"), 1
+    )
 
     section = data.get("points_of_contact_and_closing", {}) or {}
     normalized["points_of_contact_and_closing"]["paragraphs"] = _normalize_strings(section.get("paragraphs"), 2)

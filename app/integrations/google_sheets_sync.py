@@ -83,7 +83,7 @@ def _fetch_rows(limit: int = 5000, where_sql: str = '', params: tuple = (), orde
                 ''
             ),
             COALESCE(scores.reason, ''),
-            COALESCE(opportunities.last_recommendation, opportunities.go_type, ''),
+            COALESCE(opportunities.go_type, ''),
             COALESCE(opportunities.tier, ''),
             COALESCE(opportunities.workflow_json, ''),
             COALESCE(opportunities.workflow_status, ''),
@@ -198,7 +198,7 @@ def sync_opportunities(limit: int = 5000) -> int:
         limit=limit,
         where_sql="""
             WHERE opportunities.go_first_detected_at >= CURRENT_DATE
-              AND COALESCE(opportunities.last_recommendation, '') = 'GO'
+              AND COALESCE(opportunities.go_type, '') IN ('GO_BID', 'GO_CAPTURE')
               AND COALESCE(scores.total_score, 0) > 0
         """,
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
@@ -211,7 +211,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
     go_rows = _fetch_rows(
         limit=limit,
-        where_sql="WHERE COALESCE(opportunities.last_recommendation, opportunities.go_type, '') = 'GO' AND COALESCE(scores.total_score, 0) > 0",
+        where_sql="WHERE COALESCE(opportunities.go_type, '') IN ('GO_BID', 'GO_CAPTURE') AND COALESCE(scores.total_score, 0) > 0",
         order_sql="ORDER BY scores.total_score DESC NULLS LAST, opportunities.deadline ASC NULLS LAST, opportunities.last_processed_at DESC NULLS LAST",
     )
     go_values = [HEADERS] + go_rows

@@ -16,7 +16,7 @@ MUTED_GRAY = RGBColor(96, 96, 96)
 
 DOCX_PROFILES = {
     'full_proposal': {
-        'title_prefix': 'Formal Proposal Draft',
+        'title_prefix': 'Formal Proposal',
         'overview_title': 'Proposal Overview',
         'cover_label': 'Formal Response Package',
         'show_divider': True,
@@ -28,7 +28,7 @@ DOCX_PROFILES = {
         ],
     },
     'fast_bid': {
-        'title_prefix': 'Quick Proposal Draft',
+        'title_prefix': 'Quick Proposal',
         'overview_title': 'Bid Snapshot',
         'cover_label': 'Fast-turn Response Package',
         'show_divider': False,
@@ -40,12 +40,12 @@ DOCX_PROFILES = {
         ],
     },
     'capture_response': {
-        'title_prefix': 'Capture Response Draft',
-        'overview_title': 'Capture Overview',
-        'cover_label': 'Capture / Sources Sought Package',
+        'title_prefix': 'Capability Response',
+        'overview_title': 'Capability Overview',
+        'cover_label': 'Capability Response / Sources Sought Package',
         'show_divider': True,
         'emphasize_intro': False,
-        'stage_summary_title': 'Capture Positioning Intent',
+        'stage_summary_title': 'Response Intent',
         'stage_summary_lines': [
             'Use this version for Sources Sought, RFI, and early capture work.',
             'Structured to support positioning, relevance signaling, and capture follow-up.',
@@ -64,7 +64,7 @@ DOCX_PROFILES = {
         ],
     },
     'opportunity_light': {
-        'title_prefix': 'Outreach Draft',
+        'title_prefix': 'Outreach',
         'overview_title': 'Outreach Snapshot',
         'cover_label': 'Lightweight Outreach Package',
         'show_divider': False,
@@ -203,7 +203,7 @@ def add_cover(document: Document, opportunity: Dict, package_type: str, profile:
 
     subtitle = document.add_paragraph()
     subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    subtitle_text = str(profile['cover_label']) if package_type == 'capability_statement' else f"Prepared by OpenClaw • {profile['cover_label']}"
+    subtitle_text = str(profile['cover_label'])
     subtitle_run = subtitle.add_run(subtitle_text)
     subtitle_run.italic = True
     subtitle_run.font.size = Pt(10.5)
@@ -236,11 +236,11 @@ def metadata_fields(opportunity: Dict, package_type: str) -> List[Tuple[str, str
         ('SAM.gov URL', compact_value(opportunity.get('url'))),
     ]
     if package_type == 'full_proposal':
-        return base + [('Document Intent', 'Formal bid-ready proposal draft')]
+        return base + [('Document Intent', 'Formal bid-ready proposal')]
     if package_type == 'fast_bid':
         return base + [('Document Intent', 'Quick-turn proposal for actionable GO stage')]
     if package_type == 'capture_response':
-        return base + [('Document Intent', 'Capture-stage response / positioning draft')]
+        return base + [('Document Intent', 'Capture-stage response / positioning package')]
     if package_type == 'capability_statement':
         return base + [('Document Intent', 'External-facing capability statement attachment')]
     if package_type == 'opportunity_light':
@@ -319,10 +319,10 @@ def header_text(package_type: str, opportunity: Dict) -> str:
     if package_type == 'fast_bid':
         return f"Quick Proposal • {opportunity.get('agency', 'N/A') or 'N/A'}"
     if package_type == 'capture_response':
-        return f"Capture Response • {opportunity.get('agency', 'N/A') or 'N/A'}"
+        return f"Capability Response • {opportunity.get('agency', 'N/A') or 'N/A'}"
     if package_type == 'capability_statement':
         return f"Capability Statement • {opportunity.get('agency', 'N/A') or 'N/A'}"
-    return f"Outreach Draft • {opportunity.get('agency', 'N/A') or 'N/A'}"
+    return f"Outreach • {opportunity.get('agency', 'N/A') or 'N/A'}"
 
 
 def add_header_and_footer(section, opportunity: Dict, package_type: str):
@@ -335,9 +335,9 @@ def add_header_and_footer(section, opportunity: Dict, package_type: str):
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     footer_text = (
-        f"{opportunity.get('title', 'Proposal Draft')} • Capability statement draft"
+        f"{opportunity.get('title', 'Proposal')} • TechFocus capability statement"
         if package_type == 'capability_statement'
-        else f"{opportunity.get('title', 'Proposal Draft')} • OpenClaw generated draft"
+        else f"{opportunity.get('title', 'Proposal')} • TechFocus response"
     )
     footer_run = footer.add_run(footer_text)
     footer_run.font.size = Pt(8)

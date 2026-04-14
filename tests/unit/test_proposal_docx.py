@@ -51,7 +51,7 @@ def test_build_fast_bid_docx_writes_quick_proposal_content(tmp_path: Path):
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
     flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "FAST BID RESPONSE DRAFT" in text
+    assert "FAST BID RESPONSE" in text
     assert "Executive Summary" in text
     assert "1. Technical Capability" in text
     assert "7. Points of Contact and Closing" in text
@@ -88,7 +88,7 @@ def test_build_full_proposal_docx_writes_formal_content(tmp_path: Path):
     text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
     flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
 
-    assert "FORMAL PROPOSAL DRAFT" in text
+    assert "FORMAL PROPOSAL" in text
     assert "Executive Summary" in text
     assert "1. Technical Capability" in text
     assert "3. Past Performance and Relevant Experience" in text
@@ -137,7 +137,7 @@ def test_build_capture_response_docx_writes_capture_content(tmp_path: Path):
     personnel_rows = _find_rows(["Name", "Role", "Relevant Expertise"])
     performance_rows = _find_rows(["Project / Agency", "Scope Fit", "Capability Area", "Notes"])
 
-    assert "CAPTURE RESPONSE DRAFT" in text
+    assert "CAPABILITY RESPONSE" in text
     assert "AI Sources Sought" in text
     assert len(document.tables) >= 6
     assert "Requirement Area" in flattened_tables
@@ -214,4 +214,3 @@ def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Pat
     assert "4. Teaming Strategy" in text
     assert "Submitted to" in text
     assert "Primary Contact" in flattened
-

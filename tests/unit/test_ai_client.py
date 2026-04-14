@@ -92,6 +92,33 @@ def test_generate_text_falls_back_from_claude_credit_error_to_gemini(monkeypatch
     assert ai_client.generate_text('hello') == 'gemini-fallback'
 
 
+def test_claude_generate_raises_runtime_error_with_api_message(monkeypatch):
+    monkeypatch.setattr(ai_client, 'CLAUDE_API_KEY', 'claude-key')
+
+    class _Resp:
+        ok = False
+        status_code = 400
+        text = '{"type":"error"}'
+
+        def json(self):
+            return {
+                'error': {
+                    'type': 'invalid_request_error',
+                    'message': 'Your credit balance is too low to access the Anthropic API.',
+                }
+            }
+
+    monkeypatch.setattr(ai_client.requests, 'post', lambda *args, **kwargs: _Resp())
+
+    try:
+        ai_client._claude_generate('hello')
+    except RuntimeError as exc:
+        assert 'credit balance is too low' in str(exc).lower()
+        assert 'invalid_request_error' in str(exc).lower()
+    else:
+        raise AssertionError('Expected RuntimeError')
+
+
 def test_generate_field_result_text_builds_targeted_prompt(monkeypatch):
     captured = {}
 

@@ -22,7 +22,7 @@ def test_normalize_template_fields_enforces_expected_lengths():
     assert normalized["executive_summary"]["paragraphs"] == ["one", "", ""]
     assert normalized["executive_summary"]["bullets"] == ["a", "b", "", "", "", ""]
     assert normalized["technical_capability_matrix"]["rows"] == [["x", "y", ""]]
-    assert len(normalized["key_differentiators"]["items"]) == 5
+    assert len(normalized["key_differentiators"]["items"]) == 1
     assert normalized["key_differentiators"]["items"][0]["title"] == "t1"
 
 

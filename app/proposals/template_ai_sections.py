@@ -10,6 +10,27 @@ from app.proposals.template_schema import (
     template_section_prompt_fragment,
 )
 
+INTERNAL_LINE_PATTERNS = [
+    r'^subject:\s*',
+    r'^hello[, ]',
+    r'^hi[, ]',
+    r'^experience selection rationale\b',
+    r'^capability positioning summary\b',
+    r'^technical capability summary\b',
+    r'^technical response\b',
+    r'^compliance response bullets\b',
+    r'^capture context\b',
+]
+
+INTERNAL_TEXT_PATTERNS = [
+    r'manual review required',
+    r'validated past performance should be inserted before external use',
+    r'additional validated references can be inserted',
+    r'tecnical capability summary prepared for the opportunity',
+    r'delivery approach aligned to the stated requirement',
+    r'submission communication drafted for follow-up',
+]
+
 
 def _coerce_json_text(value: Any) -> Any:
     if isinstance(value, str):
@@ -34,15 +55,30 @@ def _strip_markdown(text: str) -> str:
     return cleaned.strip()
 
 
+def _strip_internal_lines(text: str) -> str:
+    lines: List[str] = []
+    for raw_line in (text or '').splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        lowered = line.lower()
+        if any(re.search(pattern, lowered) for pattern in INTERNAL_LINE_PATTERNS):
+            continue
+        if any(re.search(pattern, lowered) for pattern in INTERNAL_TEXT_PATTERNS):
+            continue
+        lines.append(line)
+    return '\n'.join(lines).strip()
+
+
 def _doc_text(value: Any) -> str:
     value = _coerce_json_text(value)
     if isinstance(value, dict):
         parts = []
         for key in ('title', 'subject', 'text', 'content', 'body'):
             if value.get(key):
-                parts.append(_strip_markdown(str(value.get(key)).strip()))
+                parts.append(_strip_internal_lines(_strip_markdown(str(value.get(key)).strip())))
         return '\n\n'.join(part for part in parts if part)
-    return _strip_markdown(str(value or '').strip())
+    return _strip_internal_lines(_strip_markdown(str(value or '').strip()))
 
 
 def _first_sentence(text: str, fallback: str = '') -> str:
@@ -50,7 +86,10 @@ def _first_sentence(text: str, fallback: str = '') -> str:
     if not compact:
         return fallback
     parts = re.split(r'(?<=[.!?])\s+', compact, maxsplit=1)
-    return parts[0].strip() or fallback
+    first = parts[0].strip()
+    if any(re.search(pattern, first.lower()) for pattern in INTERNAL_TEXT_PATTERNS):
+        return fallback
+    return first or fallback
 
 
 def _truncate(text: str, limit: int = 220) -> str:
@@ -77,6 +116,56 @@ def _block_text(section: Dict, block_index: int, default: str = '') -> str:
     return default
 
 
+def _pairs_from_blocks(section: Dict) -> List[Dict[str, str]]:
+    blocks = section.get('blocks') or []
+    pairs: List[Dict[str, str]] = []
+    idx = 0
+    while idx < len(blocks):
+        heading = ''
+        body = ''
+        block = blocks[idx] if idx < len(blocks) and isinstance(blocks[idx], dict) else {}
+        if block.get('type') == 'subheading':
+            heading = str(block.get('text') or '')
+            idx += 1
+        if idx < len(blocks):
+            block = blocks[idx] if isinstance(blocks[idx], dict) else {}
+            if block.get('type') == 'paragraph':
+                body = str(block.get('text') or '')
+                idx += 1
+        if heading or body:
+            pairs.append({'heading': heading, 'body': body})
+        else:
+            idx += 1
+    return pairs
+
+
+def _framed_items_from_blocks(section: Dict) -> List[Dict[str, str]]:
+    items: List[Dict[str, str]] = []
+    for block in section.get('blocks') or []:
+        if not isinstance(block, dict) or block.get('type') != 'framed_item':
+            continue
+        text = block.get('text')
+        if isinstance(text, list):
+            title = str(text[0] or '') if len(text) > 0 else ''
+            detail = str(text[1] or '') if len(text) > 1 else ''
+            items.append({'title': title, 'detail': detail})
+    return items
+
+
+def _block_items_from_blocks(section: Dict) -> List[Dict[str, str]]:
+    items: List[Dict[str, str]] = []
+    for block in section.get('blocks') or []:
+        if not isinstance(block, dict):
+            continue
+        block_type = str(block.get('type') or '')
+        if block_type not in {'subheading', 'paragraph', 'bullet'}:
+            continue
+        text = str(block.get('text') or '')
+        if text:
+            items.append({'type': block_type, 'text': text})
+    return items
+
+
 def _fallback_template_section(section_key: str, opportunity: Dict, docs: TemplateDocInputs, seed_payload: Dict) -> Dict[str, Any]:
     seed_sections = _section_map(seed_payload)
     executive_summary = seed_sections.get('executive_summary', {})
@@ -89,95 +178,77 @@ def _fallback_template_section(section_key: str, opportunity: Dict, docs: Templa
     fallback_sections = {
         'executive_summary': {
             'paragraphs': [
-                _first_sentence(docs.capability_summary, _block_text(executive_summary, 0, '')),
+                _block_text(executive_summary, 0, ''),
                 _block_text(executive_summary, 1, ''),
                 _block_text(executive_summary, 2, ''),
             ],
-            'core_advantages_label': _block_text(executive_summary, 3, 'Core Advantages'),
+            'core_advantages_label': _block_text(executive_summary, 3, 'Core Qualifications'),
             'bullets': [
-                _first_sentence(docs.capability_statement_email, 'Capability statement prepared for this opportunity.'),
-                _first_sentence(docs.relevant_experience, 'Relevant experience identified from current company knowledge.'),
-                _first_sentence(docs.submission_email, 'Submission communication drafted for follow-up.'),
-                _first_sentence(docs.technical_response, 'Technical capability summary prepared for the opportunity.'),
-                _first_sentence(docs.technical_approach, 'Delivery approach aligned to the stated requirement.'),
-                _first_sentence(docs.capture_response_package, 'Capture package prepared from the available snapshot.'),
+                _block_text(executive_summary, 4, ''),
+                _block_text(executive_summary, 5, ''),
+                _block_text(executive_summary, 6, ''),
+                _block_text(executive_summary, 7, ''),
+                _block_text(executive_summary, 8, ''),
+                _block_text(executive_summary, 9, ''),
             ],
         },
         'technical_capability_matrix': {
-            'intro': _first_sentence(docs.technical_response, technical_capability.get('intro', '')),
+            'intro': technical_capability.get('intro', ''),
             'rows': ((technical_capability.get('table') or {}).get('rows') or []),
-            'section_pairs': [
-                {'heading': '1.1 Enterprise Application Delivery', 'body': _first_sentence(docs.technical_approach, 'Application modernization and delivery support.')},
-                {'heading': '1.2 Security, Compliance, and Data Handling', 'body': _first_sentence(docs.compliance_bullets, 'Compliance and security support aligned to the opportunity.')},
-                {'heading': '1.3 Delivery Governance and Program Controls', 'body': 'Structured project management and delivery controls support dependable execution.'},
-                {'heading': '1.4 Analytics, AI, and Automation', 'body': _first_sentence(docs.technical_response, 'Analytics and AI support align to mission system improvement goals.')},
+            'section_pairs': _pairs_from_blocks(technical_capability) or [
+                {'heading': '1.1 Application Delivery and Modernization', 'body': 'Application modernization and delivery support.'},
             ],
         },
         'key_personnel': {
             'intro': key_personnel.get('intro', ''),
             'rows': ((key_personnel.get('table') or {}).get('rows') or []),
-            'designation_heading': _block_text(key_personnel, 0, '2.1 Leadership Designations'),
-            'designation_paragraphs': [
-                _block_text(key_personnel, 1, ''),
-                _block_text(key_personnel, 2, ''),
-                _block_text(key_personnel, 3, ''),
+            'section_pairs': _pairs_from_blocks(key_personnel) or [
+                {'heading': '2.1 Program Leadership', 'body': 'Leadership designations will be aligned to final scope and staffing requirements.'},
             ],
         },
         'past_performance': {
-            'intro': _first_sentence(docs.relevant_experience, past_performance.get('intro', '')),
+            'intro': past_performance.get('intro', ''),
             'rows': ((past_performance.get('table') or {}).get('rows') or []),
             'highlight_pairs': [
-                {'title': _block_text(past_performance, 1, 'Performance Highlight 1'), 'detail': _first_sentence(docs.past_performance, 'Validated past performance should be inserted before external use.')},
-                {'title': _block_text(past_performance, 3, 'Performance Highlight 2'), 'detail': _first_sentence(docs.relevant_experience, 'Relevant experience should be tailored to the final scope.')},
-                {'title': _block_text(past_performance, 5, 'Performance Highlight 3'), 'detail': 'Additional validated references can be inserted as the opportunity matures.'},
+                {'title': pair.get('heading', ''), 'detail': pair.get('body', '')}
+                for pair in _pairs_from_blocks({'blocks': (past_performance.get('blocks') or [])[1:]})
+            ] or [
+                {'title': '3.1 Selected Performance Highlights', 'detail': 'Performance highlights demonstrate relevant federal delivery experience.'},
             ],
         },
         'teaming_strategy': {
             'intro': teaming_strategy.get('intro', ''),
             'rows': ((teaming_strategy.get('table') or {}).get('rows') or []),
-            'accountability_heading': _block_text(teaming_strategy, 0, '4.1 Prime/Sub Accountability'),
-            'accountability_paragraphs': [
-                _block_text(teaming_strategy, 1, ''),
-                _block_text(teaming_strategy, 2, ''),
-            ],
-            'transition_heading': _block_text(teaming_strategy, 3, '4.2 Early Transition Readiness'),
-            'transition_paragraph': _block_text(teaming_strategy, 4, ''),
-            'transition_bullets': [
-                _block_text(teaming_strategy, 5, ''),
-                _block_text(teaming_strategy, 6, ''),
-                _block_text(teaming_strategy, 7, ''),
+            'block_items': _block_items_from_blocks(teaming_strategy) or [
+                {'type': 'subheading', 'text': '4.1 Prime Contractor Accountability'},
+                {'type': 'paragraph', 'text': 'Prime contractor accountability and support roles will be aligned to final scope.'},
             ],
         },
         'key_differentiators': {
             'intro': _block_text(key_differentiators, 0, ''),
-            'items': [
-                {'title': 'Capture-Ready Positioning', 'detail': _truncate(_first_sentence(docs.capability_statement_email, 'Positioning aligns with the opportunity set-aside and timing.'))},
-                {'title': 'Enterprise Software + AI Blend', 'detail': _truncate(_first_sentence(docs.teaming_outreach, 'Team combines enterprise delivery, analytics, and AI support.'))},
-                {'title': 'Vehicle and Certification Fit', 'detail': 'Contract vehicles and certifications support federal procurement readiness.'},
-                {'title': 'Cybersecurity Depth', 'detail': 'Security and compliance strengths support ATO and RMF-heavy environments.'},
-                {'title': 'Delivery Discipline', 'detail': 'Project controls, quality checkpoints, and evidence-backed delivery support dependable execution.'},
+            'items': _framed_items_from_blocks(key_differentiators) or [
+                {'title': 'Strategic Fit', 'detail': 'Positioning aligns with the opportunity set-aside, timing, and technical fit.'},
             ],
         },
         'market_capacity_confirmation': {
-            'opening': _first_sentence(docs.capture_response_package, 'Capture response package prepared from the available opportunity snapshot.'),
+            'opening': _block_text(market_capacity := seed_sections.get('market_capacity_confirmation', {}), 0, 'TechFocus can support this opportunity with the technical, staffing, and delivery capacity required for a credible response.'),
             'criteria': [
-                {'label': 'Criterion 1', 'text': _first_sentence(docs.capability_summary, 'Capability positioning summarized for the opportunity.')},
-                {'label': 'Criterion 2', 'text': _first_sentence(docs.technical_response, 'Technical response points summarized for the opportunity.')},
-                {'label': 'Criterion 3', 'text': 'Project management, staffing, and delivery controls can support a performance-based requirement.'},
-                {'label': 'Criterion 4', 'text': 'Technical infrastructure, analytics, and compliance support are available within the combined capability base.'},
+                {'label': pair.get('heading', ''), 'text': pair.get('body', '')}
+                for pair in _pairs_from_blocks({'blocks': (market_capacity.get('blocks') or [])[1:9]})
+            ] or [
+                {'label': '6.1 Mission and Technical Alignment', 'text': 'Capability positioning summarized for the opportunity.'},
             ],
-            'readiness_label': '6.1 Technical Infrastructure Readiness',
+            'readiness_label': _block_text(market_capacity, 9, f"6.{len(_pairs_from_blocks({'blocks': (market_capacity.get('blocks') or [])[1:9]})) + 1} Technical Infrastructure and Delivery Readiness"),
             'readiness_bullets': [
-                'Cloud and hybrid modernization support',
-                'Data and analytics engineering capability',
-                'Compliance artifact and RMF workflow support',
-                'Stakeholder-facing content and communication support',
-            ],
+                str(block.get('text') or '')
+                for block in (market_capacity.get('blocks') or [])[10:]
+                if isinstance(block, dict) and block.get('type') == 'bullet'
+            ] or ['Cloud and hybrid modernization support'],
         },
         'points_of_contact_and_closing': {
             'paragraphs': [
-                _first_sentence(docs.submission_email, f"Primary government contact is {seed_payload.get('meta', {}).get('submitted_to', {}).get('name', 'Government Contact')}."),
-                'TechFocus welcomes the opportunity to discuss capability fit, staffing, teaming, and delivery approach in greater detail.',
+                f"TechFocus respectfully submits this capability statement for {seed_payload.get('meta', {}).get('notice_id', 'the referenced opportunity')}.",
+                'TechFocus stands ready to discuss technical approach, staffing alignment, and delivery readiness in greater detail.',
             ],
         },
     }

@@ -4,6 +4,7 @@ from typing import Optional, Tuple
 
 ALLOWED_PRE_SOLICITATION_NOTICE_TYPES = {'sources_sought', 'rfi'}
 EXCLUDED_NOTICE_TYPES = {'award_notice'}
+GO_RECOMMENDATION_VALUES = {'GO', 'GO_BID', 'GO_CAPTURE'}
 
 
 def _is_past(iso_date_text: Optional[str]) -> bool:
@@ -30,7 +31,7 @@ def can_surface_go_today(
 
     if not first_detected_today:
         return False, 'not-first-detected-today'
-    if normalized_recommendation != 'GO':
+    if normalized_recommendation not in GO_RECOMMENDATION_VALUES:
         return False, 'not-go'
     if normalized_notice_type in EXCLUDED_NOTICE_TYPES:
         return False, 'excluded-notice-type'
