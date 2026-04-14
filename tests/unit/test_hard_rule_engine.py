@@ -236,6 +236,29 @@ def test_hard_rules_no_go_for_cobol_mainframe():
     assert any('mainframe_legacy' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
 
 
+def test_hard_rules_watch_for_mainframe_ai_automation_rfi():
+    record = {
+        'title': 'RFI for HRD AI Tools and Automations',
+        'description': (
+            'Seeking an AI tool or application to automate testing, batch processing review, '
+            'code analysis, workflow generation, and modernization support in a mainframe-centric payroll environment.'
+        ),
+        'noticeType': 'RFI',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'rfi', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {
+        'requirement_lines': [
+            'The environment includes large-scale mainframe processing, JCL scripting, and AI-enabled automation objectives.',
+            'Vendor should support automated testing, code analysis, and workflow generation.',
+        ]
+    })
+
+    assert result.hard_disposition == 'PASS'
+    assert not any('mainframe_legacy' in reason or 'Non-core work type detected' in reason for reason in result.hard_reasons)
+    assert any('mainframe / legacy environment detected' in reason.lower() for reason in result.watch_reasons)
+
+
 def test_hard_rules_no_go_for_rf_satcom():
     record = {
         'title': 'SATCOM Radio Frequency Engineering Support',
@@ -288,3 +311,16 @@ def test_hard_rules_do_not_flag_telecom_from_fars_clause_noise():
     result = evaluate_hard_rules(record, rule_eval, {})
 
     assert not any('rf_telecom_satcom' in reason for reason in result.hard_reasons)
+
+
+def test_hard_rules_do_not_flag_medical_from_cro_substring_noise():
+    record = {
+        'title': 'HR Automation RFI',
+        'description': 'Shared service provider seeks AI automation and workflow tooling for payroll modernization across agencies.',
+        'noticeType': 'RFI',
+    }
+    rule_eval = RuleEvaluationResult.from_dict({'notice_type': 'rfi', 'is_past_due': False})
+
+    result = evaluate_hard_rules(record, rule_eval, {})
+
+    assert not any('medical_clinical' in reason for reason in result.hard_reasons)

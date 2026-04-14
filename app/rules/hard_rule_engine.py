@@ -164,6 +164,24 @@ IT_SERVICE_OVERRIDE_TERMS = [
     'service desk',
 ]
 
+MAINFRAME_AI_MODERNIZATION_OVERRIDE_TERMS = [
+    'artificial intelligence',
+    'ai tool',
+    'ai tools',
+    'automation',
+    'automate',
+    'automated',
+    'llm',
+    'large language model',
+    'analyze code',
+    'refactoring code',
+    'application modernization',
+    'workflow generation',
+    'test automation',
+    'regression test',
+    'performance test',
+]
+
 ONSITE_PERCENT_RE = re.compile(r'\b(\d{1,3})\s*%\s*(?:remote\s*/\s*)?onsite\b|\bonsite\s*(\d{1,3})\s*%')
 
 
@@ -183,7 +201,19 @@ def _text(record: Dict[str, Any]) -> str:
 
 
 def _match_terms(text: str, terms: List[str]) -> List[str]:
-    return [term for term in terms if term in text]
+    matched = []
+    for term in terms:
+        normalized = (term or '').strip().lower()
+        if not normalized:
+            continue
+        compact = normalized.replace(' ', '').replace('/', '').replace('-', '').replace(':', '')
+        if compact.isalnum() and len(compact) <= 4:
+            pattern = r'(?<!\w)' + re.escape(normalized) + r'(?!\w)'
+            if re.search(pattern, text):
+                matched.append(term)
+        elif normalized in text:
+            matched.append(term)
+    return matched
 
 
 def _first_requirement_lines(requirements: Dict[str, Any]) -> str:
@@ -269,6 +299,13 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
             if label == 'medical_clinical' and it_service_override_hits:
                 watch_reasons.append('Medical/clinical keywords present, but overridden by strong primary IT services / transformation scope')
                 continue
+            if label == 'mainframe_legacy':
+                modernization_hits = _match_terms(combined_text, MAINFRAME_AI_MODERNIZATION_OVERRIDE_TERMS)
+                if modernization_hits:
+                    watch_reasons.append(
+                        'Mainframe / legacy environment detected, but the primary ask appears to be AI automation, code analysis, testing, or modernization enablement rather than commodity legacy staffing'
+                    )
+                    continue
             flags['non_it_work_type'].append({'label': label, 'terms': matched[:5]})
 
     product_hits = _match_terms(combined_text, PRODUCT_PROCUREMENT_TERMS)

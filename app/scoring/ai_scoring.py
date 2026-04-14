@@ -1,4 +1,5 @@
 import json
+import re
 import warnings
 
 warnings.filterwarnings(
@@ -160,6 +161,11 @@ INSUFFICIENT_INFO_TERMS = [
     'cannot assess',
     'unable to assess',
     'no substantive sow',
+    'no sow',
+    'no requirements provided',
+    'no sow or requirements provided',
+    'lack of requirements',
+    'lacks detailed requirements',
     'without complete requirements',
 ]
 
@@ -194,6 +200,20 @@ def _normalize_response(payload):
     )
 
 
+def _text_has_term(text: str, term: str) -> bool:
+    normalized = (term or '').strip().lower()
+    if not normalized:
+        return False
+    if ' ' not in normalized and re.fullmatch(r'[\w:/.-]+', normalized):
+        pattern = r'(?<!\w)' + re.escape(normalized) + r'(?!\w)'
+        return re.search(pattern, text) is not None
+    return normalized in text
+
+
+def _match_terms(text: str, terms) -> list:
+    return [term for term in terms if _text_has_term(text, term)]
+
+
 def _is_incomplete_info_no_go(payload: dict) -> bool:
     recommendation = str(payload.get('recommendation', '') or '').upper().strip()
     if recommendation != 'NO-GO':
@@ -204,7 +224,7 @@ def _is_incomplete_info_no_go(payload: dict) -> bool:
         ' '.join(str(x) for x in (payload.get('risks') or [])),
         ' '.join(str(x) for x in (payload.get('mandatory_blockers') or [])),
     ]).lower()
-    return any(term in hay for term in INSUFFICIENT_INFO_TERMS)
+    return bool(_match_terms(hay, INSUFFICIENT_INFO_TERMS))
 
 
 def _apply_capture_guardrails(payload, title, description, pdf_text, rule_context=None):
@@ -230,9 +250,9 @@ def _apply_capture_guardrails(payload, title, description, pdf_text, rule_contex
         response_type,
         ' '.join(str(x).lower() for x in (rule_eval.matched_keywords or [])),
     ])
-    high_fit_capture_signal = any(term in text for term in HIGH_FIT_TERMS)
-    secure_or_advanced_signal = any(term in text for term in HIGH_VALUE_SECURE_TERMS)
-    white_paper_signal = any(term in text for term in WHITE_PAPER_TERMS)
+    high_fit_capture_signal = bool(_match_terms(text, HIGH_FIT_TERMS))
+    secure_or_advanced_signal = bool(_match_terms(text, HIGH_VALUE_SECURE_TERMS))
+    white_paper_signal = bool(_match_terms(text, WHITE_PAPER_TERMS))
     early_capture_signal = notice_type in EARLY_CAPTURE_NOTICE_TYPES or white_paper_signal
 
     if not early_capture_signal:
@@ -252,7 +272,7 @@ def _apply_capture_guardrails(payload, title, description, pdf_text, rule_contex
     )
     payload['mandatory_blockers'] = [
         blocker for blocker in (payload.get('mandatory_blockers') or [])
-        if not any(term in str(blocker).lower() for term in INSUFFICIENT_INFO_TERMS)
+        if not _match_terms(str(blocker).lower(), INSUFFICIENT_INFO_TERMS)
     ]
     risks = list(payload.get('risks') or [])
     risks.append('Incomplete information still requires manual document review before bid/no-bid commitment')
@@ -275,13 +295,13 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
     past_due = rule_context.is_past_due
     hard_disposition = str(hard_context.hard_disposition or '').upper().strip()
 
-    has_high_fit = any(term in text for term in HIGH_FIT_TERMS)
-    has_high_fit_title = any(term in title_text for term in HIGH_FIT_TERMS)
+    has_high_fit = bool(_match_terms(text, HIGH_FIT_TERMS))
+    has_high_fit_title = bool(_match_terms(title_text, HIGH_FIT_TERMS))
     hard_no_go = hard_disposition == 'NO_GO'
     past_due_solicitation = past_due and notice_type == 'solicitation'
-    negative_non_it_hits = [term for term in NEGATIVE_NON_IT_TERMS if term in text]
+    negative_non_it_hits = _match_terms(text, NEGATIVE_NON_IT_TERMS)
     has_non_it = bool(negative_non_it_hits)
-    has_named_platform = any(term in text for term in NAMED_PLATFORM_TERMS)
+    has_named_platform = bool(_match_terms(text, NAMED_PLATFORM_TERMS))
     strong_it_primary_scope = sum(1 for term in [
         'it support services',
         'technology transformation',
@@ -342,7 +362,7 @@ def _fallback_score(title, description, pdf_text, rule_context=None):
         risks.append('AI provider unavailable; fallback decision is conservative')
         risks.append('Early-stage capture with limited certainty')
         suggested_next_step = 'Review the notice and attachments, then prepare a short capture response or capability brief.'
-    elif (has_high_fit or has_high_fit_title) and notice_type == 'solicitation' and any(term in text for term in HIGH_VALUE_SECURE_TERMS):
+    elif (has_high_fit or has_high_fit_title) and notice_type == 'solicitation' and bool(_match_terms(text, HIGH_VALUE_SECURE_TERMS)):
         recommendation = 'GO'
         win_probability = 'Low'
         core_work_type = 'secure_advanced_it_services'
