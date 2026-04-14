@@ -17,7 +17,6 @@ def display_go_type(value):
     mapping = {
         'GO_BID': 'GO-BID',
         'GO_CAPTURE': 'GO-CAPTURE',
-        'GO_INTEL': 'GO-INTEL',
         'NO_GO': 'NO-GO',
     }
     return mapping.get(value, value or '')

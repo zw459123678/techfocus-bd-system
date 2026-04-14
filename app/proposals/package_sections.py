@@ -162,18 +162,6 @@ SECTION_MANIFEST: Dict[str, List[Dict[str, object]]] = {
             'doc_keys': ['capability_summary'],
         },
     ],
-    'intel_only': [
-        {
-            'filename': '01_internal_capture_summary.md',
-            'heading': 'Internal Capture Summary',
-            'doc_keys': ['internal_capture_summary'],
-        },
-        {
-            'filename': '02_interest_notice.md',
-            'heading': 'Interest Notice',
-            'doc_keys': ['interest_notice'],
-        },
-    ],
 }
 
 
@@ -183,7 +171,6 @@ DEFAULT_PLACEHOLDER_BY_PACKAGE = {
     'capture_response': 'Pending manual completion.',
     'capability_statement': 'Pending capability statement content.',
     'opportunity_light': 'Not generated yet.',
-    'intel_only': 'TBD.',
 }
 
 

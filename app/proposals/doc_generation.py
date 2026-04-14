@@ -212,7 +212,7 @@ def _generate_common_docs(proposal_assets: Dict, ai_score: Dict) -> Dict[str, st
         docs['compliance_bullets'] = docs.get('compliance_bullets') or generate_compliance_bullets(proposal_assets)
         docs['capture_response_package'] = _build_capture_response_package(proposal_assets, docs)
 
-    if package_type in {'intel_only', 'opportunity_light'}:
+    if package_type == 'opportunity_light':
         docs['internal_capture_summary'] = docs.get('internal_capture_summary') or ai_score.get('reason', '')
     return docs
 

@@ -17,8 +17,6 @@ from app.workflow.workflow import assemble_submission_package
 def build_target_dir(run_downloads_dir: str, recommendation: str, folder_name: str) -> str:
     if recommendation == 'GO':
         target_dir = os.path.join(run_downloads_dir, 'GO_Opportunities', folder_name)
-    elif recommendation == 'WATCH':
-        target_dir = os.path.join(run_downloads_dir, 'WATCH_Opportunities', folder_name)
     else:
         target_dir = os.path.join(run_downloads_dir, 'NOGO_Opportunities', folder_name)
     os.makedirs(target_dir, exist_ok=True)

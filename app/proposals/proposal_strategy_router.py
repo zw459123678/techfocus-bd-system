@@ -65,10 +65,6 @@ def route_proposal_strategy(classification: ClassificationResult, notice_type: s
 
     if go_type == 'GO_CAPTURE':
         package_type = 'capture_response'
-    elif go_type == 'GO_INTEL':
-        package_type = 'intel_only' if tier != 'FAST_BID' else 'capture_response'
-    elif go_type == 'WATCH':
-        package_type = 'opportunity_light'
     elif go_type == 'NO_GO':
         package_type = 'archive_only'
 
@@ -87,9 +83,6 @@ def route_proposal_strategy(classification: ClassificationResult, notice_type: s
     elif package_type == 'opportunity_light':
         artifacts = OPPORTUNITY_ARTIFACTS
         prompt_route = 'opportunity_light_touch'
-    elif package_type == 'intel_only':
-        artifacts = ['internal_capture_summary', 'interest_notice']
-        prompt_route = 'intel_capture_note'
     else:
         artifacts = []
         prompt_route = 'archive_only'

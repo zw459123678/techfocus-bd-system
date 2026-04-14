@@ -75,18 +75,6 @@ DOCX_PROFILES = {
             'Best suited for concise capability positioning rather than formal proposal depth.',
         ],
     },
-    'intel_only': {
-        'title_prefix': 'Intel Brief Draft',
-        'overview_title': 'Intel Brief Overview',
-        'cover_label': 'Internal Capture Brief',
-        'show_divider': False,
-        'emphasize_intro': False,
-        'stage_summary_title': 'Internal Use Intent',
-        'stage_summary_lines': [
-            'Use this version for internal capture tracking and decision support.',
-            'Not intended as an external-facing formal response package.',
-        ],
-    },
 }
 
 
@@ -195,10 +183,7 @@ def cover_metadata_line(opportunity: Dict, package_type: str) -> str:
         f"Notice ID: {compact_value(opportunity.get('notice_id') or opportunity.get('solicitation_number'))}",
         f"Notice Type: {compact_value(opportunity.get('notice_type'))}",
     ]
-    if package_type == 'intel_only':
-        details.append(f"Office: {compact_value(opportunity.get('office'))}")
-    else:
-        details.append(f"Deadline: {compact_value(opportunity.get('deadline'))}")
+    details.append(f"Deadline: {compact_value(opportunity.get('deadline'))}")
     return '   |   '.join(details)
 
 
@@ -260,8 +245,6 @@ def metadata_fields(opportunity: Dict, package_type: str) -> List[Tuple[str, str
         return base + [('Document Intent', 'External-facing capability statement attachment')]
     if package_type == 'opportunity_light':
         return base + [('Document Intent', 'Lightweight outreach / interest package')]
-    if package_type == 'intel_only':
-        return base + [('Document Intent', 'Internal intel brief for capture tracking')]
     return base
 
 
@@ -339,8 +322,6 @@ def header_text(package_type: str, opportunity: Dict) -> str:
         return f"Capture Response • {opportunity.get('agency', 'N/A') or 'N/A'}"
     if package_type == 'capability_statement':
         return f"Capability Statement • {opportunity.get('agency', 'N/A') or 'N/A'}"
-    if package_type == 'intel_only':
-        return f"Intel Brief • {opportunity.get('agency', 'N/A') or 'N/A'}"
     return f"Outreach Draft • {opportunity.get('agency', 'N/A') or 'N/A'}"
 
 

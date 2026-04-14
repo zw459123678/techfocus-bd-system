@@ -111,7 +111,7 @@ def _normalize_canonical_opportunity(opportunity: Any) -> CanonicalOpportunityRe
         }),
         'classification': OpportunityClassificationStateResult(**{
             'tier': normalize_scalar((payload.get('classification') or {}).get('tier') or 'OPPORTUNITY'),
-            'go_type': normalize_scalar((payload.get('classification') or {}).get('go_type') or 'WATCH'),
+            'go_type': normalize_scalar((payload.get('classification') or {}).get('go_type') or 'NO_GO'),
             'effort_level': normalize_scalar((payload.get('classification') or {}).get('effort_level') or 'low'),
             'classification_basis': dict((payload.get('classification') or {}).get('classification_basis', {}) or {}),
         }),
@@ -208,7 +208,7 @@ def build_opportunity_model(
         ),
         classification=OpportunityClassificationStateResult(
             tier='OPPORTUNITY',
-            go_type='WATCH',
+            go_type='NO_GO',
             effort_level='low',
             classification_basis={},
         ),
@@ -269,7 +269,7 @@ def update_model_classification(opportunity: CanonicalOpportunityResult, classif
         canonical,
         classification=OpportunityClassificationStateResult(
             tier=classification.tier or 'OPPORTUNITY',
-            go_type=classification.go_type or 'WATCH',
+            go_type=classification.go_type or 'NO_GO',
             effort_level=classification.effort_level or 'low',
             classification_basis=classification.classification_basis or {},
         ),

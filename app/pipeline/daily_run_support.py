@@ -160,8 +160,7 @@ def build_summary_email_payload(
         f"SAM.gov Daily BD Digest — New GO: {run_stats['new_goes']} | "
         f"Re-emailed GO updates: {run_stats['updated_goes']} | "
         f"GO-BID: {classification_counts.get('GO_BID', 0)} | "
-        f"GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | "
-        f"GO-INTEL: {classification_counts.get('GO_INTEL', 0)}"
+        f"GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)}"
     )
     return subject, "\n".join(summary_lines), attachments, classification_counts
 

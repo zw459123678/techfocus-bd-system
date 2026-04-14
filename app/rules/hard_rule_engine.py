@@ -357,14 +357,6 @@ def evaluate_hard_rules(record: Dict[str, Any], rule_eval: RuleEvaluationResult,
         else:
             watch_reasons.append('Delivery model risk detected: heavy onsite / local presence burden')
 
-    if notice_type in INTEL_NOTICE_TYPES:
-        return HardRuleEvaluationResult(
-            hard_disposition='GO_INTEL',
-            hard_reasons=[f'Intel notice type: {notice_type}'],
-            watch_reasons=watch_reasons,
-            hard_flags=flags,
-        )
-
     disqualifying_reasons = [
         reason for reason in reasons
         if not reason.startswith('Named product / COTS dependency')

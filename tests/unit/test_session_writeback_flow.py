@@ -14,14 +14,14 @@ SAMPLE_OPPORTUNITY = {
     'notice_type': 'sources_sought',
     'normalized_description': 'Sample description',
     'links': {'sam': 'https://sam.gov/opp/abc/view'},
-    'classification': {'go_type': 'WATCH', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'sources_sought'}},
+    'classification': {'go_type': 'GO_CAPTURE', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'sources_sought'}},
     'parsed_requirements': {'response_type': 'capability statement'},
     'scoring': {'win_probability': 0.5},
 }
 
 
 def test_validate_writeback_payload_rejects_empty_docs():
-    result = session_writeback_flow.validate_writeback_payload({'notice_id': 'ABC-123', 'package_type': 'opportunity_light', 'docs': {}})
+    result = session_writeback_flow.validate_writeback_payload({'notice_id': 'ABC-123', 'package_type': 'capture_response', 'docs': {}})
     assert result['ok'] is False
     assert any('at least one non-empty artifact' in err for err in result['errors'])
 
@@ -38,9 +38,9 @@ def test_create_writeback_template_from_opportunity_json(tmp_path, monkeypatch):
 
     path, payload = session_writeback_flow.create_writeback_template_from_opportunity_json(str(opportunity_path))
 
-    assert path.endswith('ABC-123_opportunity_light.json')
+    assert path.endswith('ABC-123_capture_response.json')
     assert payload['notice_id'] == 'ABC-123'
-    assert payload['package_type'] == 'opportunity_light'
+    assert payload['package_type'] == 'capture_response'
 
 
 

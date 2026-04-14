@@ -134,3 +134,21 @@ def test_classify_with_policy_rejects_conditional_capture_without_wedge():
     )
 
     assert result.go_type == "NO_GO"
+
+
+def test_classify_with_policy_promotes_strong_market_research_to_go_capture():
+    result = classify_with_policy(
+        RuleEvaluationResult.from_dict({"notice_type": "market_research", "is_past_due": False}),
+        HardRuleEvaluationResult.from_dict({"hard_disposition": "PASS"}),
+        {
+            "total_score": 72,
+            "win_probability_value": 0.48,
+            "timing_actionability": 6,
+            "reference_alignment_score": 9,
+            "preferred_set_aside_signal": True,
+            "staffing_feasible": True,
+        },
+        "GO",
+    )
+
+    assert result.go_type == "GO_CAPTURE"

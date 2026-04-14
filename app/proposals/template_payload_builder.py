@@ -29,10 +29,6 @@ PACKAGE_TEMPLATE_META = {
         "title": "OPPORTUNITY BRIEF",
         "banner_prefix": "Opportunity Brief",
     },
-    "intel_only": {
-        "title": "INTEL BRIEF DRAFT",
-        "banner_prefix": "Intel Brief",
-    },
 }
 def build_template_payload(
     opportunity: Dict,

@@ -215,31 +215,3 @@ def test_build_opportunity_light_docx_keeps_fixed_section_skeleton(tmp_path: Pat
     assert "Submitted to" in text
     assert "Primary Contact" in flattened
 
-
-def test_build_intel_only_docx_writes_intel_metadata_and_placeholders(tmp_path: Path):
-    docx_path = build_proposal_docx(
-        str(tmp_path),
-        {
-            "notice_id": "notice-intel-1",
-            "title": "Intel Opportunity",
-            "url": "https://sam.gov/opp/intel/view",
-            "agency": "DHS",
-            "office": "CISA",
-            "notice_type": "market_research",
-        },
-        {
-            "internal_capture_summary": "Internal only summary",
-        },
-        "notice-intel-1_folder",
-        package_type="intel_only",
-    )
-
-    document = Document(docx_path)
-    text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
-    flattened = " | ".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
-
-    assert "INTEL BRIEF DRAFT" in text
-    assert "Executive Summary" in text
-    assert "6. Market Capacity Confirmation" in text
-    assert "Submitted to" in text
-    assert "Company" in flattened

@@ -46,26 +46,6 @@ STAGE_VALIDATION_SAMPLES: List[Dict] = [
             'submission_email': 'Response email',
         },
     },
-    {
-        'name': 'watch',
-        'notice_id': 'VAL-WATCH-001',
-        'classification': {'go_type': 'WATCH', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'sources_sought'}},
-        'recommendation': 'WATCH',
-        'requirements': {'response_type': 'capability statement'},
-        'docs': {
-            'capability_statement_email': 'Short outreach note',
-        },
-    },
-    {
-        'name': 'go_intel',
-        'notice_id': 'VAL-INTEL-001',
-        'classification': {'go_type': 'GO_INTEL', 'tier': 'OPPORTUNITY', 'classification_basis': {'notice_type': 'market_research'}},
-        'recommendation': 'NO-GO',
-        'requirements': {},
-        'docs': {
-            'internal_capture_summary': 'Internal summary only',
-        },
-    },
 ]
 
 
@@ -89,40 +69,6 @@ EXPECTED_BY_STAGE = {
     },
     'go_capture': {
         'package_type': 'capture_response',
-        'docx_generated': True,
-        'required_headings': [
-            'Executive Summary',
-            '1. Technical Capability',
-            '2. Proposed Key Personnel',
-            '3. Past Performance and Relevant Experience',
-            '4. Teaming Strategy',
-            '5. Key Differentiators',
-            '6. Market Capacity Confirmation',
-            '7. Points of Contact and Closing',
-            'Submitted to',
-        ],
-        'placeholder_present': False,
-        'required_table_fields': ['Company', 'CAGE', 'UEI', 'Primary Contact', 'Organization'],
-    },
-    'watch': {
-        'package_type': 'opportunity_light',
-        'docx_generated': True,
-        'required_headings': [
-            'Executive Summary',
-            '1. Technical Capability',
-            '2. Proposed Key Personnel',
-            '3. Past Performance and Relevant Experience',
-            '4. Teaming Strategy',
-            '5. Key Differentiators',
-            '6. Market Capacity Confirmation',
-            '7. Points of Contact and Closing',
-            'Submitted to',
-        ],
-        'placeholder_present': False,
-        'required_table_fields': ['Company', 'CAGE', 'UEI', 'Primary Contact', 'Organization'],
-    },
-    'go_intel': {
-        'package_type': 'intel_only',
         'docx_generated': True,
         'required_headings': [
             'Executive Summary',

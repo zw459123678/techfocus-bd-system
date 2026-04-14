@@ -67,10 +67,8 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
         package_type_hint = 'capture_response'
     elif classification.go_type == 'GO_BID':
         package_type_hint = 'full_proposal' if classification.tier == 'MUST_BID' else 'fast_bid'
-    elif classification.go_type == 'WATCH':
+    elif classification.go_type == 'GO_BID' and classification.tier == 'OPPORTUNITY':
         package_type_hint = 'opportunity_light'
-    elif classification.go_type == 'GO_INTEL':
-        package_type_hint = 'intel_only'
 
     session_docs = load_session_writeback_docs(notice_id, package_type_hint)
     validation = validate_writeback_payload({
@@ -81,7 +79,7 @@ def finalize_from_writeback(opportunity_path: str, repo_root: str, target_dir: s
     if not validation['ok']:
         raise ValueError('; '.join(validation['errors']))
 
-    recommendation = 'GO' if classification.go_type in {'GO_BID', 'GO_CAPTURE'} else 'WATCH'
+    recommendation = 'GO' if classification.go_type in {'GO_BID', 'GO_CAPTURE'} else 'NO-GO'
     docs, written_docs, submission_package, proposal_docx_path = generate_docs_and_package(
         repo_root=repo_root,
         target_dir=final_target_dir,

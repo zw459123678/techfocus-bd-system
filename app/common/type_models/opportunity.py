@@ -159,7 +159,7 @@ class CanonicalOpportunityResult:
             ),
             classification=OpportunityClassificationStateResult(
                 tier=str(classification.get('tier', '') or 'OPPORTUNITY'),
-                go_type=str(classification.get('go_type', '') or 'WATCH'),
+                go_type=str(classification.get('go_type', '') or 'NO_GO'),
                 effort_level=str(classification.get('effort_level', '') or 'low'),
                 classification_basis=dict(classification.get('classification_basis', {}) or {}),
             ),

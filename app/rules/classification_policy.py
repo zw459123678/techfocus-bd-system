@@ -70,8 +70,6 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
 
     if hard_disposition == 'NO_GO':
         go_type = 'NO_GO'
-    elif hard_disposition == 'GO_INTEL':
-        go_type = 'GO_INTEL'
     elif reference_alignment_score < reference_min_watch:
         go_type = 'NO_GO'
     elif recommendation == 'NO-GO':
@@ -106,7 +104,7 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
         else:
             go_type = 'NO_GO'
     elif rule_eval.is_past_due:
-        go_type = 'GO_INTEL' if total_score >= int(policy.get('past_due_sources_sought_go_intel_min', 60)) and reference_alignment_score >= reference_min_watch else 'NO_GO'
+        go_type = 'NO_GO'
     else:
         go_type = 'NO_GO'
 
@@ -127,9 +125,6 @@ def classify_with_policy(rule_eval: RuleEvaluationResult, hard_eval: HardRuleEva
         else:
             tier = 'OPPORTUNITY'
             effort_level = 'low'
-    elif go_type == 'GO_INTEL':
-        tier = 'OPPORTUNITY'
-        effort_level = 'low'
     else:
         tier = 'ARCHIVE'
         effort_level = 'low'

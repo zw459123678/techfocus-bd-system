@@ -8,7 +8,6 @@ VALID_SUBMISSION_MODES = {
     'READY_FOR_REVIEW',
     'READY_TO_SEND',
     'SUBMITTED',
-    'INTEL_ONLY',
     'ARCHIVE_ONLY',
 }
 
@@ -20,16 +19,12 @@ def determine_submission_mode(classification: ClassificationResult, validation: 
     effort_level = classification.effort_level
     rec = (recommendation or '').upper().strip()
 
-    if go_type == 'GO_INTEL':
-        return 'READY_FOR_REVIEW'
     if go_type == 'NO_GO':
         return 'ARCHIVE_ONLY'
-    if rec not in {'GO', 'WATCH'}:
+    if rec != 'GO':
         return 'DRAFT_ONLY'
     if validation.get('errors'):
         return 'DRAFT_ONLY'
-    if go_type == 'WATCH':
-        return 'READY_FOR_REVIEW'
     if tier == 'MUST_BID':
         return 'READY_FOR_REVIEW'
     if validation.get('warnings'):
@@ -48,7 +43,6 @@ def mode_to_submission_status(mode: str) -> str:
         'READY_FOR_REVIEW': 'ready_for_review',
         'READY_TO_SEND': 'ready_to_send',
         'SUBMITTED': 'submitted',
-        'INTEL_ONLY': 'intel_only',
         'ARCHIVE_ONLY': 'not_submitted',
     }
     return mapping.get(mode, 'not_submitted')
@@ -61,7 +55,6 @@ def mode_to_workflow_status(mode: str, current_default: str = 'UNDER_REVIEW') ->
         'READY_FOR_REVIEW': 'UNDER_REVIEW',
         'READY_TO_SEND': 'READY_TO_SUBMIT',
         'SUBMITTED': 'SUBMITTED',
-        'INTEL_ONLY': 'QUALIFIED',
         'ARCHIVE_ONLY': 'ARCHIVED',
     }
     return mapping.get(mode, current_default)

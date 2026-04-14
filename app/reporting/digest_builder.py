@@ -5,7 +5,6 @@ def _display_go_type(value):
     mapping = {
         'GO_BID': 'GO-BID',
         'GO_CAPTURE': 'GO-CAPTURE',
-        'GO_INTEL': 'GO-INTEL',
         'NO_GO': 'NO-GO',
     }
     return mapping.get(value, value or 'N/A')
@@ -42,10 +41,9 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
         f"- Material GO updates re-emailed: {run_stats['updated_goes']}",
         f"- Unchanged GO skipped: {run_stats['unchanged_goes']}",
         f"- Processing errors: {run_stats['processing_errors']}",
-        f'- Rule-WATCH: {len(rule_watches)}',
         f"- NO-GO: {run_stats['no_gos']}",
         f"- GO emails sent: {run_stats['go_emails_sent']}",
-        f"- GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | GO-INTEL: {classification_counts.get('GO_INTEL', 0)} | WATCH: {classification_counts.get('WATCH', 0)} | NO-GO: {classification_counts.get('NO_GO', 0)}",
+        f"- GO-BID: {classification_counts.get('GO_BID', 0)} | GO-CAPTURE: {classification_counts.get('GO_CAPTURE', 0)} | NO-GO: {classification_counts.get('NO_GO', 0)}",
         '',
         'Recommended action:',
     ]
@@ -54,7 +52,7 @@ def build_summary_lines(run_id, run_stats, rule_watches, query_stats, classifica
     elif run_stats['go_candidates'] > 0:
         lines.append('- No first-detected GO items were found; current GO candidates appear unchanged and were intentionally not re-emailed.')
     else:
-        lines.append('- No GO candidates surfaced in this run; review WATCH only if bandwidth allows.')
+        lines.append('- No GO candidates surfaced in this run; review rejected items only if a manual override is warranted.')
     lines.append('')
     lines.append('GO visibility diagnostics:')
     lines.append(f"- First-detected GO rows today: {visibility_diagnostics.get('first_detected_go_total', 0)}")

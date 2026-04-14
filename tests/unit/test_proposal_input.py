@@ -56,15 +56,15 @@ def test_build_proposal_opportunity_from_exported_json_normalizes_external_shape
 
 def test_build_proposal_score_payload_preserves_defaults_for_missing_lists():
     score_payload = build_proposal_score_payload(
-        recommendation="WATCH",
+        recommendation="NO-GO",
         score={"win_probability": "Medium"},
         ai_reason="Worth tracking",
-        classification={"go_type": "WATCH"},
+        classification={"go_type": "NO_GO"},
         requirements={"response_type": "capability statement"},
     )
 
-    assert score_payload.recommendation == "WATCH"
+    assert score_payload.recommendation == "NO-GO"
     assert score_payload.win_probability == "Medium"
     assert score_payload.risks == []
     assert score_payload.missing_capabilities == []
-    assert score_payload.classification.go_type == "WATCH"
+    assert score_payload.classification.go_type == "NO_GO"

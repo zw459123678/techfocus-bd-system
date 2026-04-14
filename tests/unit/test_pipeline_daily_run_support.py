@@ -73,7 +73,7 @@ def test_build_summary_email_payload_appends_artifact_locations():
         visibility_diagnostics={"daily_visible_go_total": 2},
         run_reports_dir="/tmp/reports",
         run_downloads_dir="/tmp/downloads",
-        build_run_digest_fn=lambda *args, **kwargs: (["Digest header"], {"GO_BID": 3, "GO_CAPTURE": 1, "GO_INTEL": 0}),
+        build_run_digest_fn=lambda *args, **kwargs: (["Digest header"], {"GO_BID": 3, "GO_CAPTURE": 1, "NO_GO": 5}),
     )
 
     assert "New GO: 2" in subject

@@ -60,15 +60,6 @@ FIELD_PRIORITIES: Dict[str, Dict[str, Tuple[str, ...]]] = {
         "relevant_experience": ("relevant_experience", "capability_summary"),
         "sources_sought_draft": ("sources_sought_draft", "interest_notice"),
     },
-    "intel_only": {
-        "submission_email": ("submission_email", "interest_notice", "internal_capture_summary"),
-        "capture_response_package": ("capture_response_package", "internal_capture_summary"),
-        "capability_summary": ("capability_summary", "internal_capture_summary"),
-        "technical_response": ("technical_response", "internal_capture_summary"),
-        "relevant_experience": ("relevant_experience", "interest_notice"),
-        "teaming_outreach": ("teaming_outreach", "interest_notice"),
-        "sources_sought_draft": ("sources_sought_draft", "interest_notice"),
-    },
 }
 
 

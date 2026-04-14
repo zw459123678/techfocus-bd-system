@@ -15,16 +15,16 @@ def test_determine_go_type_for_live_solicitation_go():
     assert go_type == "GO_BID"
 
 
-def test_determine_go_type_for_past_due_sources_sought_can_be_intel():
+def test_determine_go_type_for_past_due_sources_sought_is_no_go():
     policy = load_rules()["classification_policy"]
     go_type = determine_go_type(
         policy,
         RuleEvaluationResult.from_dict({"notice_type": "sources_sought", "is_past_due": True, "passes": True, "rule_disposition": "pass"}),
-        "WATCH",
+        "NO-GO",
         65,
         0,
     )
-    assert go_type == "GO_INTEL"
+    assert go_type == "NO_GO"
 
 
 def test_determine_tier_and_effort_for_must_bid():

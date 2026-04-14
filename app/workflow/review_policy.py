@@ -34,12 +34,6 @@ def determine_review_policy(classification: ClassificationResult, package_type: 
             'required_sections': ['capability_statement_email', 'interest_notice'],
             'review_depth': 'low',
         }
-    if go_type == 'GO_INTEL':
-        return {
-            'policy': 'light_review',
-            'required_sections': ['internal_capture_summary'],
-            'review_depth': 'low',
-        }
     return {
         'policy': 'none',
         'required_sections': [],
