@@ -117,6 +117,7 @@ def upgrade_db():
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_processed_at TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_content_hash TEXT",
+        "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_rules_hash TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_run_id TEXT",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_sent_at TIMESTAMP",
         "ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS last_email_hash TEXT",

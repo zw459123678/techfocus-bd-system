@@ -129,6 +129,7 @@ def test_create_artifacts_bundle_for_no_go_skips_artifact_generation(tmp_path):
         downloaded_files=[],
         existing_state=ExistingOpportunityStateResult(
             content_hash=None,
+            rules_hash=None,
             email_hash=None,
             recommendation=None,
             workflow_status='DISCOVERED',
@@ -230,6 +231,7 @@ def test_create_artifacts_bundle_reuses_existing_artifacts_when_content_unchange
         downloaded_files=[],
         existing_state=ExistingOpportunityStateResult(
             content_hash="hash-123",
+            rules_hash="rules-1",
             email_hash="email-123",
             recommendation="GO",
             workflow_status="UNDER_REVIEW",

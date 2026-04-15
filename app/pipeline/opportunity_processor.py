@@ -25,6 +25,9 @@ from app.pipeline.opportunity_processing_steps import (
     build_score_context,
     finalize_scored_opportunity,
     load_existing_state,
+    persist_unchanged_evaluation_result,
+    should_skip_reevaluation,
+    update_run_stats_for_unchanged_evaluation,
 )
 from app.pipeline.pipeline_postprocess import persist_scored_opportunity, score_and_classify_opportunity
 from app.pipeline.pipeline_text import (
@@ -36,10 +39,11 @@ from app.pipeline.pipeline_text import (
     first_nonempty,
     normalize_date,
     normalize_win_probability_value,
+    build_processing_fingerprint_payload,
 )
 from app.rules.classification_policy import classify_with_policy
 from app.rules.hard_rule_engine import evaluate_hard_rules
-from app.rules.rule_engine import evaluate_record, get_core_naics, load_rules
+from app.rules.rule_engine import evaluate_record, get_core_naics, get_rules_fingerprint, load_rules
 from app.rules.rule_filter_handler import handle_rule_filtered
 from app.scoring.ai_scoring import score_opportunity
 from app.scoring.win_probability import compute_win_probability
@@ -103,6 +107,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
         cur = conn.cursor()
 
         existing_state = load_existing_state(cur, notice_id)
+        rules_hash = get_rules_fingerprint()
 
         print(f"Processing: {title}")
 
@@ -113,6 +118,30 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 f"Skipping non-core NAICS opportunity before persistence: {title} "
                 f"(notice_id={notice_id}, naics={', '.join(explicit_naics)})"
             )
+            return None
+
+        content_hash = compute_content_hash(
+            build_processing_fingerprint_payload(
+                title=title,
+                notice_id=notice_id,
+                description=desc,
+                updated_date=updated_date,
+                deadline=deadline,
+                set_aside=rule_eval.set_aside,
+                notice_type=rule_eval.notice_type,
+                naics_code=rule_eval.naics_code,
+                agency=context.agency,
+                office=context.office,
+                query_bundle=r.get('_query_bundle', []),
+                query_set_aside_variant=r.get('_query_set_aside_variant', []),
+            )
+        )
+
+        if should_skip_reevaluation(existing_state, content_hash, rules_hash):
+            print(f"Skipping unchanged evaluation for {title} (notice_id={notice_id}); content and rules unchanged.")
+            persist_unchanged_evaluation_result(cur, notice_id, content_hash, rules_hash, existing_state.recommendation, runtime.run_id)
+            conn.commit()
+            update_run_stats_for_unchanged_evaluation(runtime.run_stats, existing_state.recommendation)
             return None
 
         persist_opportunity(cur, snapshot, runtime.run_id)
@@ -126,6 +155,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 runtime.run_id,
                 runtime.run_stats,
                 compute_content_hash,
+                rules_hash,
                 persist_rule_filtered_result,
             )
             conn.commit()
@@ -184,6 +214,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
                 build_target_dir=build_target_dir,
                 move_downloaded_files=move_downloaded_files,
                 compute_content_hash=compute_content_hash,
+                rules_hash=rules_hash,
             )
 
         return result

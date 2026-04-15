@@ -140,6 +140,7 @@ def test_submission_package_serializes_through_helper():
 def test_existing_state_and_score_context_results_support_mapping_access():
     existing_state = ExistingOpportunityStateResult(
         content_hash='content',
+        rules_hash='rules',
         email_hash='email',
         recommendation='GO',
         workflow_status='QUALIFIED',
@@ -159,6 +160,7 @@ def test_existing_state_and_score_context_results_support_mapping_access():
     )
 
     assert existing_state.workflow_status == 'QUALIFIED'
+    assert existing_state.rules_hash == 'rules'
     assert existing_state.proposal_status == 'package_ready'
     assert score_context.hard_disposition == 'WATCH'
     assert score_context.requirements['response_type'] == 'white paper'

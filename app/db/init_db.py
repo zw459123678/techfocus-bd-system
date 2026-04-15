@@ -72,6 +72,7 @@ def init_db():
             last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             last_processed_at TIMESTAMP,
             last_content_hash TEXT,
+            last_rules_hash TEXT,
             last_run_id TEXT,
             last_email_sent_at TIMESTAMP,
             last_email_hash TEXT,

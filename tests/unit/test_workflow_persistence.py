@@ -21,6 +21,7 @@ def test_persist_workflow_state_aligns_last_recommendation_to_final_classificati
         cur=cur,
         notice_id='notice-1',
         content_hash='hash-1',
+        rules_hash='rules-1',
         recommendation='GO',
         run_id='run-1',
         classification=ClassificationResult.from_dict(
@@ -42,5 +43,5 @@ def test_persist_workflow_state_aligns_last_recommendation_to_final_classificati
 
     assert workflow_status == 'ARCHIVED'
     update_params = cur.calls[1][1]
-    assert update_params[1] == 'NO-GO'
-    assert update_params[3] == 'NO_GO'
+    assert update_params[2] == 'NO-GO'
+    assert update_params[4] == 'NO_GO'

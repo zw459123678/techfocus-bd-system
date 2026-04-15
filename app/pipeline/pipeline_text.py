@@ -88,6 +88,37 @@ def compute_content_hash(payload):
     return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
 
 
+def build_processing_fingerprint_payload(
+    *,
+    title,
+    notice_id,
+    description,
+    updated_date,
+    deadline,
+    set_aside,
+    notice_type,
+    naics_code,
+    agency,
+    office,
+    query_bundle=None,
+    query_set_aside_variant=None,
+):
+    return {
+        'title': title,
+        'notice_id': notice_id,
+        'description': description,
+        'updated_date': updated_date,
+        'deadline': deadline,
+        'set_aside': set_aside,
+        'notice_type': notice_type,
+        'naics_code': naics_code,
+        'agency': agency,
+        'office': office,
+        'query_bundle': query_bundle or [],
+        'query_set_aside_variant': query_set_aside_variant or [],
+    }
+
+
 def normalize_win_probability_value(win_probability):
     mapping = {
         'high': 0.75,

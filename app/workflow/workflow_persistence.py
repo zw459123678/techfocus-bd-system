@@ -33,7 +33,7 @@ def derive_workflow_state(classification: ClassificationResult, submission_packa
     )
 
 
-def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str, classification: ClassificationResult, derived_state: WorkflowStateResult, existing_workflow_status: Optional[str]):
+def persist_workflow_state(cur, notice_id: str, content_hash: str, rules_hash: str, recommendation: str, run_id: str, classification: ClassificationResult, derived_state: WorkflowStateResult, existing_workflow_status: Optional[str]):
     recommendation = _final_recommendation_for_classification(classification)
     workflow_status = derived_state.workflow_status or 'UNDER_REVIEW'
     if not can_transition(existing_workflow_status, workflow_status):
@@ -49,6 +49,7 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
         UPDATE opportunities
         SET last_processed_at = CURRENT_TIMESTAMP,
             last_content_hash = %s,
+            last_rules_hash = %s,
             last_recommendation = %s,
             last_run_id = %s,
             go_type = %s,
@@ -69,6 +70,7 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
         ''',
         (
             content_hash,
+            rules_hash,
             recommendation,
             run_id,
             classification.go_type or 'NO_GO',
@@ -94,17 +96,18 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, recommendatio
     return workflow_status
 
 
-def persist_rule_filtered_result(cur, notice_id: str, content_hash: str, recommendation: str, run_id: str):
+def persist_rule_filtered_result(cur, notice_id: str, content_hash: str, rules_hash: str, recommendation: str, run_id: str):
     cur.execute(
         '''
         UPDATE opportunities
         SET last_processed_at = CURRENT_TIMESTAMP,
             last_content_hash = %s,
+            last_rules_hash = %s,
             last_recommendation = %s,
             last_run_id = %s
         WHERE notice_id = %s
         ''',
-        (content_hash, recommendation, run_id, notice_id)
+        (content_hash, rules_hash, recommendation, run_id, notice_id)
     )
     cur.execute(
         '''

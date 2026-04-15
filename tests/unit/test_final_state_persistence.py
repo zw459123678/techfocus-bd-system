@@ -25,7 +25,7 @@ def test_persist_final_opportunity_state_updates_record(monkeypatch):
     )
     monkeypatch.setattr(
         'app.opportunity.final_state_persistence.persist_workflow_state',
-        lambda cur, notice_id, content_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
+        lambda cur, notice_id, content_hash, rules_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
     )
 
     cur = RecordingCur()
@@ -44,7 +44,7 @@ def test_persist_final_opportunity_state_updates_record(monkeypatch):
         'psc': ['R425'],
     }
 
-    updated = persist_final_opportunity_state(cur, 'notice-1', opportunity, {'go_type': 'GO_BID'}, {}, 'GO', 'hash', 'run-1', 'DISCOVERED')
+    updated = persist_final_opportunity_state(cur, 'notice-1', opportunity, {'go_type': 'GO_BID'}, {}, 'GO', 'hash', 'rules', 'run-1', 'DISCOVERED')
     assert updated.workflow.workflow_status == 'QUALIFIED'
     assert len(cur.calls) == 1
     assert cur.calls[0][1][-1] == 'notice-1'
@@ -62,7 +62,7 @@ def test_persist_final_opportunity_state_persists_local_artifact_paths(monkeypat
     )
     monkeypatch.setattr(
         'app.opportunity.final_state_persistence.persist_workflow_state',
-        lambda cur, notice_id, content_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
+        lambda cur, notice_id, content_hash, rules_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: 'QUALIFIED',
     )
 
     cur = RecordingCur()
@@ -112,6 +112,7 @@ def test_persist_final_opportunity_state_persists_local_artifact_paths(monkeypat
         submission_package,
         'GO',
         'hash',
+        'rules',
         'run-1',
         'DISCOVERED',
     )
@@ -145,7 +146,7 @@ def test_persist_final_opportunity_state_preserves_existing_status_when_artifact
     )
     monkeypatch.setattr(
         'app.opportunity.final_state_persistence.persist_workflow_state',
-        lambda cur, notice_id, content_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: derived_state.workflow_status,
+        lambda cur, notice_id, content_hash, rules_hash, recommendation, run_id, classification, derived_state, existing_workflow_status: derived_state.workflow_status,
     )
 
     cur = RecordingCur()
@@ -172,6 +173,7 @@ def test_persist_final_opportunity_state_preserves_existing_status_when_artifact
         None,
         'GO',
         'hash',
+        'rules',
         'run-1',
         'UNDER_REVIEW',
         existing_proposal_status='package_ready',

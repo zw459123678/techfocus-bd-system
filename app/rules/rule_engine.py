@@ -1,5 +1,6 @@
 import json
 import os
+import hashlib
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -135,6 +136,11 @@ def load_rules() -> Dict[str, Any]:
         else:
             merged[section] = value
     return merged
+
+
+def get_rules_fingerprint() -> str:
+    normalized = json.dumps(load_rules(), sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
 
 
 def get_core_naics() -> List[str]:

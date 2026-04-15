@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import List
 
 from app.workflow.go_visibility_policy import can_surface_go_today
@@ -19,6 +19,9 @@ HEADERS = [
     'posted_date',
     'deadline',
     'inactive_date',
+    'first_seen_at',
+    'go_first_detected_at',
+    'go_last_changed_at',
     'score',
     'score_detail',
     'reason',
@@ -71,6 +74,26 @@ def is_core_or_unset_naics(naics_text: str, core_naics: List[str]) -> bool:
     if not parts:
         return True
     return any(code in core_naics for code in parts)
+
+
+def row_indexes_for_recent_dates(date_values: List[str], data_row_offset: int = 1):
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+    today_rows = []
+    yesterday_rows = []
+    for idx, value in enumerate(date_values, start=data_row_offset):
+        text = (value or '').strip()
+        if not text:
+            continue
+        try:
+            seen_date = date.fromisoformat(text[:10])
+        except Exception:
+            continue
+        if seen_date == today:
+            today_rows.append(idx)
+        elif seen_date == yesterday:
+            yesterday_rows.append(idx)
+    return today_rows, yesterday_rows
 
 
 def filter_daily_go_rows(rows: List[List[str]]) -> List[List[str]]:

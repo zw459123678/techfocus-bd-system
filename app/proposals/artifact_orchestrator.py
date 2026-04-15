@@ -2,6 +2,7 @@ from app.workflow.go_email_handler import handle_go_email
 from app.opportunity.opportunity_result import update_run_stats_for_recommendation
 from app.proposals.artifact_persistence import persist_artifact_files, persist_generated_docs
 from app.common.type_models.proposals import ArtifactBundleResult
+from app.pipeline.pipeline_text import build_processing_fingerprint_payload
 
 
 def _is_fail_open_artifact_error(exc) -> bool:
@@ -70,17 +71,22 @@ def create_artifacts_bundle(
     safe_title = ''.join([c for c in title if c.isalpha() or c.isdigit() or c == ' ']).rstrip()[:50]
     folder_name = f"{opp_id}_{safe_title}"
     target_dir = build_target_dir(run_downloads_dir, recommendation, folder_name)
-    content_hash = compute_content_hash({
-        'title': title,
-        'notice_id': notice_id,
-        'description': desc,
-        'updated_date': updated_date,
-        'deadline': deadline,
-        'set_aside': rule_eval.set_aside,
-        'recommendation': recommendation,
-        'query_bundle': r.get('_query_bundle', []),
-        'query_set_aside_variant': r.get('_query_set_aside_variant', []),
-    })
+    content_hash = compute_content_hash(
+        build_processing_fingerprint_payload(
+            title=title,
+            notice_id=notice_id,
+            description=desc,
+            updated_date=updated_date,
+            deadline=deadline,
+            set_aside=rule_eval.set_aside,
+            notice_type=rule_eval.notice_type,
+            naics_code=rule_eval.naics_code,
+            agency=agency,
+            office=office,
+            query_bundle=r.get('_query_bundle', []),
+            query_set_aside_variant=r.get('_query_set_aside_variant', []),
+        )
+    )
 
     write_opportunity_description(
         target_dir,

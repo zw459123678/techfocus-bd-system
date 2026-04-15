@@ -15,12 +15,13 @@ class _Cursor:
 
 
 def test_load_existing_state_reads_expected_notice_id_query():
-    cur = _Cursor(("content", "email", "GO", "QUALIFIED", "package_ready", "not_submitted"))
+    cur = _Cursor(("content", "rules", "email", "GO", "QUALIFIED", "package_ready", "not_submitted"))
 
     state = load_existing_state(cur, "notice-1")
 
     assert cur.calls[0][1] == ("notice-1",)
     assert state.content_hash == "content"
+    assert state.rules_hash == "rules"
     assert state.email_hash == "email"
     assert state.recommendation == "GO"
     assert state.workflow_status == "QUALIFIED"

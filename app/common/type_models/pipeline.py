@@ -52,6 +52,7 @@ class ProcessingContextResult:
 @dataclass(frozen=True)
 class ExistingOpportunityStateResult:
     content_hash: Optional[str]
+    rules_hash: Optional[str]
     email_hash: Optional[str]
     recommendation: Optional[str]
     workflow_status: str
