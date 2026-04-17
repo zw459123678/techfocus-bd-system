@@ -1,6 +1,7 @@
 import os
 import socket
 import time
+from datetime import date
 from typing import List, Sequence, Tuple
 
 from google.oauth2.service_account import Credentials
@@ -8,7 +9,7 @@ from googleapiclient.discovery import build
 
 from app.common.config import GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEETS_SPREADSHEET_ID
 from app.db.connection import get_db_conn
-from app.integrations.google_sheets_support import HEADERS, column_letter, is_core_or_unset_naics, row_indexes_for_recent_dates, to_cell, to_hyperlink_cell
+from app.integrations.google_sheets_support import HEADERS, column_letter, is_core_or_unset_naics, to_cell, to_hyperlink_cell
 from app.rules.rule_engine import get_core_naics
 
 SCOPES = [
@@ -227,17 +228,6 @@ def _ensure_sheet(service, spreadsheet_id: str, title: str):
     return None
 
 
-def _get_sheet_row_count(service, spreadsheet_id: str, sheet_name: str) -> int:
-    resp = _with_retry(
-        f'read existing rows for {sheet_name}',
-        lambda: service.spreadsheets().values().get(
-            spreadsheetId=spreadsheet_id,
-            range=f'{sheet_name}!A:A',
-        ).execute(),
-    )
-    return len(resp.get('values', []))
-
-
 def _ensure_headers(service, spreadsheet_id: str, sheet_name: str):
     resp = _with_retry(
         f'read header for {sheet_name}',
@@ -249,7 +239,7 @@ def _ensure_headers(service, spreadsheet_id: str, sheet_name: str):
     values = resp.get('values', [])
     current = values[0] if values else []
     if current[:len(HEADERS)] == HEADERS:
-        return
+        return False
     _with_retry(
         f'write header for {sheet_name}',
         lambda: service.spreadsheets().values().update(
@@ -259,6 +249,7 @@ def _ensure_headers(service, spreadsheet_id: str, sheet_name: str):
             body={'values': [HEADERS]},
         ).execute(),
     )
+    return True
 
 
 def _existing_notice_rows(service, spreadsheet_id: str, sheet_name: str) -> dict:
@@ -275,18 +266,6 @@ def _existing_notice_rows(service, spreadsheet_id: str, sheet_name: str) -> dict
         if row and row[0]:
             rows[str(row[0]).strip()] = offset
     return rows
-
-
-def _read_column_values(service, spreadsheet_id: str, sheet_name: str, column_name: str) -> List[str]:
-    column = column_letter(HEADERS.index(column_name))
-    resp = _with_retry(
-        f'read {column_name} for {sheet_name}',
-        lambda: service.spreadsheets().values().get(
-            spreadsheetId=spreadsheet_id,
-            range=f'{sheet_name}!{column}2:{column}',
-        ).execute(),
-    )
-    return [row[0] if row else '' for row in resp.get('values', [])]
 
 
 def _insert_rows_after_header(service, spreadsheet_id: str, sheet_id: int, sheet_name: str, rows: Sequence[Sequence[str]]):
@@ -313,6 +292,7 @@ def _insert_rows_after_header(service, spreadsheet_id: str, sheet_id: int, sheet
             },
         ).execute(),
     )
+    _apply_new_row_colors(service, spreadsheet_id, sheet_id, len(HEADERS), rows)
     end_column = column_letter(len(HEADERS) - 1)
     _with_retry(
         f'write new rows for {sheet_name}',
@@ -325,11 +305,31 @@ def _insert_rows_after_header(service, spreadsheet_id: str, sheet_id: int, sheet
     )
 
 
-def _column_update_values(sheet_name: str, rows_by_number: dict, column_name: str, row_values: dict):
+def _read_existing_column_values_by_row(service, spreadsheet_id: str, sheet_name: str, column_name: str) -> dict:
+    column = column_letter(HEADERS.index(column_name))
+    resp = _with_retry(
+        f'read existing {column_name} cells for {sheet_name}',
+        lambda: service.spreadsheets().values().get(
+            spreadsheetId=spreadsheet_id,
+            range=f'{sheet_name}!{column}2:{column}',
+        ).execute(),
+    )
+    return {
+        row_number: (row[0] if row else '')
+        for row_number, row in enumerate(resp.get('values', []), start=2)
+    }
+
+
+def _column_update_values(sheet_name: str, rows_by_number: dict, column_name: str, row_values: dict, existing_values_by_row: dict = None):
     column = column_letter(HEADERS.index(column_name))
     data = []
+    existing_values_by_row = existing_values_by_row or {}
     for notice_id, row_number in rows_by_number.items():
         if notice_id not in row_values:
+            continue
+        if not str(row_values[notice_id] or '').strip():
+            continue
+        if str(existing_values_by_row.get(row_number) or '').strip():
             continue
         data.append({
             'range': f'{sheet_name}!{column}{row_number}',
@@ -345,17 +345,15 @@ def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows
     columns_to_backfill = [
         ('proposal_pdf_link', 4),
         ('proposal_docx_link', 5),
-        ('workflow_status', 20),
-        ('proposal_status', 21),
-        ('submission_status', 22),
     ]
     for column_name, row_index in columns_to_backfill:
+        existing_values_by_row = _read_existing_column_values_by_row(service, spreadsheet_id, sheet_name, column_name)
         row_values = {
             notice_id: row[row_index]
             for notice_id, row in rows_by_notice_id.items()
             if notice_id in rows_by_number
         }
-        value_ranges.extend(_column_update_values(sheet_name, rows_by_number, column_name, row_values))
+        value_ranges.extend(_column_update_values(sheet_name, rows_by_number, column_name, row_values, existing_values_by_row))
     if not value_ranges:
         return
     _with_retry(
@@ -371,7 +369,7 @@ def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows
 
 
 def _sync_incremental_sheet(service, spreadsheet_id: str, sheet_id: int, sheet_name: str, rows: Sequence[Sequence[str]], recent_dates: List[str]):
-    _ensure_headers(service, spreadsheet_id, sheet_name)
+    header_written = _ensure_headers(service, spreadsheet_id, sheet_name)
     existing_rows = _existing_notice_rows(service, spreadsheet_id, sheet_name)
     rows_by_notice_id = {str(row[1]).strip(): row for row in rows if len(row) > 1 and str(row[1]).strip()}
     new_rows = [row for row in rows if len(row) > 1 and str(row[1]).strip() not in existing_rows]
@@ -382,17 +380,8 @@ def _sync_incremental_sheet(service, spreadsheet_id: str, sheet_id: int, sheet_n
         for notice_id, row_number in existing_rows.items()
     }
     _backfill_existing_cells(service, spreadsheet_id, sheet_name, adjusted_existing_rows, rows_by_notice_id)
-    row_count = _get_sheet_row_count(service, spreadsheet_id, sheet_name)
-    crawled_at_values = _read_column_values(service, spreadsheet_id, sheet_name, 'crawled_at')
-    _format_sheet(service, spreadsheet_id, sheet_id, len(HEADERS))
-    _apply_recent_row_colors(
-        service,
-        spreadsheet_id,
-        sheet_id,
-        len(HEADERS),
-        max(0, row_count - 1),
-        crawled_at_values,
-    )
+    if header_written:
+        _format_sheet(service, spreadsheet_id, sheet_id, len(HEADERS))
 
 
 def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int):
@@ -432,87 +421,46 @@ def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int
     )
 
 
-def _collapse_row_indexes(row_indexes: List[int]) -> List[Tuple[int, int]]:
-    if not row_indexes:
-        return []
-    sorted_rows = sorted(set(row_indexes))
-    ranges: List[Tuple[int, int]] = []
-    start = prev = sorted_rows[0]
-    for value in sorted_rows[1:]:
-        if value == prev + 1:
-            prev = value
-            continue
-        ranges.append((start, prev + 1))
-        start = prev = value
-    ranges.append((start, prev + 1))
-    return ranges
+def _background_for_crawled_at(crawled_at: str) -> dict:
+    try:
+        crawled_date = date.fromisoformat((crawled_at or '').strip()[:10])
+    except Exception:
+        return DEFAULT_ROW_COLOR
+    if crawled_date.toordinal() % 2 == 0:
+        return TODAY_ROW_COLOR
+    return YESTERDAY_ROW_COLOR
 
 
-def _apply_recent_row_colors(service, spreadsheet_id: str, sheet_id: int, column_count: int, row_count: int, recent_dates: List[str]):
-    if sheet_id is None or row_count <= 0:
+def _apply_new_row_colors(service, spreadsheet_id: str, sheet_id: int, column_count: int, rows: Sequence[Sequence[str]]):
+    if sheet_id is None or not rows:
         return
-    today_rows, yesterday_rows = row_indexes_for_recent_dates(recent_dates, data_row_offset=1)
-    requests = [
-        {
-            'repeatCell': {
-                'range': {
-                    'sheetId': sheet_id,
-                    'startRowIndex': 1,
-                    'endRowIndex': row_count + 1,
-                    'startColumnIndex': 0,
-                    'endColumnIndex': column_count,
-                },
-                'cell': {
-                    'userEnteredFormat': {
-                        'backgroundColor': DEFAULT_ROW_COLOR,
-                    }
-                },
-                'fields': 'userEnteredFormat.backgroundColor',
-            }
-        }
-    ]
-    for start, end in _collapse_row_indexes(yesterday_rows):
+    requests = []
+    for offset, row in enumerate(rows):
+        color = _background_for_crawled_at(row[HEADERS.index('crawled_at')] if row else '')
+        start = 1 + offset
         requests.append(
             {
                 'repeatCell': {
                     'range': {
                         'sheetId': sheet_id,
                         'startRowIndex': start,
-                        'endRowIndex': end,
+                        'endRowIndex': start + 1,
                         'startColumnIndex': 0,
                         'endColumnIndex': column_count,
                     },
                     'cell': {
                         'userEnteredFormat': {
-                            'backgroundColor': YESTERDAY_ROW_COLOR,
+                            'backgroundColor': color,
                         }
                     },
                     'fields': 'userEnteredFormat.backgroundColor',
                 }
             }
         )
-    for start, end in _collapse_row_indexes(today_rows):
-        requests.append(
-            {
-                'repeatCell': {
-                    'range': {
-                        'sheetId': sheet_id,
-                        'startRowIndex': start,
-                        'endRowIndex': end,
-                        'startColumnIndex': 0,
-                        'endColumnIndex': column_count,
-                    },
-                    'cell': {
-                        'userEnteredFormat': {
-                            'backgroundColor': TODAY_ROW_COLOR,
-                        }
-                    },
-                    'fields': 'userEnteredFormat.backgroundColor',
-                }
-            }
-        )
+    if not requests:
+        return
     _with_retry(
-        f'apply recent row colors for sheet {sheet_id}',
+        f'apply new row colors for sheet {sheet_id}',
         lambda: service.spreadsheets().batchUpdate(
             spreadsheetId=spreadsheet_id,
             body={'requests': requests},

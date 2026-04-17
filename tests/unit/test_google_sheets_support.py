@@ -1,7 +1,13 @@
 from pathlib import Path
 
 from app.integrations.google_sheets_support import HEADERS, column_letter, filter_daily_go_rows, is_core_or_unset_naics, row_indexes_for_recent_dates, to_cell, to_hyperlink_cell
-from app.integrations.google_sheets_sync import _column_update_values
+from app.integrations.google_sheets_sync import (
+    DEFAULT_ROW_COLOR,
+    TODAY_ROW_COLOR,
+    YESTERDAY_ROW_COLOR,
+    _background_for_crawled_at,
+    _column_update_values,
+)
 
 
 def _sheet_row(**overrides):
@@ -86,6 +92,40 @@ def test_column_update_values_uses_explicit_sheet_range():
             "values": [['=HYPERLINK("https://example.com/a.pdf","PDF")']],
         }
     ]
+
+
+def test_column_update_values_only_backfills_empty_existing_cells():
+    values = _column_update_values(
+        "所有go",
+        {"notice-1": 12, "notice-2": 18, "notice-3": 19},
+        "proposal_pdf_link",
+        {
+            "notice-1": '=HYPERLINK("https://example.com/a.pdf","PDF")',
+            "notice-2": '=HYPERLINK("https://example.com/b.pdf","PDF")',
+            "notice-3": "",
+        },
+        {
+            12: "",
+            18: '=HYPERLINK("https://existing.example.com/b.pdf","PDF")',
+        },
+    )
+
+    assert values == [
+        {
+            "range": "所有go!E12",
+            "values": [['=HYPERLINK("https://example.com/a.pdf","PDF")']],
+        }
+    ]
+
+
+def test_new_row_background_color_alternates_by_crawled_at_date():
+    today_color = _background_for_crawled_at("2026-04-17")
+    yesterday_color = _background_for_crawled_at("2026-04-16")
+
+    assert today_color in (TODAY_ROW_COLOR, YESTERDAY_ROW_COLOR)
+    assert yesterday_color in (TODAY_ROW_COLOR, YESTERDAY_ROW_COLOR)
+    assert today_color != yesterday_color
+    assert _background_for_crawled_at("") == DEFAULT_ROW_COLOR
 
 
 def test_google_sheets_sync_does_not_use_destructive_sheet_operations():
