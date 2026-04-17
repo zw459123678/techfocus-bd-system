@@ -1,6 +1,5 @@
 from typing import Dict
 
-from app.common.run_stats import increment_run_stat
 from app.common.type_models.pipeline import ExistingOpportunityStateResult, ScoreContextResult
 from app.opportunity.final_state_persistence import persist_final_opportunity_state, write_final_opportunity_json
 from app.workflow.email_policy import decide_go_email_action
@@ -27,35 +26,11 @@ def load_existing_state(cur, notice_id: str) -> ExistingOpportunityStateResult:
 
 
 def should_skip_reevaluation(existing_state: ExistingOpportunityStateResult, content_hash: str, rules_hash: str) -> bool:
-    if not existing_state.content_hash or not existing_state.rules_hash:
-        return False
     if not existing_state.recommendation:
         return False
-    return existing_state.content_hash == content_hash and existing_state.rules_hash == rules_hash
-
-
-def persist_unchanged_evaluation_result(cur, notice_id: str, content_hash: str, rules_hash: str, recommendation: str, run_id: str):
-    cur.execute(
-        '''
-        UPDATE opportunities
-        SET last_seen_at = CURRENT_TIMESTAMP,
-            last_processed_at = CURRENT_TIMESTAMP,
-            last_content_hash = %s,
-            last_rules_hash = %s,
-            last_run_id = %s
-        WHERE notice_id = %s
-        ''',
-        (content_hash, rules_hash, run_id, notice_id)
-    )
-    persist_run_history(cur, run_id, notice_id, recommendation, content_hash, False, 'evaluation-reused')
-
-
-def update_run_stats_for_unchanged_evaluation(run_stats: Dict[str, int], recommendation: str):
-    if recommendation == 'GO':
-        increment_run_stat(run_stats, 'go_candidates')
-        increment_run_stat(run_stats, 'unchanged_goes')
-        return
-    increment_run_stat(run_stats, 'no_gos')
+    if existing_state.recommendation == 'GO' and (existing_state.proposal_status or 'not_started') not in {'draft_generated', 'package_ready'}:
+        return False
+    return True
 
 
 def build_score_context(rule_eval: Dict, hard_eval: Dict, requirements: Dict) -> ScoreContextResult:

@@ -23,6 +23,7 @@ from app.pipeline.opportunity_processor import ProcessingRuntime, process_single
 from app.pipeline.pipeline_runtime import ensure_run_record, ensure_runtime_dirs, finalize_run_record
 from app.integrations.google_sheets_sync import is_enabled as google_sheets_sync_enabled, sync_opportunities
 from app.workflow.go_visibility_diagnostics import compute_go_visibility_diagnostics
+from app.reporting.reporting import generate_reports
 
 import urllib3
 warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\..*")
@@ -119,8 +120,14 @@ def process_daily():
     new_goes, rule_watches = partition_processing_results(process_results)
     print_processing_summary(run_stats, new_goes, rule_watches)
 
-    print("\nSkipping final report file generation (temporarily disabled).")
-    print("Report files attached to summary email may be stale until final report generation is re-enabled.")
+    try:
+        report_paths = generate_reports(run_reports_dir)
+        print(
+            "Report files generated: "
+            f"{report_paths.get('workbook_path')} | {report_paths.get('markdown_path')}"
+        )
+    except Exception as e:
+        print(f"Final report file generation failed: {e}")
 
     visibility_diagnostics = compute_go_visibility_diagnostics()
     summary_subject, summary_body, summary_attachments, _classification_counts = build_summary_email_payload(
@@ -150,7 +157,7 @@ def process_daily():
     if google_sheets_sync_enabled():
         try:
             synced_count = sync_opportunities()
-            print(f"Google Sheets sync complete: {synced_count} rows updated to spreadsheet {os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip(chr(34))} tabs [sam机会筛选, 所有go, 所有机会].")
+            print(f"Google Sheets sync complete: {synced_count} rows updated to spreadsheet {os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip(chr(34))} tabs [所有go, 所有机会].")
         except Exception as e:
             print(f"Google Sheets sync failed: {e}")
     else:

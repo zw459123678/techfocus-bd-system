@@ -9,8 +9,11 @@ from app.workflow.submission_modes import determine_submission_mode, mode_to_sub
 FINAL_GO_TYPES = {'GO_BID', 'GO_CAPTURE'}
 
 
-def _final_recommendation_for_classification(classification: ClassificationResult) -> str:
-    return 'GO' if (classification.go_type or '').strip().upper() in FINAL_GO_TYPES else 'NO-GO'
+def _final_go_type_for_recommendation(classification: ClassificationResult, recommendation: str) -> str:
+    if (recommendation or '').strip().upper() != 'GO':
+        return 'NO_GO'
+    go_type = (classification.go_type or '').strip().upper()
+    return go_type if go_type in FINAL_GO_TYPES else 'NO_GO'
 
 
 def derive_workflow_state(classification: ClassificationResult, submission_package: Optional[SubmissionPackageResult], recommendation: str) -> WorkflowStateResult:
@@ -34,7 +37,8 @@ def derive_workflow_state(classification: ClassificationResult, submission_packa
 
 
 def persist_workflow_state(cur, notice_id: str, content_hash: str, rules_hash: str, recommendation: str, run_id: str, classification: ClassificationResult, derived_state: WorkflowStateResult, existing_workflow_status: Optional[str]):
-    recommendation = _final_recommendation_for_classification(classification)
+    final_recommendation = 'GO' if (recommendation or '').strip().upper() == 'GO' else 'NO-GO'
+    final_go_type = _final_go_type_for_recommendation(classification, final_recommendation)
     workflow_status = derived_state.workflow_status or 'UNDER_REVIEW'
     if not can_transition(existing_workflow_status, workflow_status):
         workflow_status = existing_workflow_status or workflow_status
@@ -42,7 +46,7 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, rules_hash: s
     cur.execute("SELECT last_recommendation FROM opportunities WHERE notice_id = %s", (notice_id,))
     existing_row = cur.fetchone() or (None,)
     previous_recommendation = existing_row[0]
-    is_go_change = previous_recommendation != 'GO' and recommendation == 'GO'
+    is_go_change = previous_recommendation != 'GO' and final_recommendation == 'GO'
 
     cur.execute(
         '''
@@ -71,15 +75,15 @@ def persist_workflow_state(cur, notice_id: str, content_hash: str, rules_hash: s
         (
             content_hash,
             rules_hash,
-            recommendation,
+            final_recommendation,
             run_id,
-            classification.go_type or 'NO_GO',
+            final_go_type,
             classification.tier or 'OPPORTUNITY',
             classification.effort_level or 'low',
             workflow_status,
             derived_state.proposal_status or 'not_started',
             derived_state.submission_status or 'not_submitted',
-            recommendation,
+            final_recommendation,
             is_go_change,
             notice_id,
         )

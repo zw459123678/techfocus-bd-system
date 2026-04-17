@@ -86,6 +86,14 @@ def test_process_daily_smoke_path_runs_end_to_end_with_mocked_dependencies(monke
     monkeypatch.setattr(pipeline.concurrent.futures, "ThreadPoolExecutor", _DummyExecutor)
     monkeypatch.setattr(pipeline.concurrent.futures, "as_completed", lambda futures: futures)
     monkeypatch.setattr(pipeline, "print_processing_summary", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        pipeline,
+        "generate_reports",
+        lambda reports_dir: {
+            "workbook_path": f"{reports_dir}/Master_Opportunities_Summary.xlsx",
+            "markdown_path": f"{reports_dir}/Daily_SAM_Opportunities_Report.md",
+        },
+    )
     monkeypatch.setattr(pipeline, "compute_go_visibility_diagnostics", lambda: {"daily_visible_go_total": 1})
     monkeypatch.setattr(
         pipeline,

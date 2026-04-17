@@ -194,9 +194,9 @@ def test_process_single_opportunity_skips_explicit_non_core_naics_before_persist
     assert conn.closed is True
 
 
-def test_process_single_opportunity_skips_unchanged_evaluation_when_content_and_rules_match(monkeypatch):
+def test_process_single_opportunity_skips_previously_evaluated_opportunity_without_updates(monkeypatch):
     conn = _DummyConn()
-    persisted = {"called": False, "reused": False, "stats": None}
+    persisted = {"called": False}
 
     monkeypatch.setattr('app.pipeline.opportunity_processor.fetch_opportunity_details', lambda headers, opp_id: None)
     monkeypatch.setattr(
@@ -262,14 +262,6 @@ def test_process_single_opportunity_skips_unchanged_evaluation_when_content_and_
     monkeypatch.setattr('app.pipeline.opportunity_processor.compute_content_hash', lambda payload: 'same-hash')
     monkeypatch.setattr('app.pipeline.opportunity_processor.persist_opportunity', lambda *args, **kwargs: persisted.__setitem__('called', True))
     monkeypatch.setattr(
-        'app.pipeline.opportunity_processor.persist_unchanged_evaluation_result',
-        lambda cur, notice_id, content_hash, rules_hash, recommendation, run_id: persisted.__setitem__('reused', True),
-    )
-    monkeypatch.setattr(
-        'app.pipeline.opportunity_processor.update_run_stats_for_unchanged_evaluation',
-        lambda run_stats, recommendation: persisted.__setitem__('stats', recommendation),
-    )
-    monkeypatch.setattr(
         'app.pipeline.opportunity_processor.fetch_attachment_text',
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError('should not fetch attachments')),
     )
@@ -287,5 +279,5 @@ def test_process_single_opportunity_skips_unchanged_evaluation_when_content_and_
 
     assert result is None
     assert persisted['called'] is False
-    assert persisted['reused'] is True
-    assert persisted['stats'] == 'GO'
+    assert runtime.run_stats == {'processing_errors': 0}
+    assert conn.commit_called is False

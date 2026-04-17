@@ -15,18 +15,18 @@ class RecordingCur:
         return (self.previous_recommendation,)
 
 
-def test_persist_workflow_state_aligns_last_recommendation_to_final_classification():
+def test_persist_workflow_state_preserves_no_go_recommendation_even_if_classification_is_go():
     cur = RecordingCur(previous_recommendation='GO')
     workflow_status = persist_workflow_state(
         cur=cur,
         notice_id='notice-1',
         content_hash='hash-1',
         rules_hash='rules-1',
-        recommendation='GO',
+        recommendation='NO-GO',
         run_id='run-1',
         classification=ClassificationResult.from_dict(
             {
-                'go_type': 'NO_GO',
+                'go_type': 'GO_CAPTURE',
                 'tier': 'OPPORTUNITY',
                 'effort_level': 'low',
                 'workflow_status': 'ARCHIVED',

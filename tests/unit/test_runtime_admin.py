@@ -56,7 +56,7 @@ def test_cleanup_runtime_dirs_removes_runtime_contents_and_recreates_roots(tmp_p
     (paths["downloads_dir"] / "stale.pdf").write_text("x", encoding="utf-8")
     (paths["outputs_dir"] / "artifact.txt").write_text("y", encoding="utf-8")
 
-    cleaned = runtime_admin.cleanup_runtime_dirs(paths)
+    cleaned = runtime_admin.cleanup_runtime_dirs(paths, dry_run=False, force=True)
 
     assert paths["downloads_dir"].is_dir()
     assert paths["outputs_dir"].is_dir()
@@ -74,6 +74,18 @@ def test_cleanup_runtime_dirs_honors_dry_run(tmp_path):
 
     assert (paths["tmp_dir"] / "keep.txt").exists()
     assert cleaned
+
+
+def test_cleanup_runtime_dirs_requires_force_for_delete(tmp_path):
+    paths = _sample_paths(tmp_path)
+    runtime_admin.bootstrap_runtime_dirs(paths)
+
+    try:
+        runtime_admin.cleanup_runtime_dirs(paths, dry_run=False)
+    except RuntimeError as exc:
+        assert "force=True" in str(exc)
+    else:
+        raise AssertionError("cleanup_runtime_dirs should require force=True when dry_run=False")
 
 
 def test_validate_runtime_configuration_flags_provider_and_google_sheets_issues(monkeypatch, tmp_path):

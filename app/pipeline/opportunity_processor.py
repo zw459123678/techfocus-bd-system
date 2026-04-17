@@ -25,9 +25,7 @@ from app.pipeline.opportunity_processing_steps import (
     build_score_context,
     finalize_scored_opportunity,
     load_existing_state,
-    persist_unchanged_evaluation_result,
     should_skip_reevaluation,
-    update_run_stats_for_unchanged_evaluation,
 )
 from app.pipeline.pipeline_postprocess import persist_scored_opportunity, score_and_classify_opportunity
 from app.pipeline.pipeline_text import (
@@ -138,10 +136,7 @@ def process_single_opportunity(r, runtime: ProcessingRuntime):
         )
 
         if should_skip_reevaluation(existing_state, content_hash, rules_hash):
-            print(f"Skipping unchanged evaluation for {title} (notice_id={notice_id}); content and rules unchanged.")
-            persist_unchanged_evaluation_result(cur, notice_id, content_hash, rules_hash, existing_state.recommendation, runtime.run_id)
-            conn.commit()
-            update_run_stats_for_unchanged_evaluation(runtime.run_stats, existing_state.recommendation)
+            print(f"Skipping previously evaluated opportunity: {title} (notice_id={notice_id}).")
             return None
 
         persist_opportunity(cur, snapshot, runtime.run_id)

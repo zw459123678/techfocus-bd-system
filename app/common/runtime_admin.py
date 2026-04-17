@@ -51,9 +51,13 @@ def bootstrap_runtime_dirs(paths: Dict[str, Path] | None = None) -> List[Path]:
 def cleanup_runtime_dirs(
     paths: Dict[str, Path] | None = None,
     *,
-    dry_run: bool = False,
+    dry_run: bool = True,
+    force: bool = False,
     include_session_writeback: bool = False,
 ) -> List[Path]:
+    if not dry_run and not force:
+        raise RuntimeError("cleanup_runtime_dirs requires force=True when dry_run=False.")
+
     paths = paths or runtime_paths()
     targets = [
         paths["downloads_dir"],

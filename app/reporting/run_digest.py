@@ -16,11 +16,11 @@ def load_classification_counts(get_db_conn_fn, run_id):
         return {}
 
 
-def _fetch_rows(get_db_conn_fn, fetcher, label):
+def _fetch_rows(get_db_conn_fn, fetcher, label, run_id):
     try:
         conn = get_db_conn_fn()
         cur = conn.cursor()
-        rows = fetcher(cur)
+        rows = fetcher(cur, run_id)
         cur.close()
         conn.close()
         return rows
@@ -31,10 +31,10 @@ def _fetch_rows(get_db_conn_fn, fetcher, label):
 
 def build_run_digest(get_db_conn_fn, run_id, run_stats, rule_watches, query_stats, visibility_diagnostics=None):
     classification_counts = load_classification_counts(get_db_conn_fn, run_id)
-    top_go_rows = _fetch_rows(get_db_conn_fn, fetch_top_go_rows, 'GO opportunities')
-    top_watch_rows = _fetch_rows(get_db_conn_fn, fetch_top_watch_rows, 'WATCH opportunities')
-    top_rule_watch_rows = _fetch_rows(get_db_conn_fn, fetch_top_rule_watch_rows, 'rule-WATCH opportunities')
-    no_go_rows = _fetch_rows(get_db_conn_fn, fetch_notable_no_go_rows, 'NO-GO opportunities')
+    top_go_rows = _fetch_rows(get_db_conn_fn, fetch_top_go_rows, 'GO opportunities', run_id)
+    top_watch_rows = _fetch_rows(get_db_conn_fn, fetch_top_watch_rows, 'WATCH opportunities', run_id)
+    top_rule_watch_rows = _fetch_rows(get_db_conn_fn, fetch_top_rule_watch_rows, 'rule-WATCH opportunities', run_id)
+    no_go_rows = _fetch_rows(get_db_conn_fn, fetch_notable_no_go_rows, 'NO-GO opportunities', run_id)
 
     summary_lines = build_summary_lines(
         run_id,

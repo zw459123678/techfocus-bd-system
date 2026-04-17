@@ -1,4 +1,4 @@
-def fetch_top_go_rows(cur):
+def fetch_top_go_rows(cur, run_id):
     cur.execute('''
         SELECT
             o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.total_score, 0), COALESCE(s.win_probability, ''), COALESCE(s.win_probability_value, 0), COALESCE(o.deadline::text, ''),
@@ -9,13 +9,14 @@ def fetch_top_go_rows(cur):
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
         WHERE s.recommendation = 'GO'
+          AND o.last_run_id = %s
         ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
         LIMIT 10
-    ''')
+    ''', (run_id,))
     return cur.fetchall()
 
 
-def fetch_top_watch_rows(cur):
+def fetch_top_watch_rows(cur, run_id):
     cur.execute('''
         SELECT
             o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.total_score, 0), COALESCE(s.win_probability, ''), COALESCE(s.win_probability_value, 0), COALESCE(o.deadline::text, ''),
@@ -26,30 +27,33 @@ def fetch_top_watch_rows(cur):
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
         WHERE s.recommendation = 'WATCH'
+          AND o.last_run_id = %s
         ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
         LIMIT 10
-    ''')
+    ''', (run_id,))
     return cur.fetchall()
 
 
-def fetch_top_rule_watch_rows(cur):
+def fetch_top_rule_watch_rows(cur, run_id):
     cur.execute('''
         SELECT o.title, o.url, COALESCE(o.deadline::text, ''), o.notice_id
         FROM opportunities o
         WHERE o.status = 'Rule-Watch'
+          AND o.last_run_id = %s
         ORDER BY o.deadline ASC NULLS LAST, o.id DESC
         LIMIT 10
-    ''')
+    ''', (run_id,))
     return cur.fetchall()
 
 
-def fetch_notable_no_go_rows(cur):
+def fetch_notable_no_go_rows(cur, run_id):
     cur.execute('''
         SELECT o.title, o.url, COALESCE(s.reason, ''), COALESCE(s.total_score, 0), COALESCE(o.deadline::text, '')
         FROM opportunities o
         LEFT JOIN opportunity_scores s ON o.notice_id = s.notice_id
         WHERE s.recommendation = 'NO-GO'
+          AND o.last_run_id = %s
         ORDER BY COALESCE(s.total_score, 0) DESC, o.deadline ASC NULLS LAST, o.id DESC
         LIMIT 25
-    ''')
+    ''', (run_id,))
     return cur.fetchall()

@@ -85,7 +85,7 @@ def print_processing_summary(run_stats: Dict[str, int], new_goes: Sequence[Tuple
     print(f"GO candidates this run: {run_stats['go_candidates']}")
     print(f"New GO first detected this run: {run_stats['new_goes']}")
     print(f"Material GO updates re-emailed this run: {run_stats['updated_goes']}")
-    print(f"Unchanged GO skipped this run: {run_stats['unchanged_goes']}")
+    print(f"Unchanged GO artifacts reused this run: {run_stats['unchanged_goes']}")
     print(f"Processing errors this run: {run_stats['processing_errors']}")
     if new_goes:
         for title, reason, url in new_goes:

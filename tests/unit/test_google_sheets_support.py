@@ -1,4 +1,14 @@
-from app.integrations.google_sheets_support import HEADERS, filter_daily_go_rows, is_core_or_unset_naics, row_indexes_for_recent_dates, to_cell, to_hyperlink_cell
+from pathlib import Path
+
+from app.integrations.google_sheets_support import HEADERS, column_letter, filter_daily_go_rows, is_core_or_unset_naics, row_indexes_for_recent_dates, to_cell, to_hyperlink_cell
+from app.integrations.google_sheets_sync import _column_update_values
+
+
+def _sheet_row(**overrides):
+    row = [""] * len(HEADERS)
+    for key, value in overrides.items():
+        row[HEADERS.index(key)] = value
+    return row
 
 
 def test_to_cell_extracts_package_type_from_workflow_json():
@@ -13,9 +23,9 @@ def test_filter_daily_go_rows_applies_visibility_policy(monkeypatch):
     )
 
     rows = [
-        ["notice-1", "", "", "", "", "", "", "sources_sought", "", "", "", "2026-05-01", "", "", "", "", "GO"],
-        ["notice-2", "", "", "", "", "", "", "sources_sought", "", "", "", "2026-05-01", "", "", "", "", "GO_CAPTURE"],
-        ["notice-3", "", "", "", "", "", "", "sources_sought", "", "", "", "2026-05-01", "", "", "", "", "WATCH"],
+        _sheet_row(notice_id="notice-1", notice_type="sources_sought", deadline="2026-05-01", go_type="GO"),
+        _sheet_row(notice_id="notice-2", notice_type="sources_sought", deadline="2026-05-01", go_type="GO_CAPTURE"),
+        _sheet_row(notice_id="notice-3", notice_type="sources_sought", deadline="2026-05-01", go_type="WATCH"),
     ]
 
     filtered = filter_daily_go_rows(rows)
@@ -23,15 +33,21 @@ def test_filter_daily_go_rows_applies_visibility_policy(monkeypatch):
     assert filtered == [rows[0], rows[1]]
 
 
+def test_headers_place_crawled_at_first():
+    assert HEADERS[0] == "crawled_at"
+    assert HEADERS[1] == "notice_id"
+
+
 def test_headers_place_pdf_link_before_docx_link():
     assert HEADERS.index("proposal_pdf_link") == HEADERS.index("proposal_docx_link") - 1
 
 
-def test_headers_place_recent_dates_to_the_right_of_inactive_date():
+def test_headers_keep_only_external_date_fields_after_inactive_date():
     assert HEADERS.index("deadline") == HEADERS.index("inactive_date") - 1
-    assert HEADERS.index("first_seen_at") == HEADERS.index("inactive_date") + 1
-    assert HEADERS.index("go_first_detected_at") == HEADERS.index("first_seen_at") + 1
-    assert HEADERS.index("go_last_changed_at") == HEADERS.index("go_first_detected_at") + 1
+    assert "first_seen_at" not in HEADERS
+    assert "go_first_detected_at" not in HEADERS
+    assert "go_last_changed_at" not in HEADERS
+    assert "last_processed_at" not in HEADERS
 
 
 def test_to_hyperlink_cell_returns_formula_with_label():
@@ -47,6 +63,36 @@ def test_to_hyperlink_cell_supports_sam_label():
         to_hyperlink_cell("https://sam.gov/opp/example/view", "SAM")
         == '=HYPERLINK("https://sam.gov/opp/example/view","SAM")'
     )
+
+
+def test_column_letter_converts_zero_based_indexes():
+    assert column_letter(0) == "A"
+    assert column_letter(25) == "Z"
+    assert column_letter(26) == "AA"
+    assert column_letter(29) == "AD"
+
+
+def test_column_update_values_uses_explicit_sheet_range():
+    values = _column_update_values(
+        "所有go",
+        {"notice-1": 12, "notice-2": 18},
+        "proposal_pdf_link",
+        {"notice-1": '=HYPERLINK("https://example.com/a.pdf","PDF")'},
+    )
+
+    assert values == [
+        {
+            "range": "所有go!E12",
+            "values": [['=HYPERLINK("https://example.com/a.pdf","PDF")']],
+        }
+    ]
+
+
+def test_google_sheets_sync_does_not_use_destructive_sheet_operations():
+    source = Path("app/integrations/google_sheets_sync.py").read_text(encoding="utf-8")
+
+    assert "deleteSheet" not in source
+    assert ".values().clear(" not in source
 
 
 def test_is_core_or_unset_naics_filters_explicit_non_core_codes():
