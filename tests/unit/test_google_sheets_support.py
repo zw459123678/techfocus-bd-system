@@ -3,6 +3,8 @@ from pathlib import Path
 from app.integrations.google_sheets_support import HEADERS, column_letter, filter_daily_go_rows, is_core_or_unset_naics, row_indexes_for_recent_dates, to_cell, to_hyperlink_cell
 from app.integrations.google_sheets_sync import (
     DEFAULT_ROW_COLOR,
+    GoogleSheetsSyncResult,
+    SheetSyncResult,
     TODAY_ROW_COLOR,
     YESTERDAY_ROW_COLOR,
     _background_for_crawled_at,
@@ -122,10 +124,24 @@ def test_new_row_background_color_alternates_by_crawled_at_date():
     today_color = _background_for_crawled_at("2026-04-17")
     yesterday_color = _background_for_crawled_at("2026-04-16")
 
-    assert today_color in (TODAY_ROW_COLOR, YESTERDAY_ROW_COLOR)
-    assert yesterday_color in (TODAY_ROW_COLOR, YESTERDAY_ROW_COLOR)
+    assert today_color == TODAY_ROW_COLOR
+    assert yesterday_color == YESTERDAY_ROW_COLOR
     assert today_color != yesterday_color
     assert _background_for_crawled_at("") == DEFAULT_ROW_COLOR
+
+
+def test_google_sheets_sync_result_summarizes_actual_mutations():
+    result = GoogleSheetsSyncResult(
+        spreadsheet_id="sheet-1",
+        sheet_results=(
+            SheetSyncResult("所有go", candidate_rows=3, existing_rows=2, inserted_rows=1, backfilled_cells=2, header_written=False),
+            SheetSyncResult("所有机会", candidate_rows=10, existing_rows=10, inserted_rows=0, backfilled_cells=1, header_written=False),
+        ),
+    )
+
+    assert result.candidate_rows == 13
+    assert result.inserted_rows == 1
+    assert result.backfilled_cells == 3
 
 
 def test_google_sheets_sync_does_not_use_destructive_sheet_operations():
@@ -133,6 +149,14 @@ def test_google_sheets_sync_does_not_use_destructive_sheet_operations():
 
     assert "deleteSheet" not in source
     assert ".values().clear(" not in source
+
+
+def test_pipeline_google_sheets_log_does_not_claim_rows_updated():
+    source = Path("app/pipeline/pipeline.py").read_text(encoding="utf-8")
+
+    assert "rows updated" not in source
+    assert "new_rows" in source
+    assert "proposal_cells_backfilled" in source
 
 
 def test_is_core_or_unset_naics_filters_explicit_non_core_codes():

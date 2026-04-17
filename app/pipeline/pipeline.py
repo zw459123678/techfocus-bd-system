@@ -1,5 +1,4 @@
 import concurrent.futures
-import os
 from functools import partial
 import warnings
 
@@ -156,8 +155,19 @@ def process_daily():
 
     if google_sheets_sync_enabled():
         try:
-            synced_count = sync_opportunities()
-            print(f"Google Sheets sync complete: {synced_count} rows updated to spreadsheet {os.getenv('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip(chr(34))} tabs [所有go, 所有机会].")
+            sync_result = sync_opportunities()
+            sheet_parts = [
+                (
+                    f"{sheet.sheet_name}: checked={sheet.candidate_rows}, "
+                    f"new_rows={sheet.inserted_rows}, proposal_cells_backfilled={sheet.backfilled_cells}"
+                )
+                for sheet in sync_result.sheet_results
+            ]
+            print(
+                "Google Sheets sync complete: "
+                f"{'; '.join(sheet_parts)} "
+                f"to spreadsheet {sync_result.spreadsheet_id}."
+            )
         except Exception as e:
             print(f"Google Sheets sync failed: {e}")
     else:

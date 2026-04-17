@@ -1,6 +1,7 @@
 import os
 import socket
 import time
+from dataclasses import dataclass
 from datetime import date
 from typing import List, Sequence, Tuple
 
@@ -30,6 +31,34 @@ ORDER BY
     opportunities.last_processed_at DESC NULLS LAST,
     opportunities.created_at DESC NULLS LAST
 """
+
+
+@dataclass(frozen=True)
+class SheetSyncResult:
+    sheet_name: str
+    candidate_rows: int
+    existing_rows: int
+    inserted_rows: int
+    backfilled_cells: int
+    header_written: bool
+
+
+@dataclass(frozen=True)
+class GoogleSheetsSyncResult:
+    spreadsheet_id: str
+    sheet_results: Tuple[SheetSyncResult, ...]
+
+    @property
+    def candidate_rows(self) -> int:
+        return sum(result.candidate_rows for result in self.sheet_results)
+
+    @property
+    def inserted_rows(self) -> int:
+        return sum(result.inserted_rows for result in self.sheet_results)
+
+    @property
+    def backfilled_cells(self) -> int:
+        return sum(result.backfilled_cells for result in self.sheet_results)
 
 
 def is_enabled() -> bool:
@@ -338,9 +367,9 @@ def _column_update_values(sheet_name: str, rows_by_number: dict, column_name: st
     return data
 
 
-def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows_by_number: dict, rows_by_notice_id: dict):
+def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows_by_number: dict, rows_by_notice_id: dict) -> int:
     if not rows_by_number:
-        return
+        return 0
     value_ranges = []
     columns_to_backfill = [
         ('proposal_pdf_link', 4),
@@ -355,7 +384,7 @@ def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows
         }
         value_ranges.extend(_column_update_values(sheet_name, rows_by_number, column_name, row_values, existing_values_by_row))
     if not value_ranges:
-        return
+        return 0
     _with_retry(
         f'backfill existing cells for {sheet_name}',
         lambda: service.spreadsheets().values().batchUpdate(
@@ -366,9 +395,10 @@ def _backfill_existing_cells(service, spreadsheet_id: str, sheet_name: str, rows
             },
         ).execute(),
     )
+    return len(value_ranges)
 
 
-def _sync_incremental_sheet(service, spreadsheet_id: str, sheet_id: int, sheet_name: str, rows: Sequence[Sequence[str]], recent_dates: List[str]):
+def _sync_incremental_sheet(service, spreadsheet_id: str, sheet_id: int, sheet_name: str, rows: Sequence[Sequence[str]], recent_dates: List[str]) -> SheetSyncResult:
     header_written = _ensure_headers(service, spreadsheet_id, sheet_name)
     existing_rows = _existing_notice_rows(service, spreadsheet_id, sheet_name)
     rows_by_notice_id = {str(row[1]).strip(): row for row in rows if len(row) > 1 and str(row[1]).strip()}
@@ -379,9 +409,17 @@ def _sync_incremental_sheet(service, spreadsheet_id: str, sheet_id: int, sheet_n
         notice_id: row_number + len(new_rows)
         for notice_id, row_number in existing_rows.items()
     }
-    _backfill_existing_cells(service, spreadsheet_id, sheet_name, adjusted_existing_rows, rows_by_notice_id)
+    backfilled_cells = _backfill_existing_cells(service, spreadsheet_id, sheet_name, adjusted_existing_rows, rows_by_notice_id)
     if header_written:
         _format_sheet(service, spreadsheet_id, sheet_id, len(HEADERS))
+    return SheetSyncResult(
+        sheet_name=sheet_name,
+        candidate_rows=len(rows),
+        existing_rows=len(existing_rows),
+        inserted_rows=len(new_rows),
+        backfilled_cells=backfilled_cells,
+        header_written=header_written,
+    )
 
 
 def _format_sheet(service, spreadsheet_id: str, sheet_id: int, column_count: int):
@@ -426,7 +464,7 @@ def _background_for_crawled_at(crawled_at: str) -> dict:
         crawled_date = date.fromisoformat((crawled_at or '').strip()[:10])
     except Exception:
         return DEFAULT_ROW_COLOR
-    if crawled_date.toordinal() % 2 == 0:
+    if crawled_date.toordinal() % 2 == 1:
         return TODAY_ROW_COLOR
     return YESTERDAY_ROW_COLOR
 
@@ -468,7 +506,7 @@ def _apply_new_row_colors(service, spreadsheet_id: str, sheet_id: int, column_co
     )
 
 
-def sync_opportunities(limit: int = 5000) -> int:
+def sync_opportunities(limit: int = 5000) -> GoogleSheetsSyncResult:
     service = _build_service()
 
     go_rows, go_first_seen_dates, go_first_detected_dates, go_last_changed_dates = _fetch_rows_with_recent_dates(
@@ -478,7 +516,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     )
 
     all_go_sheet_id = _ensure_sheet(service, GOOGLE_SHEETS_SPREADSHEET_ID, ALL_GO_SHEET_NAME)
-    _sync_incremental_sheet(
+    all_go_result = _sync_incremental_sheet(
         service,
         GOOGLE_SHEETS_SPREADSHEET_ID,
         all_go_sheet_id,
@@ -500,7 +538,7 @@ def sync_opportunities(limit: int = 5000) -> int:
     ]
     rows = [row for row, _ in filtered_pairs]
     first_seen_dates = [first_seen for _, first_seen in filtered_pairs]
-    _sync_incremental_sheet(
+    all_opportunities_result = _sync_incremental_sheet(
         service,
         GOOGLE_SHEETS_SPREADSHEET_ID,
         all_opportunities_sheet_id,
@@ -509,12 +547,22 @@ def sync_opportunities(limit: int = 5000) -> int:
         first_seen_dates,
     )
 
-    return len(rows)
+    return GoogleSheetsSyncResult(
+        spreadsheet_id=GOOGLE_SHEETS_SPREADSHEET_ID,
+        sheet_results=(all_go_result, all_opportunities_result),
+    )
 
 
 if __name__ == '__main__':
     if not is_enabled():
         print('Google Sheets sync skipped: missing GOOGLE_SERVICE_ACCOUNT_FILE or GOOGLE_SHEETS_SPREADSHEET_ID')
     else:
-        count = sync_opportunities()
-        print(f'Synced {count} opportunity rows to Google Sheets.')
+        result = sync_opportunities()
+        sheet_parts = [
+            (
+                f'{sheet.sheet_name}: checked={sheet.candidate_rows}, '
+                f'new_rows={sheet.inserted_rows}, proposal_cells_backfilled={sheet.backfilled_cells}'
+            )
+            for sheet in result.sheet_results
+        ]
+        print(f'Google Sheets sync complete: {"; ".join(sheet_parts)}.')

@@ -19,6 +19,11 @@ QUERY_BUNDLES = [
     ['it support services', 'help desk', 'enterprise it'],
     ['network operations', 'infrastructure support', 'service desk'],
     ['grc', 'rmf', 'ato'],
+    ['cmmc', 'c3pao', 'cyber compliance'],
+    ['fedramp', 'security authorization', 'continuous monitoring'],
+    ['penetration testing', 'isso', 'issm'],
+    ['machine learning', 'predictive analytics', 'natural language processing'],
+    ['data governance', 'data modernization', 'knowledge management'],
     ['data management', 'automation', 'business intelligence'],
     ['program management support', 'pmo support', 'technical writing'],
 ]
